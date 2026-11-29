@@ -1,0 +1,286 @@
+{% comment %}
+  Animated schematic: a Chenile proxy call from order-service to inventory-service, with inventory-service either in the same mini monolith (local) or in
+  another one (remote). Shows near interceptors (the proxy chain, remote only), far interceptors (inventory-service's
+  chenile-highway), the headers and payload at every step, the service registry, and error translation.
+  Source of truth: chenile-proxies (ProxyBuilder, ProxyTypeRouter, LocalProxyInvoker, RemoteProxyInvoker,
+  chenile-proxy.xml, HttpInvoker, ChenileResponseHandler), chenile-core (PopulateContextContainer,
+  ValidateCopyHeaders) and chenile-service-registry (ServiceRegistryClientImpl).
+{% endcomment %}
+<style>
+.px{--px-panel:#151515;--px-line:#2c2c2c;--px-text:#ececec;--px-muted:#9b9b9b;--accent:#f89038;--a2:#ffab52;--ok:#4fd1c5;--bad:#ff6b6b}
+.px .px-stage{background:var(--px-panel);border:1px solid var(--px-line);border-radius:14px;padding:16px}
+.px svg{display:block;width:100%;height:auto}
+@media (max-width:820px){.px .px-stage{overflow-x:auto}.px .px-stage svg{min-width:900px}}
+.px svg text{fill:var(--px-text)}
+.px .ttl{font-family:var(--display);font-size:15px;font-weight:600}
+.px .sub{font-family:var(--font);font-size:13px;fill:var(--px-muted)!important}
+.px .mono{font-family:var(--mono);font-size:12px;fill:var(--px-muted)!important}
+.px .grp{font-family:var(--display);font-size:14px;fill:var(--accent)!important}
+.px .bx{fill:#1b1b1b;stroke:#3a3a3a;stroke-width:1}
+.px .src{fill:#121212;stroke:#333;stroke-width:1}
+.px .acc{fill:rgba(248,144,56,.08);stroke:var(--accent);stroke-width:1.2}
+.px .svc{fill:rgba(255,171,82,.12);stroke:var(--a2);stroke-width:1.2}
+.px .near{fill:rgba(79,209,197,.07);stroke:var(--ok);stroke-width:1.2}
+.px .px-bar{fill:rgba(248,144,56,.14)}
+.px .nbar{fill:rgba(79,209,197,.14)}
+.px .cn{stroke:#5a5a5a;stroke-width:1.2;fill:none}
+.px .cn.dash{stroke-dasharray:5 4}
+.px .px-hit rect,.px .px-hit polygon{stroke:var(--a2)!important;stroke-width:2.4!important}
+.px .px-off{opacity:.22;transition:opacity .35s}
+.px .px-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 12px}
+.px button{font-family:var(--font);font-size:15px;background:#1b1b1b;color:var(--px-text);border:1px solid #3a3a3a;border-radius:8px;padding:7px 14px;cursor:pointer}
+.px button:hover{border-color:var(--accent)}
+.px .px-seg{display:inline-flex;border:1px solid #3a3a3a;border-radius:8px;overflow:hidden}
+.px .px-seg button{border:none;border-radius:0}
+.px .px-seg button.on{background:var(--accent);color:#0d0d0d}
+.px .px-label{font-family:var(--mono);font-size:13px;color:var(--px-muted)}
+.px .px-dots{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;min-height:14px}
+.px .px-dots button{width:26px;height:26px;padding:0;border-radius:50%;font-family:var(--mono);font-size:11px;line-height:24px;text-align:center;color:var(--px-muted)}
+.px .px-dots button.done{background:rgba(248,144,56,.18);color:#e9c9a4}
+.px .px-dots button.cur{background:var(--accent);color:#0d0d0d;border-color:var(--accent)}
+.px button:disabled{opacity:.4;cursor:default}
+.px .px-panel{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.2fr) minmax(0,1fr);gap:14px}
+@media (max-width:900px){.px .px-panel{grid-template-columns:1fr}}
+.px .px-card{background:var(--px-panel);border:1px solid var(--px-line);border-radius:12px;padding:14px 16px;color:var(--px-text)}
+.px .px-card h4{font-family:var(--display);font-size:14px;margin:0 0 8px;color:var(--a2);letter-spacing:.02em}
+.px .px-card p{font-size:15px;line-height:1.55;margin:0;color:#d8d2c8}
+.px .px-step-n{font-family:var(--mono);font-size:12px;color:var(--px-muted);margin-bottom:4px}
+.px .px-step-t{font-family:var(--display);font-size:17px;margin:0 0 6px;color:#fff}
+.px table.px-h{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12.5px}
+.px table.px-h td{padding:3px 6px;border-bottom:1px solid #242424;vertical-align:top;word-break:break-all}
+.px table.px-h td:first-child{color:#e9c9a4;white-space:nowrap;word-break:normal}
+.px table.px-h tr.new td{background:rgba(248,144,56,.12)}
+.px table.px-h tr.dim td{color:#777}
+.px table.px-h td .tag{font-size:11px;color:var(--a2);margin-left:6px}
+.px pre.px-pre{font-family:var(--mono);font-size:12.5px;line-height:1.5;background:#0f0f0f;color:#f3e9dc;border-radius:8px;padding:10px 12px;margin:0;white-space:pre-wrap;word-break:break-word}
+</style>
+<div class="px" tabindex="-1">
+<div class="px-stage">
+<svg id="pxs" viewBox="0 0 1280 750" role="img" aria-labelledby="pxt pxd">
+<title id="pxt">A Chenile proxy call from order-service to inventory-service, local or remote</title>
+<desc id="pxd">order-service in mini monolith A calls inventory-service through a Chenile proxy. The proxy looks inventory-service up in the service registry, a separate deployable, and ProxyTypeRouter compares inventory-service's monolith name with A's. If they match, LocalProxyInvoker builds a new exchange and runs inventory-service's chenile-highway (the far interceptors) inside A, skipping the near interceptors. Otherwise the proxy chain runs the near interceptors, HttpInvoker sends an HTTP request to mini monolith B, inventory-service's HttpEntryPoint and highway run there, and the GenericResponse is deserialized; an error response becomes an ErrorNumException in order-service, the same exception a local call would throw.</desc>
+<defs><marker id="pxar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+
+<!-- deployable A -->
+<rect x="20" y="20" width="760" height="520" rx="12" fill="none" stroke="#f89038" stroke-opacity=".5" stroke-dasharray="7 5"/>
+<text class="grp" x="36" y="44">Mini monolith A · <tspan id="a-name">orders-app</tspan></text>
+<g id="p-client"><rect class="src" x="40" y="62" width="110" height="52" rx="6"/><text class="ttl" x="95" y="88" text-anchor="middle" dominant-baseline="central">Client</text></g>
+<g id="p-s1hw"><rect class="acc" x="190" y="62" width="140" height="52" rx="6"/><text class="ttl" x="260" y="81" text-anchor="middle" dominant-baseline="central">chenile-highway</text><text class="sub" x="260" y="100" text-anchor="middle" dominant-baseline="central">order-service</text></g>
+<g id="p-s1"><rect class="svc" x="352" y="62" width="136" height="52" rx="6"/><text class="ttl" x="420" y="88" text-anchor="middle" dominant-baseline="central">order-service</text></g>
+<g id="p-proxy"><rect class="bx" x="510" y="62" width="140" height="52" rx="6"/><text class="ttl" x="580" y="81" text-anchor="middle" dominant-baseline="central" style="font-size:13.5px">inventory-service</text><text class="mono" x="580" y="100" text-anchor="middle" dominant-baseline="central">proxy</text></g>
+<g id="p-router"><polygon class="bx" points="580,145 650,180 580,215 510,180"/><text class="mono" x="580" y="172" text-anchor="middle" dominant-baseline="central" style="fill:#ececec!important">same</text><text class="mono" x="580" y="188" text-anchor="middle" dominant-baseline="central" style="fill:#ececec!important">monolith?</text></g>
+<text class="mono" x="470" y="172" text-anchor="middle">yes · local</text>
+<text class="mono" x="600" y="236">no · remote</text>
+
+<!-- local branch -->
+<g id="p-lpi" class="lb"><rect class="bx" x="360" y="250" width="140" height="56" rx="6"/><text class="ttl" x="430" y="270" text-anchor="middle" dominant-baseline="central">LocalProxy</text><text class="ttl" x="430" y="289" text-anchor="middle" dominant-baseline="central">Invoker</text></g>
+<g id="p-ahw" class="lb"><rect class="acc" x="190" y="250" width="140" height="56" rx="6"/><text class="ttl" x="260" y="269" text-anchor="middle" dominant-baseline="central">chenile-highway</text><text class="sub" x="260" y="289" text-anchor="middle" dominant-baseline="central">far interceptors</text></g>
+<g id="p-s2l" class="lb"><rect class="svc" x="40" y="250" width="110" height="56" rx="6"/><text class="ttl" x="95" y="269" text-anchor="middle" dominant-baseline="central">inventory</text><text class="sub" x="95" y="289" text-anchor="middle" dominant-baseline="central">service · local</text></g>
+<text class="mono lb" x="270" y="336" text-anchor="middle">near interceptors skipped</text>
+<text class="mono lb" x="270" y="352" text-anchor="middle">no network · same exception object</text>
+
+<!-- remote branch: near interceptors -->
+<g id="p-near" class="rb"><rect class="near" x="510" y="250" width="140" height="250" rx="8"/>
+<text class="ttl" x="580" y="268" text-anchor="middle" dominant-baseline="central">proxy chain</text>
+<text class="mono" x="580" y="285" text-anchor="middle" dominant-baseline="central" style="fill:#4fd1c5!important">near interceptors</text>
+<rect class="nbar" x="522" y="300" width="116" height="26" rx="4"/><text class="mono" x="580" y="313" text-anchor="middle" dominant-baseline="central">exception handler</text>
+<rect class="nbar" x="522" y="334" width="116" height="26" rx="4"/><text class="mono" x="580" y="347" text-anchor="middle" dominant-baseline="central">op client intcp.</text>
+<rect class="nbar" x="522" y="368" width="116" height="26" rx="4"/><text class="mono" x="580" y="381" text-anchor="middle" dominant-baseline="central">svc client intcp.</text>
+<rect class="nbar" x="522" y="402" width="116" height="26" rx="4"/><text class="mono" x="580" y="415" text-anchor="middle" dominant-baseline="central">response type</text>
+<rect class="nbar" x="522" y="436" width="116" height="26" rx="4"/><text class="mono" x="580" y="449" text-anchor="middle" dominant-baseline="central">HttpInvoker</text>
+</g>
+
+<!-- deployable B -->
+<g class="rb">
+<rect x="820" y="20" width="440" height="520" rx="12" fill="none" stroke="#f89038" stroke-opacity=".5" stroke-dasharray="7 5"/>
+<text class="grp" x="836" y="44">Mini monolith B · inventory-app</text>
+<g id="p-s2r"><rect class="svc" x="1040" y="84" width="190" height="56" rx="6"/><text class="ttl" x="1135" y="104" text-anchor="middle" dominant-baseline="central">inventory-service</text><text class="sub" x="1135" y="123" text-anchor="middle" dominant-baseline="central">remote</text></g>
+<g id="p-bhw"><rect class="acc" x="1040" y="220" width="190" height="280" rx="8"/>
+<text class="ttl" x="1135" y="240" text-anchor="middle" dominant-baseline="central">chenile-highway</text>
+<text class="sub" x="1135" y="258" text-anchor="middle" dominant-baseline="central">far interceptors</text>
+<rect class="px-bar" x="1056" y="276" width="70" height="24" rx="4"/><text class="mono" x="1091" y="288" text-anchor="middle" dominant-baseline="central">headers</text>
+<rect class="px-bar" x="1144" y="276" width="70" height="24" rx="4"/><text class="mono" x="1179" y="288" text-anchor="middle" dominant-baseline="central">pre-proc</text>
+<rect class="px-bar" x="1056" y="312" width="70" height="24" rx="4"/><text class="mono" x="1091" y="324" text-anchor="middle" dominant-baseline="central">transform</text>
+<rect class="px-bar" x="1144" y="312" width="70" height="24" rx="4"/><text class="mono" x="1179" y="324" text-anchor="middle" dominant-baseline="central">svc-ref</text>
+<rect class="px-bar" x="1056" y="348" width="70" height="24" rx="4"/><text class="mono" x="1091" y="360" text-anchor="middle" dominant-baseline="central">post-proc</text>
+<rect class="px-bar" x="1144" y="348" width="70" height="24" rx="4"/><text class="mono" x="1179" y="360" text-anchor="middle" dominant-baseline="central">invoke</text>
+</g>
+<g id="p-hep"><rect class="bx" x="850" y="442" width="150" height="56" rx="6"/><text class="ttl" x="925" y="462" text-anchor="middle" dominant-baseline="central">HttpEntryPoint</text><text class="sub" x="925" y="481" text-anchor="middle" dominant-baseline="central">HTTP route</text></g>
+<text class="mono" x="770" y="458" text-anchor="middle">HTTP request</text>
+<text class="mono" x="770" y="512" text-anchor="middle">GenericResponse</text>
+</g>
+
+<!-- registry -->
+<g id="p-reg"><rect class="bx" x="300" y="580" width="680" height="150" rx="10"/>
+<text class="ttl" x="322" y="606">Service registry</text>
+<text class="sub" x="322" y="626">separate deployable</text>
+<text class="sub" x="322" y="644">near cache in each client</text>
+<text class="mono" x="560" y="606" style="fill:#e9c9a4!important">serviceId: inventory-service · version 1.0</text>
+<text class="mono" x="560" y="630">monolithName: <tspan id="reg-mono" style="fill:#ffab52">inventory-app</tspan></text>
+<text class="mono" x="560" y="654">baseUrl: <tspan id="reg-url" style="fill:#ececec">http://inventory:8080</tspan></text>
+<text class="mono" x="560" y="678">reserve → POST /inventory/{sku}/reserve</text>
+<text class="mono" x="560" y="702">clientInterceptorNames: [retryInterceptor]</text>
+</g>
+
+<!-- connectors -->
+<line class="cn" x1="150" y1="88" x2="188" y2="88" marker-end="url(#pxar)"/>
+<line class="cn" x1="330" y1="88" x2="350" y2="88" marker-end="url(#pxar)"/>
+<line class="cn" x1="488" y1="88" x2="508" y2="88" marker-end="url(#pxar)"/>
+<line class="cn" x1="580" y1="114" x2="580" y2="143" marker-end="url(#pxar)"/>
+<path class="cn dash" d="M650 88 L690 88 L690 578" marker-end="url(#pxar)"/>
+<text class="mono" x="698" y="300">lookup</text>
+<text class="mono" x="698" y="316">first call</text>
+<path class="cn lb" d="M510 180 L430 180 L430 248" marker-end="url(#pxar)"/>
+<line class="cn lb" x1="360" y1="278" x2="332" y2="278" marker-end="url(#pxar)"/>
+<line class="cn lb" x1="190" y1="278" x2="152" y2="278" marker-end="url(#pxar)"/>
+<line class="cn rb" x1="580" y1="215" x2="580" y2="248" marker-end="url(#pxar)"/>
+<line class="cn rb" x1="650" y1="470" x2="848" y2="470" marker-end="url(#pxar)"/>
+<line class="cn rb dash" x1="850" y1="490" x2="652" y2="490" marker-end="url(#pxar)"/>
+<line class="cn rb" x1="1000" y1="470" x2="1038" y2="470" marker-end="url(#pxar)"/>
+<line class="cn rb" x1="1135" y1="220" x2="1135" y2="142" marker-end="url(#pxar)"/>
+<path class="cn dash" d="M1135 540 L1135 655 L982 655" marker-end="url(#pxar)"/>
+<text class="mono" x="1145" y="600">registers at</text>
+<text class="mono" x="1145" y="616">startup</text>
+<g id="pxpk"></g>
+</svg>
+</div>
+
+<div class="px-controls">
+  <span class="px-label">inventory-service lives in</span>
+  <div class="px-seg" id="px-loc"><button data-v="local">the same mini monolith</button><button data-v="remote" class="on">another mini monolith</button></div>
+  <span class="px-label">inventory-service</span>
+  <div class="px-seg" id="px-out"><button data-v="ok" class="on">succeeds</button><button data-v="err">throws an error</button></div>
+  <span class="px-label">view</span>
+  <div class="px-seg" id="px-mode"><button data-v="anim" class="on">Animate</button><button data-v="step">Step by step</button></div>
+  <span id="px-animctl"><button id="px-play">Play</button> <button id="px-auto">Pause auto-play</button></span>
+  <span id="px-stepctl" style="display:none"><button id="px-back" aria-label="Previous step">← Back</button> <button id="px-next" aria-label="Next step">Next →</button></span>
+</div>
+<div class="px-dots" id="px-dots" aria-label="Steps"></div>
+
+<div class="px-panel">
+  <div class="px-card"><div class="px-step-n" id="px-n">Step 1</div><div class="px-step-t" id="px-t">Client calls order-service</div><p id="px-d"></p></div>
+  <div class="px-card"><h4 id="px-hh">Headers</h4><table class="px-h"><tbody id="px-h"></tbody></table></div>
+  <div class="px-card"><h4 id="px-ph">Payload and parameters</h4><pre class="px-pre" id="px-p"></pre></div>
+</div>
+</div>
+<script>
+(function(){
+const NS='http://www.w3.org/2000/svg',layer=document.getElementById('pxpk'),$=id=>document.getElementById(id);
+const C={req:'#ffab52',ok:'#4fd1c5',bad:'#ff6b6b'};
+let loc='remote',out='ok',steps=[],i=-1,playing=false,auto=true,busy=false,dot=null,mode='anim';
+const TOKEN='Bearer eyJhbGciOi…';
+const IN=[['x-chenile-tenant-id','acme'],['x-chenile-uid','priya'],['x-chenile-trajectory-id','blue'],['x-Authorization',TOKEN]];
+const RID=['x-request-id','r-7f3a'];
+const CTX=IN.concat([RID]);
+const ERRJ='{"success":false,"code":409,\n "subErrorCode":"E1301",\n "description":"Insufficient stock"}';
+function rows(list){return list.map(r=>{const [k,v,c,t]=r;return '<tr class="'+(c||'')+'"><td>'+k+'</td><td>'+v+(t?'<span class="tag">'+t+'</span>':'')+'</td></tr>';}).join('');}
+function build(){
+  const s=[];
+  s.push({t:'Client calls order-service',f:['p-client'],seg:['M150 88 L190 88'],hh:'Incoming HTTP headers',h:IN,ph:'Request',
+    p:'POST /orders\n{"orderId":"O-17","sku":"SKU-9","qty":2}',
+    d:'A request reaches order-service in mini monolith A with the caller\'s Chenile headers.'});
+  s.push({t:'order-service\'s highway copies the headers',f:['p-s1hw'],seg:['M190 88 L330 88','M330 88 L352 88'],hh:'order-service\'s ContextContainer',
+    h:IN.concat([[RID[0],RID[1],'new','added']]),ph:'Request',p:'body typed as Order',
+    d:'ValidateCopyHeaders adds an x-request-id if there is none and copies every x- header into the ContextContainer. These are the headers the proxy will carry.'});
+  s.push({t:'order-service calls the inventory-service proxy',f:['p-s1','p-proxy'],seg:['M352 88 L488 88','M488 88 L510 88'],hh:'order-service\'s ContextContainer',h:CTX,ph:'Method call',
+    p:'inventoryService.reserve("SKU-9",\n  new ReserveRequest(2, "O-17"))',
+    d:'order-service depends only on inventory-service\'s interface. The proxy behind it was built with ProxyBuilder and a HeaderCopier (PopulateContextContainer).'});
+  s.push({t:'Look inventory-service up in the registry',f:['p-reg'],seg:['M650 88 L690 88 L690 580','M690 580 L690 88 L650 88'],hh:'order-service\'s ContextContainer',h:CTX,ph:'Registry entry for inventory-service',
+    p:'serviceId: inventory-service\nmonolithName: '+(loc==='local'?'order-inventory-app':'inventory-app')+'\nbaseUrl: '+(loc==='local'?'http://order-inventory:8080':'http://inventory:8080')+'\nreserve: POST /inventory/{sku}/reserve\nclientInterceptorNames: [retryInterceptor]',
+    d:'On the first call the proxy fetches inventory-service\'s definition from the service registry, a separate deployable, and keeps it in a near cache. Every deployable published its own services there at startup.'});
+  s.push({t:'ProxyTypeRouter: same monolith?',f:['p-router'],seg:['M580 114 L580 145'],hh:'order-service\'s ContextContainer',h:CTX,ph:'Decision',
+    p:loc==='local'?'inventory-service lives in\n  order-inventory-app\nthis app (A) is\n  order-inventory-app\n→ LOCAL':'inventory-service lives in\n  inventory-app\nthis app (A) is\n  orders-app\n→ REMOTE',
+    d:'In COMPUTE_DYNAMICALLY mode the router compares inventory-service\'s monolith name from the registry with this deployable\'s chenile.monolith.name.'});
+  if(loc==='local'){
+    const LH=CTX.map(r=>[r[0],r[1],'','copied']).concat([['sku','SKU-9','new','HEADER param']]);
+    s.push({t:'LocalProxyInvoker builds an exchange',f:['p-lpi'],seg:['M510 180 L430 180 L430 250'],hh:'Headers on inventory-service\'s exchange',h:LH,ph:'Payload',
+      p:'body: ReserveRequest object\n(passed as is, not serialized)\nheader param: sku = SKU-9',
+      d:'A new ChenileExchange for inventory-service.reserve. The HeaderCopier copies every x- header from order-service\'s context; the arguments are bound by inventory-service\'s parameter definitions. The near interceptors are skipped: there is no network call to retry or translate.'});
+    s.push({t:'inventory-service\'s highway runs in A',f:['p-ahw'],seg:['M360 278 L330 278','M330 278 L190 278'],hh:'inventory-service sees these headers',h:LH,ph:'Payload',
+      p:'body: ReserveRequest',
+      d:'ChenileEntryPoint runs inventory-service\'s far interceptors in process: the same header checks, policies and service interceptors as a remote call. The caller\'s context is saved and restored around the call.'});
+    s.push({t:out==='ok'?'inventory-service returns a result':'inventory-service throws',f:['p-s2l'],seg:['M190 278 L150 278'],hh:'inventory-service sees these headers',h:LH,ph:out==='ok'?'Result':'Exception',
+      p:out==='ok'?'ReserveResult{reservationId: "R-55"}':'ErrorNumException(409, "E1301",\n  "Insufficient stock")',
+      d:out==='ok'?'inventory-service runs with tenant acme, user priya and trajectory blue, exactly as if it had been called directly.':'inventory-service raises a business error.'});
+    s.push({t:'Back in order-service',f:['p-s1'],back:true,seg:['M95 250 L95 220 L430 220 L430 250','M430 250 L430 180 L510 180','M510 180 L580 145 L580 114','M580 114 L580 100 L488 88'],hh:'order-service\'s ContextContainer',h:CTX,ph:out==='ok'?'Returned to order-service':'Thrown to order-service',
+      p:out==='ok'?'ReserveResult{reservationId: "R-55"}\n(GenericResponse.getData())':'ErrorNumException(409, "E1301",\n  "Insufficient stock")\nthe same exception object',
+      d:out==='ok'?'The proxy unwraps the GenericResponse and returns the data.':'The exception reaches order-service unchanged. order-service cannot tell whether inventory-service was near or far.'});
+  } else {
+    const RH=CTX.map(r=>[r[0],r[1],'','copied']).concat([['sku','SKU-9','new','HEADER param'],['x-chenile-entry-point-sub-type','REMOTE_PROXY','new'],['REMOTE_URL_BASE','http://inventory:8080','dim','internal'],['INVOCATION_METHOD','…reserve(String,ReserveRequest)','dim','internal']]);
+    const WIRE=CTX.concat([['sku','SKU-9'],['x-chenile-entry-point-sub-type','REMOTE_PROXY'],['Authorization',TOKEN,'new','from x-Authorization'],['Content-Type','application/json','new'],['Accept','application/json','new'],['REMOTE_URL_BASE','http://inventory:8080','dim','also sent'],['INVOCATION_METHOD','…reserve(…)','dim','also sent']]);
+    const BH=CTX.concat([['Authorization',TOKEN],['sku','SKU-9','','from the path']]);
+    s.push({t:'Near interceptors run',f:['p-near'],seg:['M580 215 L580 250','M580 250 L580 436'],hh:'Headers on the RemoteChenileExchange',h:RH,ph:'Payload',
+      p:'body: ReserveRequest\nresponse type:\n  GenericResponse<ReserveResult>',
+      d:'The proxy chain runs on order-service\'s side: the exception handler, then the client interceptors named in inventory-service\'s registry entry (resolved as beans in A, for example retries), then the response type selector.'});
+    s.push({t:'HttpInvoker sends the request',f:['p-near','p-hep'],seg:['M580 436 L580 470 L650 470','M650 470 L850 470'],hh:'HTTP headers on the wire',h:WIRE,ph:'HTTP request',
+      p:'POST http://inventory:8080/inventory/SKU-9/reserve\n{"qty":2,"orderId":"O-17"}',
+      d:'The URL is baseUrl from the registry plus the operation\'s URL, with path variables filled from the header parameters. Every exchange header goes on the wire; x-Authorization is also sent as Authorization. The context path comes from A\'s own server.servlet.context-path, because the registry does not hold one.'});
+    s.push({t:'inventory-service\'s HttpEntryPoint in B',f:['p-hep'],seg:['M850 470 L1000 470','M1000 470 L1040 470'],hh:'Headers B receives',h:BH,ph:'Exchange in B',
+      p:'body: JSON, typed in B\'s highway\npath variable sku → header',
+      d:'Mini monolith B receives an ordinary HTTP request on inventory-service\'s route and builds its own ChenileExchange.'});
+    s.push({t:'inventory-service\'s highway runs in B',f:['p-bhw'],seg:['M1040 470 L1135 470 L1135 220'],hh:'B\'s ContextContainer',h:BH,ph:'Payload',
+      p:'body: ReserveRequest (deserialized)',
+      d:'The far interceptors run in B: ValidateCopyHeaders copies the x- headers, so tenant acme, user priya, trajectory blue and the same x-request-id arrive in B\'s context. Security sees the Authorization header.'});
+    s.push({t:out==='ok'?'inventory-service returns a result':'inventory-service throws',f:['p-s2r'],seg:['M1135 220 L1135 140'],hh:'B\'s ContextContainer',h:BH,ph:out==='ok'?'Result':'Exception in B',
+      p:out==='ok'?'ReserveResult{reservationId: "R-55"}':'ErrorNumException(409, "E1301",\n  "Insufficient stock")',
+      d:out==='ok'?'inventory-service runs exactly as it would for any HTTP caller.':'inventory-service raises the same business error as before. B\'s response builder turns it into a GenericResponse.'});
+    s.push({t:'The response travels back',f:['p-hep','p-near'],back:true,seg:['M1135 140 L1135 490 L1000 490','M1000 490 L850 490','M850 490 L650 490'],hh:'HTTP response',h:[['status',out==='ok'?'200 OK':'409 Conflict'],['Content-Type','application/json']],ph:'Response body',
+      p:out==='ok'?'{"success":true,"code":200,\n "payload":{"reservationId":"R-55"}}':ERRJ,
+      d:out==='ok'?'B returns a GenericResponse with the result in its payload.':'B returns the error as a GenericResponse with the code, sub-error code and description.'});
+    s.push({t:out==='ok'?'Deserialized in order-service':'Converted to a local exception',f:['p-near','p-s1'],back:true,seg:['M650 490 L580 490 L580 250','M580 250 L580 215','M580 215 L580 145','M580 145 L580 114 L580 100 L488 88'],hh:'order-service\'s ContextContainer',h:CTX,ph:out==='ok'?'Returned to order-service':'Thrown to order-service',
+      p:out==='ok'?'ReserveResult{reservationId: "R-55"}\n(payload of GenericResponse<ReserveResult>)':'ErrorNumException(409, "E1301",\n  "Insufficient stock")',
+      d:out==='ok'?'The body is read as GenericResponse<ReserveResult> and the proxy returns the payload, just as a local call returns the data.':'ChenileResponseHandler reads the error body and throws an ErrorNumException with the same code, sub-error code and description. order-service handles it exactly as it would a local error, without knowing that inventory-service is far.'});
+  }
+  return s;
+}
+function setBranch(){
+  document.querySelectorAll('#pxs .lb').forEach(e=>e.classList.toggle('px-off',loc!=='local'));
+  document.querySelectorAll('#pxs .rb').forEach(e=>e.classList.toggle('px-off',loc==='local'));
+  $('reg-mono').textContent=loc==='local'?'order-inventory-app':'inventory-app';$('a-name').textContent=loc==='local'?'order and inventory app':'orders-app';
+  $('reg-url').textContent=loc==='local'?'http://order-inventory:8080':'http://inventory:8080';
+}
+function show(k){dots(k);const s=steps[k];$('px-n').textContent='Step '+(k+1)+' of '+steps.length+(loc==='local'?' · local':' · remote');
+  $('px-t').textContent=s.t;$('px-d').textContent=s.d;$('px-hh').textContent=s.hh;$('px-h').innerHTML=rows(s.h);$('px-ph').textContent=s.ph;$('px-p').textContent=s.p;}
+function dots(cur){const box=$('px-dots');if(box.childElementCount!==steps.length){box.innerHTML='';steps.forEach((st,k)=>{const b=document.createElement('button');b.textContent=k+1;b.title=st.t;b.onclick=()=>{if(mode!=='step')setMode('step');jump(k);};box.appendChild(b);});}
+  [...box.children].forEach((b,k)=>{b.classList.toggle('cur',k===cur);b.classList.toggle('done',k<cur);});
+  if(mode==='step'){$('px-back').disabled=cur<=0;$('px-next').textContent=cur>=steps.length-1?'Start over ↺':'Next →';}}
+function endPoint(k){const segs=steps[k].seg,p=document.createElementNS(NS,'path');p.setAttribute('d',segs[segs.length-1]);layer.appendChild(p);const pt=p.getPointAtLength(p.getTotalLength());p.remove();return pt;}
+function place(k){if(!dot){dot=document.createElementNS(NS,'circle');dot.setAttribute('r',7);layer.appendChild(dot);}
+  const s=steps[k],pt=endPoint(k);dot.setAttribute('fill',s.back?(out==='ok'?C.ok:C.bad):C.req);dot.setAttribute('cx',pt.x);dot.setAttribute('cy',pt.y);}
+function jump(k){if(busy)return;playing=false;if(k<0)return;i=k;show(k);flash(steps[k].f);place(k);}
+function setMode(m){mode=m;playing=false;document.querySelectorAll('#px-mode button').forEach(b=>b.classList.toggle('on',b.dataset.v===m));
+  $('px-animctl').style.display=m==='anim'?'':'none';$('px-stepctl').style.display=m==='step'?'':'none';
+  if(m==='step'){if(i<0){busy=false;next();}else dots(i);}else{$('px-play').textContent='Play';}}
+function flash(ids){ids.forEach(id=>{const g=$(id);if(!g)return;g.classList.add('px-hit');setTimeout(()=>g.classList.remove('px-hit'),700);});}
+function travel(segs,color,cb){
+  if(!dot){dot=document.createElementNS(NS,'circle');dot.setAttribute('r',7);layer.appendChild(dot);}
+  dot.setAttribute('fill',color);
+  const ps=segs.map(d=>{const p=document.createElementNS(NS,'path');p.setAttribute('d',d);p.setAttribute('fill','none');layer.appendChild(p);return p;});
+  const L=ps.map(p=>p.getTotalLength()),T=L.reduce((a,b)=>a+b,0),V=0.3;let st=null;
+  function f(t){if(st===null)st=t;let d=Math.min((t-st)*V,T),j=0;while(j<L.length-1&&d>L[j]){d-=L[j];j++;}
+    const pt=ps[j].getPointAtLength(Math.min(d,L[j]));dot.setAttribute('cx',pt.x);dot.setAttribute('cy',pt.y);
+    if((t-st)*V<T)requestAnimationFrame(f);else{ps.forEach(p=>p.remove());cb&&cb();}}
+  requestAnimationFrame(f);
+}
+function next(cb){
+  if(busy)return; if(i>=steps.length-1){i=-1;}
+  i++;busy=true;const s=steps[i];show(i);flash(s.f);
+  const color=s.back?(out==='ok'?C.ok:C.bad):C.req;
+  travel(s.seg,color,()=>{busy=false;cb&&cb();});
+}
+function play(){if(mode==='step')return;playing=true;$('px-play').textContent='Playing…';
+  const go=()=>{if(!playing)return;next(()=>{if(i>=steps.length-1){playing=false;$('px-play').textContent='Play again';if(auto)setTimeout(()=>{if(auto&&!playing&&visible){reset();play();}},3500);return;}setTimeout(go,1700);});};go();}
+function reset(){playing=false;i=-1;steps=build();$('px-dots').innerHTML='';setBranch();if(dot){dot.remove();dot=null;}show(0);dots(-1);$('px-n').textContent='Ready · '+(loc==='local'?'local':'remote');$('px-play').textContent='Play';}
+function seg(id,cbk){document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.toggle('on',x===b));cbk(b.dataset.v);reset();if(mode==='step'){next();}else if(auto)play();});}
+seg('px-loc',v=>loc=v);seg('px-out',v=>out=v);
+$('px-play').onclick=()=>{if(playing)return;if(i>=steps.length-1)reset();play();};
+$('px-next').onclick=()=>{if(i>=steps.length-1){reset();}next();};
+$('px-back').onclick=()=>{if(i>0)jump(i-1);};
+document.querySelectorAll('#px-mode button').forEach(b=>b.onclick=()=>setMode(b.dataset.v));
+$('pxs').closest('.px').addEventListener('keydown',e=>{if(mode!=='step')return;if(e.key==='ArrowRight'){e.preventDefault();$('px-next').click();}if(e.key==='ArrowLeft'){e.preventDefault();$('px-back').click();}});
+$('px-auto').onclick=function(){auto=!auto;this.textContent=auto?'Pause auto-play':'Resume auto-play';if(!auto)playing=false;};
+let visible=false,started=false;
+if('IntersectionObserver' in window){new IntersectionObserver(es=>{visible=es[0].isIntersecting;if(visible&&auto&&!started&&mode==='anim'){started=true;play();}},{threshold:.25}).observe($('pxs'));}else{visible=true;}
+reset();
+})();
+</script>

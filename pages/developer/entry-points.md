@@ -29,7 +29,7 @@ public ResponseEntity<GenericResponse<ScheduledReportResult>> generate(
 ```
 
 In a JSON service definition, the same is `"eventSubscribedTo": ["scheduledReport"]` on the operation. The payload
-is converted to the operation's body type by the transformer, exactly as for an HTTP body. To see what raised the
+is converted to the operation's body type by the configured transformers (JSON by default), exactly as for an HTTP body. To see what raised the
 event, bind the [standard headers](/concepts/17-events/#the-headers-every-event-carries) as `HEADER` parameters, or
 take all of them with a `HEADERS` parameter.
 

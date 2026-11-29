@@ -30,6 +30,8 @@ Not every service belongs in the catalogue. Publication can be switched off per 
 
 ## The proxy framework: call the interface, not the wire
 
+<div class="callout"><div class="t">See it move</div>The animated walkthrough on <a href="/how-it-works/proxies/">Proxies, near and far</a> follows one call from <code>order-service</code> to <code>inventory-service</code>, local and remote, with the headers, near and far interceptors, and error translation at every step.</div>
+
 The proxy framework (`chenile-proxies`) lets one service invoke another **through its Java interface**, with no hand-written transport. You ask Chenile for a proxy of the target interface and just call its methods:
 
 ```java

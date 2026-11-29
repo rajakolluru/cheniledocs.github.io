@@ -1,0 +1,93 @@
+---
+layout: default
+title: "How it works — Chenile proxies, near and far"
+permalink: /how-it-works/proxies/
+summary: "How a Chenile proxy lets order-service call inventory-service the same way whether inventory-service is in the same mini monolith or another one: the registry lookup, near and far interceptors, the headers carried across, and errors that look the same either way."
+---
+<div class="page-hero">
+  <div class="narrow">
+    <div class="kicker">How it works · Proxies</div>
+    <h1>One call, near or far</h1>
+    <p class="lead">Service <code>order-service</code> depends on service <code>inventory-service</code> through its interface. A Chenile proxy decides at runtime whether <code>inventory-service</code> lives in the same mini monolith or in another one, carries the caller's headers across, runs the right interceptors, and hands back a result or an exception that looks the same either way.</p>
+  </div>
+</div>
+
+<section class="bg-ink" style="padding-top:56px">
+  <div class="wrap">
+    {% include proxy-schematic.html %}
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Reading the picture</span>
+      <h2>What happens on the way</h2>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <h3>1 · The registry says where inventory-service lives</h3>
+        <p>Every deployable publishes its services to the <strong>service registry</strong>, a separate deployable, when it starts: the service id and version, the <code>monolithName</code>, the <code>baseUrl</code>, every operation's URL, HTTP method and parameters, and the client interceptors callers should run. On its first call the proxy fetches <code>inventory-service</code>'s entry and keeps it in a near cache.</p>
+      </div>
+      <div class="card">
+        <h3>2 · The router picks local or remote</h3>
+        <p><code>ProxyTypeRouter</code> compares <code>inventory-service</code>'s <code>monolithName</code> with this deployable's <code>chenile.monolith.name</code>. The same name means local; a different one means remote. Moving <code>inventory-service</code> to another mini monolith changes the answer without changing <code>order-service</code>.</p>
+      </div>
+      <div class="card">
+        <h3>3 · Near interceptors run on the caller's side</h3>
+        <p>For a remote call the proxy runs its own chain in <code>order-service</code>'s deployable: an exception handler, the operation and service <strong>client interceptors</strong> named in <code>inventory-service</code>'s registry entry, a response type selector and <code>HttpInvoker</code>. A local call skips them: there is no network call to retry, time or translate.</p>
+      </div>
+      <div class="card">
+        <h3>4 · Far interceptors always run</h3>
+        <p><code>inventory-service</code>'s own <code>chenile-highway</code> runs on every call. Locally, <code>LocalProxyInvoker</code> calls <code>ChenileEntryPoint</code> in process. Remotely, <code>inventory-service</code>'s <code>HttpEntryPoint</code> in the other mini monolith runs it. Either way <code>inventory-service</code>'s policies apply.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="bg-soft">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Headers and payload</span>
+      <h2>What crosses from the near side to the far side</h2>
+      <p class="lead">The proxy is built with a <code>HeaderCopier</code>. The usual one, <code>PopulateContextContainer</code>, copies every <code>x-</code> header from <code>order-service</code>'s <code>ContextContainer</code>, which <code>order-service</code>'s own highway filled from the incoming request.</p>
+    </div>
+    <div class="grid-3">
+      <div class="card">
+        <h3>Always carried</h3>
+        <p>Every <code>x-</code> header in <code>order-service</code>'s context: tenant (<code>x-chenile-tenant-id</code>), user, trajectory, <code>x-request-id</code>, <code>x-Authorization</code> and the rest. So <code>inventory-service</code> runs for the same tenant, user and trajectory as <code>order-service</code>.</p>
+      </div>
+      <div class="card">
+        <h3>Parameters</h3>
+        <p>The method's arguments are bound by <code>inventory-service</code>'s parameter definitions: <code>HEADER</code> parameters become headers (and fill path variables in the URL), the <code>BODY</code> parameter becomes the body. Locally the body object is passed as is; remotely it is sent as JSON and typed again in <code>inventory-service</code>'s highway.</p>
+      </div>
+      <div class="card">
+        <h3>Added for remote calls</h3>
+        <p><code>x-chenile-entry-point-sub-type: REMOTE_PROXY</code>, <code>Authorization</code> copied from <code>x-Authorization</code>, and JSON content headers. The URL is the registry's <code>baseUrl</code> plus the operation's URL.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Results and errors</span>
+      <h2>order-service cannot tell near from far</h2>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Results</h3>
+        <p>Locally the proxy returns the data from <code>inventory-service</code>'s <code>GenericResponse</code>. Remotely the response body is read as <code>GenericResponse&lt;T&gt;</code>, using the operation's output type from the registry, and the proxy returns its payload. <code>order-service</code> gets the same object type either way.</p>
+      </div>
+      <div class="card">
+        <h3>Errors</h3>
+        <p>Locally <code>inventory-service</code>'s exception reaches <code>order-service</code> unchanged. Remotely <code>ChenileResponseHandler</code> reads the error body and throws an <code>ErrorNumException</code> with the same code, sub-error code and description. A connection failure becomes a <code>ServerException</code> (cannot connect or cannot invoke). Catch <code>ErrorNumException</code> and branch on its codes, and the same handler works for both.</p>
+      </div>
+    </div>
+    <p style="text-align:center;margin-top:34px">
+      <a class="btn btn-ghost" href="{{ '/concepts/09-registry-and-proxies/' | relative_url }}">Registry and proxies, the concept →</a>
+      &nbsp; <a class="btn btn-ghost" href="{{ '/how-it-works/' | relative_url }}">Every transport adapter →</a>
+    </p>
+  </div>
+</section>

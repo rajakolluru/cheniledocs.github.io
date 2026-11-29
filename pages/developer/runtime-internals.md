@@ -49,7 +49,7 @@ The pipeline skeleton lives in `chenile-core/src/main/resources/org/chenile/core
       <validate-copy-headers/>
       <pre-processors-interpolation/>
       <transformation-class-selector/>
-      <transformer/>
+      <transformers-interpolation/>
       <construct-service-reference/>
       <post-processors-interpolation/>
       <operation-specific-processors-interpolation/>
@@ -64,12 +64,13 @@ The pipeline skeleton lives in `chenile-core/src/main/resources/org/chenile/core
 
 ### Fixed commands and interpolations
 
-Most entries do work themselves. Five are **interpolation commands** — placeholders that expand, per exchange, into a list of commands (`Chain` detects `InterpolationCommand`):
+Most entries do work themselves. Six are **interpolation commands** — placeholders that expand, per exchange, into a list of commands (`Chain` detects `InterpolationCommand`):
 
 | Interpolation | Expands to | Configured by |
 |---|---|---|
 | `exceptionHandlerInterpolation` | the configured exception handler | `chenile.exception.handler` |
 | `preProcessorsInterpolation` | deployable-wide pre-processors | `chenile.pre.processors` |
+| `transformersInterpolation` | the payload transformers, in order (default `jsonTransformer`) | `chenile.transformers` |
 | `postProcessorsInterpolation` | deployable-wide post-processors | `chenile.post.processors` |
 | `operationSpecificProcessorsInterpolation` | interceptors on the operation | `interceptorComponentNames` / `@InterceptedBy` |
 | `serviceSpecificProcessorsInterpolation` | interceptors on the service | service-level `interceptorComponentNames` |
@@ -86,7 +87,7 @@ That is how one fixed skeleton carries per-deployable, per-service and per-opera
 | 4 | `validateCopyHeaders` | ensures a request id; copies external `x-…` headers into `ContextContainer`; **rejects incoming `x-p-…` headers** (protected, framework-internal) |
 | 5 | pre-processors | deployable-wide policies |
 | 6 | `transformationClassSelector` | decides the Java body type (`exchange.bodyType`) |
-| 7 | `transformer` | deserializes the raw JSON body into that type (bad request on failure) |
+| 7 | transformers | convert the raw payload into that type with the transformers in `chenile.transformers` — JSON by default (bad request on failure) |
 | 8 | `constructServiceReference` | picks the target bean and method — **mock** mode first, then a [trajectory](/concepts/14-trajectories/) override, then the service's optional [`ServiceSelector`](#choosing-the-implementation-per-request), then the default bean |
 | 9 | post-processors | deployable-wide policies |
 | 10 | operation-specific interceptors | e.g. a security or logging policy on one operation |
@@ -103,7 +104,22 @@ Type selection and deserialization are separate steps because the target type is
 - **Body-type selectors:** declared as `bodyTypeSelectorComponentNames` in JSON or `@BodyTypeSelector("…")` on a controller method — both produce the same `OperationDefinition.bodyTypeSelector` command, which computes `bodyType` from headers or the exchange. Workflow services use this to give every event its own payload type.
 - **Subclasses:** `SubclassBodyTypeSelector` + `SubclassRegistry` read a top-level `"type"` discriminator so a `Vehicle` contract can arrive as a `Car` or `Truck`.
 
-`Transformer` only converts string bodies, then clears `apiInvocation` so arguments are recomputed.
+### Any payload, JSON by default
+
+Type selection says *what* the body becomes; transformers say *how*, for a given payload format. The transformation step is the `transformersInterpolation`, which runs the beans named in `chenile.transformers`, in order:
+
+```properties
+chenile.transformers=jsonTransformer                  # the default
+chenile.transformers=xmlTransformer,jsonTransformer   # XML in front of JSON
+chenile.transformers=protobufTransformer              # Protobuf only
+```
+
+- **`JsonTransformer`** (bean `jsonTransformer`) is the default. It converts `String`, `Map`, `Collection` and `JsonNode` bodies into `bodyType` with Jackson, leaves bodies that are already of a compatible type alone, and clears `apiInvocation` so arguments are recomputed. A parse failure is a bad request (`TYPE_MISMATCH`).
+- **A custom transformer** is a `BaseChenileInterceptor` bean that checks the `Content-Type` (or the body), converts only its own format into `exchange.getBodyType()`, sets the body, clears `apiInvocation`, and otherwise leaves the exchange for the next transformer.
+- **Order matters:** `JsonTransformer` tries every `String` body, so a transformer for another text format goes *before* `jsonTransformer` or replaces it. Binary bodies are never touched by the JSON transformer.
+- Names are resolved **at startup**, all or nothing; an unknown bean fails the application with a `ConfigurationException`.
+
+Because every transport runs the same highway, the same transformer list applies to HTTP, MCP, events, MQTT, Kafka, proxies and the scheduler, and body-type selectors work unchanged for every format.
 
 ## Binding arguments — keeping services domain-shaped
 
@@ -170,4 +186,4 @@ Events are named ids (`foo`, `ProcessCreate`, …), optionally declared in JSON 
 `EventProcessor.handleEvent(eventId, payload, headers)` creates a fresh exchange **per subscriber** and runs it through `ChenileEntryPoint` — the same interceptors, trajectories, mocks and response normalization as HTTP. That is why [messaging](/concepts/07-messaging-abstraction/), the [scheduler, file-watch](/developer/entry-points/) and [process triggers](/developer/trigger-framework/) all inherit your policies for free.
 
 <div class="callout"><div class="t">Where to look</div>
-<code>chenile-core.xml</code>, <code>ChenileCoreConfiguration</code>, <code>ChenileEntryPoint</code>, <code>BaseChenileInterceptor</code>, <code>ValidateCopyHeaders</code>, <code>TransformationClassSelector</code>, <code>Transformer</code>, <code>ConstructServiceReference</code>, <code>ServiceInvoker</code>, <code>GenericResponseBuilder</code>, the <code>interceptors/interpolations</code> package, <code>EventProcessor</code> and <code>ChenileEventSubscribersInitializer</code> in <code>ajapros/chenile-core</code>. Long-form source guides live in <code>chenile-core/docs</code> (exchange lifecycle, interceptor chain, transformation, service invoker, service-definition JSON, events).</div>
+<code>chenile-core.xml</code>, <code>ChenileCoreConfiguration</code>, <code>ChenileEntryPoint</code>, <code>BaseChenileInterceptor</code>, <code>ValidateCopyHeaders</code>, <code>TransformationClassSelector</code>, <code>TransformersInterpolation</code>, <code>JsonTransformer</code>, <code>ConstructServiceReference</code>, <code>ServiceInvoker</code>, <code>GenericResponseBuilder</code>, the <code>interceptors/interpolations</code> package, <code>EventProcessor</code> and <code>ChenileEventSubscribersInitializer</code> in <code>ajapros/chenile-core</code>. Long-form source guides live in <code>chenile-core/docs</code> (exchange lifecycle, interceptor chain, transformation, service invoker, service-definition JSON, events).</div>

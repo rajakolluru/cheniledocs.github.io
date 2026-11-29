@@ -39,7 +39,7 @@ summary: "A Chenile service is defined once. HTTP, proxies, AI agents, brokers a
       </div>
       <div class="card">
         <h3>4 · Proxies and agents</h3>
-        <p>A Chenile proxy to a local service calls <code>ChenileEntryPoint</code> through <code>LocalProxyInvoker</code>; to a remote service it becomes an HTTP client, so the call comes in through that service&rsquo;s HTTP entry point. An MCP tool call enters through <code>ChenileMCP</code>, so AI agents get the same security, tenancy and logging as every other caller.</p>
+        <p>A Chenile proxy to a local service calls <code>ChenileEntryPoint</code> through <code>LocalProxyInvoker</code>; to a remote service it becomes an HTTP client, so the call comes in through that service&rsquo;s HTTP entry point. An MCP tool call enters through <code>ChenileMCP</code>, so AI agents get the same security, tenancy and logging as every other caller. <a href="{{ '/how-it-works/proxies/' | relative_url }}">See a proxy call, step by step →</a></p>
       </div>
     </div>
   </div>
@@ -55,7 +55,7 @@ summary: "A Chenile service is defined once. HTTP, proxies, AI agents, brokers a
     <div class="grid-3">
       <div class="card"><h3><code>ControllerSupport</code></h3><p>Spring <code>@RestController</code> classes call <code>process(...)</code>. <a href="{{ '/developer/runtime-internals/' | relative_url }}">Runtime internals →</a></p></div>
       <div class="card"><h3><code>HttpEntryPoint</code></h3><p>Routes registered from annotation and JSON service definitions. <a href="{{ '/concepts/annotation-based-services/' | relative_url }}">Annotation services →</a></p></div>
-      <div class="card"><h3><code>LocalProxyInvoker</code></h3><p>A proxy call to a service in the same deployable. A remote proxy becomes an HTTP client instead. <a href="{{ '/concepts/09-registry-and-proxies/' | relative_url }}">Registry and proxies →</a></p></div>
+      <div class="card"><h3><code>LocalProxyInvoker</code></h3><p>A proxy call to a service in the same deployable. A remote proxy becomes an HTTP client instead. <a href="{{ '/how-it-works/proxies/' | relative_url }}">Proxies, near and far →</a></p></div>
       <div class="card"><h3><code>ChenileMCP</code></h3><p>AI tool calls over MCP Streamable HTTP, with the caller's headers. <a href="{{ '/developer/mcp/' | relative_url }}">MCP →</a></p></div>
       <div class="card"><h3><code>EventProcessor</code></h3><p>Chenile events from brokers, schedules, file watch and triggers; one exchange per subscriber. <a href="{{ '/developer/entry-points/' | relative_url }}">Events →</a></p></div>
       <div class="card"><h3><code>PubSubEntryPoint</code></h3><p><code>@ChenilePubSub</code> invocations: a topic that names one service operation. <a href="{{ '/developer/messaging-transports/' | relative_url }}">Messaging transports →</a></p></div>
