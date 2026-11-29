@@ -1,0 +1,239 @@
+{% comment %}
+  Animated schematic: one polymorphic Chenile operation (a workflow's PATCH /order/{id}/{eventID}). At startup the
+  body type selector lists the operation's variants once; MCP, OpenAPI and the service registry publish them. Per
+  request, the chenile-highway resolves the variant, types the body, and the security interceptor enforces the
+  variant's authorities.
+  Source of truth: chenile-core (ChenilePolymorphInitializer, ChenilePolymorphProvider, ChenilePolymorphVariant,
+  TransformationClassSelector, JsonTransformer), chenile-query-workflow-blueprints (StmBodyTypeSelector),
+  chenile-security (SecurityConfigServiceImpl), chenile-http (ChenileOpenApiCustomizer), chenile-mcp and
+  chenile-service-registry. See ADR 0001 in chenile-core/docs/adr.
+{% endcomment %}
+<style>
+.pm{--pm-panel:#151515;--pm-line:#2c2c2c;--pm-text:#ececec;--pm-muted:#9b9b9b;--accent:#f89038;--a2:#ffab52;--ok:#4fd1c5;--bad:#ff6b6b}
+.pm .pm-stage{background:var(--pm-panel);border:1px solid var(--pm-line);border-radius:14px;padding:16px}
+.pm svg{display:block;width:100%;height:auto}
+@media (max-width:820px){.pm .pm-stage{overflow-x:auto}.pm .pm-stage svg{min-width:900px}}
+.pm svg text{fill:var(--pm-text)}
+.pm .ttl{font-family:var(--display);font-size:15px;font-weight:600}
+.pm .sub{font-family:var(--font);font-size:13px;fill:var(--pm-muted)!important}
+.pm .mono{font-family:var(--mono);font-size:12px;fill:var(--pm-muted)!important}
+.pm .hot{fill:#e9c9a4!important}
+.pm .grp{font-family:var(--display);font-size:14px;fill:var(--accent)!important}
+.pm .bx{fill:#1b1b1b;stroke:#3a3a3a;stroke-width:1}
+.pm .src{fill:#121212;stroke:#333;stroke-width:1}
+.pm .acc{fill:rgba(248,144,56,.08);stroke:var(--accent);stroke-width:1.2}
+.pm .svc{fill:rgba(255,171,82,.12);stroke:var(--a2);stroke-width:1.2}
+.pm .pub{fill:rgba(79,209,197,.07);stroke:var(--ok);stroke-width:1.2}
+.pm .cn{stroke:#5a5a5a;stroke-width:1.2;fill:none}
+.pm .cn.dash{stroke-dasharray:5 4}
+.pm .pm-hit rect{stroke:var(--a2)!important;stroke-width:2.4!important}
+.pm .pm-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 12px}
+.pm button{font-family:var(--font);font-size:15px;background:#1b1b1b;color:var(--pm-text);border:1px solid #3a3a3a;border-radius:8px;padding:7px 14px;cursor:pointer}
+.pm button:hover{border-color:var(--accent)}
+.pm button:disabled{opacity:.4;cursor:default}
+.pm .pm-seg{display:inline-flex;border:1px solid #3a3a3a;border-radius:8px;overflow:hidden}
+.pm .pm-seg button{border:none;border-radius:0}
+.pm .pm-seg button.on{background:var(--accent);color:#0d0d0d}
+.pm .pm-label{font-family:var(--mono);font-size:13px;color:var(--pm-muted)}
+.pm .pm-dots{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;min-height:14px}
+.pm .pm-dots button{width:26px;height:26px;padding:0;border-radius:50%;font-family:var(--mono);font-size:11px;line-height:24px;text-align:center;color:var(--pm-muted)}
+.pm .pm-dots button.done{background:rgba(248,144,56,.18);color:#e9c9a4}
+.pm .pm-dots button.cur{background:var(--accent);color:#0d0d0d;border-color:var(--accent)}
+.pm .pm-panel{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.2fr) minmax(0,1fr);gap:14px}
+@media (max-width:900px){.pm .pm-panel{grid-template-columns:1fr}}
+.pm .pm-card{background:var(--pm-panel);border:1px solid var(--pm-line);border-radius:12px;padding:14px 16px;color:var(--pm-text)}
+.pm .pm-card h4{font-family:var(--display);font-size:14px;margin:0 0 8px;color:var(--a2);letter-spacing:.02em}
+.pm .pm-card p{font-size:15px;line-height:1.55;margin:0;color:#d8d2c8}
+.pm .pm-step-n{font-family:var(--mono);font-size:12px;color:var(--pm-muted);margin-bottom:4px}
+.pm .pm-step-t{font-family:var(--display);font-size:17px;margin:0 0 6px;color:#fff}
+.pm table.pm-h{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12.5px}
+.pm table.pm-h td{padding:3px 6px;border-bottom:1px solid #242424;vertical-align:top;word-break:break-all}
+.pm table.pm-h td:first-child{color:#e9c9a4;white-space:nowrap;word-break:normal}
+.pm table.pm-h tr.new td{background:rgba(248,144,56,.12)}
+.pm table.pm-h td .tag{font-size:11px;color:var(--a2);margin-left:6px}
+.pm pre.pm-pre{font-family:var(--mono);font-size:12.5px;line-height:1.5;background:#0f0f0f;color:#f3e9dc;border-radius:8px;padding:10px 12px;margin:0;white-space:pre-wrap;word-break:break-word}
+</style>
+<div class="pm" tabindex="-1">
+<div class="pm-stage">
+<svg id="pms" viewBox="0 0 1280 690" role="img" aria-labelledby="pmt pmd">
+<title id="pmt">A polymorphic Chenile operation: one contract at startup, the right variant per request</title>
+<desc id="pmd">At startup, the workflow's body type selector lists one variant per event of PATCH /order/{id}/{eventID}: its name, payload type and authorities. chenile-core stores them on the operation, and MCP, OpenAPI and the service registry publish the same variants. Per request, the client calls the operation; the entry point builds an exchange; the typing step matches the eventID to a variant and the selector picks the payload type; the transformer converts the JSON body; the security interceptor checks the variant's authorities; and the service runs the workflow event, or the caller gets 403 Forbidden.</desc>
+<defs><marker id="pmar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+
+<!-- startup -->
+<rect x="20" y="20" width="1240" height="210" rx="12" fill="none" stroke="#f89038" stroke-opacity=".5" stroke-dasharray="7 5"/>
+<text class="grp" x="36" y="44">At startup · the contract, decided once</text>
+<g id="pm-stm"><rect class="bx" x="40" y="62" width="230" height="150" rx="8"/>
+<text class="ttl" x="155" y="84" text-anchor="middle" dominant-baseline="central">StmBodyTypeSelector</text>
+<text class="sub" x="155" y="104" text-anchor="middle" dominant-baseline="central">getVariants()</text>
+<text class="mono" x="56" y="134">states XML</text>
+<text class="mono" x="56" y="154">submit · acls order.submit</text>
+<text class="mono" x="56" y="174">cancel · acls order.cancel</text>
+<text class="mono" x="56" y="194">note   · no payload type</text></g>
+<g id="pm-ops"><rect class="acc" x="320" y="62" width="380" height="150" rx="8"/>
+<text class="ttl" x="510" y="84" text-anchor="middle" dominant-baseline="central">OperationDefinition.variants</text>
+<text class="sub" x="510" y="104" text-anchor="middle" dominant-baseline="central">PATCH /order/{id}/{eventID} · contract order_processById</text>
+<text class="mono hot" x="336" y="134">order_processById_submit</text>
+<text class="mono" x="336" y="152">  eventID=submit · SubmitPayload · [order.submit]</text>
+<text class="mono hot" x="336" y="176">order_processById_cancel</text>
+<text class="mono" x="336" y="194">  eventID=cancel · CancelPayload · [order.cancel]</text></g>
+<g id="pm-mcp"><rect class="pub" x="760" y="58" width="480" height="44" rx="6"/>
+<text class="ttl" x="778" y="80" dominant-baseline="central">MCP tools</text>
+<text class="mono" x="900" y="80" dominant-baseline="central">order_processById_submit, …_cancel</text></g>
+<g id="pm-oas"><rect class="pub" x="760" y="114" width="480" height="44" rx="6"/>
+<text class="ttl" x="778" y="136" dominant-baseline="central">OpenAPI</text>
+<text class="mono" x="900" y="136" dominant-baseline="central">PATCH /order/{id}/submit, …/cancel</text></g>
+<g id="pm-reg"><rect class="pub" x="760" y="170" width="480" height="44" rx="6"/>
+<text class="ttl" x="778" y="192" dominant-baseline="central">Service registry</text>
+<text class="mono" x="900" y="192" dominant-baseline="central">JSON Schema contract · aggregated OpenAPI</text></g>
+
+<!-- per request -->
+<rect x="20" y="250" width="1240" height="420" rx="12" fill="none" stroke="#f89038" stroke-opacity=".5" stroke-dasharray="7 5"/>
+<text class="grp" x="36" y="274">Per request · the chenile-highway</text>
+<g id="pm-client"><rect class="src" x="40" y="300" width="150" height="56" rx="6"/><text class="ttl" x="115" y="319" text-anchor="middle" dominant-baseline="central">Client</text><text class="mono" x="115" y="338" text-anchor="middle" dominant-baseline="central" id="pm-url">PATCH …/submit</text></g>
+<g id="pm-hep"><rect class="bx" x="230" y="300" width="160" height="56" rx="6"/><text class="ttl" x="310" y="319" text-anchor="middle" dominant-baseline="central">HttpEntryPoint</text><text class="sub" x="310" y="338" text-anchor="middle" dominant-baseline="central">or MCP, events…</text></g>
+<g id="pm-hdr"><rect class="acc" x="420" y="300" width="160" height="56" rx="6"/><text class="ttl" x="500" y="319" text-anchor="middle" dominant-baseline="central">headers</text><text class="sub" x="500" y="338" text-anchor="middle" dominant-baseline="central">copied to context</text></g>
+<g id="pm-type"><rect class="acc" x="610" y="300" width="160" height="56" rx="6"/><text class="ttl" x="690" y="319" text-anchor="middle" dominant-baseline="central">typing step</text><text class="sub" x="690" y="338" text-anchor="middle" dominant-baseline="central">variant + body type</text></g>
+<g id="pm-xf"><rect class="acc" x="800" y="300" width="160" height="56" rx="6"/><text class="ttl" x="880" y="319" text-anchor="middle" dominant-baseline="central">transformers</text><text class="sub" x="880" y="338" text-anchor="middle" dominant-baseline="central">JSON by default</text></g>
+<g id="pm-secu"><rect class="acc" x="990" y="300" width="170" height="56" rx="6"/><text class="ttl" x="1075" y="319" text-anchor="middle" dominant-baseline="central">security</text><text class="sub" x="1075" y="338" text-anchor="middle" dominant-baseline="central">operation interceptor</text></g>
+<text class="mono hot" x="690" y="384" text-anchor="middle" id="pm-var">variant: …</text>
+<text class="mono" x="690" y="402" text-anchor="middle" id="pm-bt">bodyType: …</text>
+<text class="mono" x="1075" y="384" text-anchor="middle" id="pm-auth">needs: …</text>
+<text class="mono" x="1075" y="402" text-anchor="middle" id="pm-user">user has: …</text>
+<g id="pm-svc"><rect class="svc" x="990" y="470" width="170" height="56" rx="6"/><text class="ttl" x="1075" y="489" text-anchor="middle" dominant-baseline="central">order-service</text><text class="mono" x="1075" y="508" text-anchor="middle" dominant-baseline="central" id="pm-ev">event: submit</text></g>
+<text class="mono" x="360" y="640">response: the workflow's new state, or 403 Forbidden</text>
+
+<!-- connectors -->
+<line class="cn" x1="270" y1="137" x2="318" y2="137" marker-end="url(#pmar)"/>
+<path class="cn" d="M700 137 L730 137 L730 80 L758 80" marker-end="url(#pmar)"/>
+<line class="cn" x1="730" y1="136" x2="758" y2="136" marker-end="url(#pmar)"/>
+<path class="cn" d="M730 136 L730 192 L758 192" marker-end="url(#pmar)"/>
+<path class="cn dash" d="M690 300 L690 214" marker-end="url(#pmar)"/>
+<text class="mono" x="698" y="262">reads the variants</text>
+<line class="cn" x1="190" y1="328" x2="228" y2="328" marker-end="url(#pmar)"/>
+<line class="cn" x1="390" y1="328" x2="418" y2="328" marker-end="url(#pmar)"/>
+<line class="cn" x1="580" y1="328" x2="608" y2="328" marker-end="url(#pmar)"/>
+<line class="cn" x1="770" y1="328" x2="798" y2="328" marker-end="url(#pmar)"/>
+<line class="cn" x1="960" y1="328" x2="988" y2="328" marker-end="url(#pmar)"/>
+<path class="cn" d="M1160 340 L1235 340 L1235 498 L1162 498" marker-end="url(#pmar)"/>
+<path class="cn dash" d="M1075 526 L1075 620 L115 620 L115 358" marker-end="url(#pmar)"/>
+<g id="pmpk"></g>
+</svg>
+</div>
+
+<div class="pm-controls">
+  <span class="pm-label">event</span>
+  <div class="pm-seg" id="pm-evt"><button data-v="submit" class="on">submit</button><button data-v="cancel">cancel</button><button data-v="note">note (no variant)</button></div>
+  <span class="pm-label">caller</span>
+  <div class="pm-seg" id="pm-who"><button data-v="yes" class="on">holds the authority</button><button data-v="no">does not</button></div>
+  <span class="pm-label">view</span>
+  <div class="pm-seg" id="pm-mode"><button data-v="anim" class="on">Animate</button><button data-v="step">Step by step</button></div>
+  <span id="pm-animctl"><button id="pm-play">Play</button> <button id="pm-auto">Pause auto-play</button></span>
+  <span id="pm-stepctl" style="display:none"><button id="pm-back" aria-label="Previous step">← Back</button> <button id="pm-next" aria-label="Next step">Next →</button></span>
+</div>
+<div class="pm-dots" id="pm-dots" aria-label="Steps"></div>
+
+<div class="pm-panel">
+  <div class="pm-card"><div class="pm-step-n" id="pm-n">Step 1</div><div class="pm-step-t" id="pm-t"></div><p id="pm-d"></p></div>
+  <div class="pm-card"><h4 id="pm-hh">Exchange</h4><table class="pm-h"><tbody id="pm-h"></tbody></table></div>
+  <div class="pm-card"><h4 id="pm-ph">Payload</h4><pre class="pm-pre" id="pm-p"></pre></div>
+</div>
+</div>
+<script>
+(function(){
+const NS='http://www.w3.org/2000/svg',layer=document.getElementById('pmpk'),$=id=>document.getElementById(id);
+const C={req:'#ffab52',ok:'#4fd1c5',bad:'#ff6b6b'};
+const EV={
+  submit:{variant:'order_processById_submit',type:'SubmitPayload',acls:['order.submit'],body:'{"comment":"ready","deliverBy":"2026-12-05"}',state:'SUBMITTED'},
+  cancel:{variant:'order_processById_cancel',type:'CancelPayload',acls:['order.cancel'],body:'{"comment":"customer asked","reason":"DUPLICATE"}',state:'CANCELLED'},
+  note:{variant:null,type:'MinimalPayload',acls:[],body:'{"comment":"called the customer"}',state:'(unchanged)'}
+};
+let ev='submit',who='yes',steps=[],i=-1,playing=false,auto=true,busy=false,dot=null,mode='anim';
+function rows(list){return list.map(r=>{const [k,v,c,t]=r;return '<tr class="'+(c||'')+'"><td>'+k+'</td><td>'+v+(t?'<span class="tag">'+t+'</span>':'')+'</td></tr>';}).join('');}
+const VARIANTS=[['order_processById_submit','eventID=submit','','SubmitPayload'],['order_processById_cancel','eventID=cancel','','CancelPayload']];
+function build(){
+  const e=EV[ev],denied=who==='no'&&e.acls.length>0,s=[];
+  const base=[['x-chenile-tenant-id','acme'],['id','O-17','','path variable'],['eventID',ev,'','path variable']];
+  const withVariant=base.concat([['polymorphVariant',e.variant||'none','new',e.variant?'from eventID':'no match']]);
+  const withType=withVariant.concat([['bodyType',e.type,'new',e.variant?'from the selector':'fallback']]);
+  s.push({t:'The selector lists the variants',f:['pm-stm','pm-ops'],seg:['M270 137 L320 137'],hh:'Variants of processById',h:VARIANTS,ph:'One variant',
+    p:'name: order_processById_submit\nfixedParameterValues: {eventID: submit}\nparameterTypes: {payload: SubmitPayload}\nauthorities: [order.submit]\ndescription: Submit the order',
+    d:'At startup ChenilePolymorphInitializer asks each operation for its variants. The workflow\'s StmBodyTypeSelector is a ChenilePolymorphProvider, so it lists one variant per event whose payload type it knows, from the states XML: no annotation, no extra bean. "note" has no payload type, so it has no variant.'});
+  s.push({t:'One contract, published everywhere',f:['pm-mcp','pm-oas','pm-reg'],seg:['M700 137 L730 137 L730 80 L760 80','M760 80 L730 80 L730 136 L760 136','M760 136 L730 136 L730 192 L760 192'],hh:'Variants of processById',h:VARIANTS,ph:'Where each variant appears',
+    p:'MCP     tool order_processById_submit\nOpenAPI PATCH /order/{id}/submit\n        operationId order_processById_submit\n        x-chenile-authorities [order.submit]\nRegistry variant + JSON Schema of SubmitPayload',
+    d:'MCP, the OpenAPI customizer and the service registry read the same list. One variant has one name, one description, one payload schema and one set of authorities everywhere.'});
+  s.push({t:'A client sends '+ev,f:['pm-client'],seg:['M190 328 L230 328'],hh:'Request',h:[['x-chenile-tenant-id','acme'],['Authorization','Bearer …']],ph:'HTTP request',
+    p:'PATCH /order/O-17/'+ev+'\n'+e.body,
+    d:'An agent could equally call the MCP tool order_processById_'+ev+': every transport ends up on the same highway.'});
+  s.push({t:'The entry point builds an exchange',f:['pm-hep','pm-hdr'],seg:['M230 328 L420 328','M420 328 L580 328'],hh:'Exchange',h:base,ph:'Body',
+    p:e.body+'\n(still JSON text)',
+    d:'Path variables become exchange headers, and the x- headers are copied into the context. The body is still the raw JSON.'});
+  s.push({t:e.variant?'Which variant is this?':'No variant matches',f:['pm-type','pm-ops'],seg:['M580 328 L690 328 L690 300'],hh:'Exchange',h:withVariant,ph:'Matching',
+    p:e.variant?'order_processById_submit  eventID=submit\norder_processById_cancel  eventID=cancel\n→ '+e.variant+' (all its values match)':'eventID=note matches no variant\n→ polymorphVariant stays empty',
+    d:'Before any selector runs, the typing step matches the request against the variants: a variant matches when all its fixed values equal the request\'s path variables and headers (and its body field, for subclass variants, read with a streaming parser). The most specific match wins; a tie is an error.'});
+  s.push({t:'Which type is the body?',f:['pm-type'],seg:['M690 300 L690 328'],hh:'Exchange',h:withType,ph:'Body type',
+    p:e.variant?'StmBodyTypeSelector → '+e.type:'StmBodyTypeSelector sets nothing for "note"\n→ fallback to the operation\'s input type,\n  '+e.type+'\n(chenile.transform.selector-fallback=true)',
+    d:e.variant?'The same selector that listed the variants types this request, so the contract and the runtime cannot disagree.':'When a selector declines, the typing step falls back to the operation\'s default body type, so the body is never left as a raw string by accident.'});
+  s.push({t:'The transformers convert the body',f:['pm-xf'],seg:['M690 328 L800 328','M800 328 L960 328'],hh:'Exchange',h:withType.concat([['body',e.type+' object','new','was JSON']]),ph:'Body',
+    p:e.type+'{comment: "'+JSON.parse(e.body).comment+'"…}',
+    d:'JsonTransformer (or any transformer listed in chenile.transformers) turns the JSON into the chosen type.'});
+  const guard=e.acls.length?e.acls.join(', '):'none (@SecurityConfig has none)';
+  s.push({t:'Security checks the variant\'s authorities',f:['pm-secu'],seg:['M960 328 L990 328'],hh:'Exchange',h:withType.concat([['guarding authorities',guard,'new',e.acls.length?'from the variant':'operation']]),ph:'Decision',
+    p:'caller holds: '+(who==='yes'?'order.submit, order.cancel':'order.view')+'\nneeds: '+guard+'\n→ '+(denied?'403 Forbidden':'allowed'),
+    d:'The security interceptor runs after the typing step, so the variant is known. SecurityConfigServiceImpl uses the variant\'s authorities first, then the operation\'s @SecurityConfig. A plain @SecurityConfig on processById is enough.'});
+  if(denied){
+    s.push({t:'403 Forbidden',f:['pm-client'],back:true,bad:true,seg:['M1160 320 L1250 320 L1250 620 L115 620 L115 358'],hh:'Response',h:[['status','403 Forbidden']],ph:'Response body',
+      p:'{"success":false,"code":"403",\n "description":"Forbidden"}',
+      d:'The caller lacks '+e.acls.join(', ')+', so the service never runs. The same caller could still send events whose variants it is allowed.'});
+  } else {
+    s.push({t:'The service runs the event',f:['pm-svc'],seg:['M1160 340 L1235 340 L1235 498 L1160 498'],hh:'Exchange',h:withType,ph:'Invocation',
+      p:'processById("O-17", "'+ev+'",\n  '+e.type+'{…})',
+      d:'order-service receives a typed payload. The workflow runs the transition for "'+ev+'".'});
+    s.push({t:'The response',f:['pm-client'],back:true,seg:['M1075 526 L1075 620 L115 620 L115 358'],hh:'Response',h:[['status','200 OK']],ph:'Response body',
+      p:'{"success":true,"payload":{"mutatedEntity":\n  {"id":"O-17","currentState":\n   {"stateId":"'+e.state+'"}}}}',
+      d:'The caller gets the workflow\'s new state and the allowed actions.'});
+  }
+  return s;
+}
+function labels(){const e=EV[ev];$('pm-url').textContent='PATCH …/'+ev;$('pm-var').textContent='variant: '+(e.variant||'none');
+  $('pm-bt').textContent='bodyType: '+e.type;$('pm-auth').textContent='needs: '+(e.acls.length?e.acls.join(', '):'nothing extra');
+  $('pm-user').textContent='caller has: '+(who==='yes'?'order.submit, order.cancel':'order.view');$('pm-ev').textContent='event: '+ev;}
+function show(k){dots(k);const s=steps[k];$('pm-n').textContent='Step '+(k+1)+' of '+steps.length;
+  $('pm-t').textContent=s.t;$('pm-d').textContent=s.d;$('pm-hh').textContent=s.hh;$('pm-h').innerHTML=rows(s.h);$('pm-ph').textContent=s.ph;$('pm-p').textContent=s.p;}
+function dots(cur){const box=$('pm-dots');if(box.childElementCount!==steps.length){box.innerHTML='';steps.forEach((st,k)=>{const b=document.createElement('button');b.textContent=k+1;b.title=st.t;b.onclick=()=>{if(mode!=='step')setMode('step');jump(k);};box.appendChild(b);});}
+  [...box.children].forEach((b,k)=>{b.classList.toggle('cur',k===cur);b.classList.toggle('done',k<cur);});
+  if(mode==='step'){$('pm-back').disabled=cur<=0;$('pm-next').textContent=cur>=steps.length-1?'Start over ↺':'Next →';}}
+function color(s){return s.back?(s.bad?C.bad:C.ok):C.req;}
+function ensureDot(){if(!dot){dot=document.createElementNS(NS,'circle');dot.setAttribute('r',7);layer.appendChild(dot);}}
+function place(k){ensureDot();const segs=steps[k].seg,p=document.createElementNS(NS,'path');p.setAttribute('d',segs[segs.length-1]);layer.appendChild(p);
+  const pt=p.getPointAtLength(p.getTotalLength());p.remove();dot.setAttribute('fill',color(steps[k]));dot.setAttribute('cx',pt.x);dot.setAttribute('cy',pt.y);}
+function jump(k){if(busy)return;playing=false;if(k<0)return;i=k;show(k);flash(steps[k].f);place(k);}
+function setMode(m){mode=m;playing=false;document.querySelectorAll('#pm-mode button').forEach(b=>b.classList.toggle('on',b.dataset.v===m));
+  $('pm-animctl').style.display=m==='anim'?'':'none';$('pm-stepctl').style.display=m==='step'?'':'none';
+  if(m==='step'){if(i<0){busy=false;next();}else dots(i);}else{$('pm-play').textContent='Play';}}
+function flash(ids){ids.forEach(id=>{const g=$(id);if(!g)return;g.classList.add('pm-hit');setTimeout(()=>g.classList.remove('pm-hit'),700);});}
+function travel(segs,col,cb){ensureDot();dot.setAttribute('fill',col);const run=token;
+  const ps=segs.map(d=>{const p=document.createElementNS(NS,'path');p.setAttribute('d',d);p.setAttribute('fill','none');layer.appendChild(p);return p;});
+  const L=ps.map(p=>p.getTotalLength()),T=L.reduce((a,b)=>a+b,0),V=0.3;let st=null;
+  function f(t){if(run!==token||!dot){ps.forEach(p=>p.remove());return;}if(st===null)st=t;let d=Math.min((t-st)*V,T),j=0;while(j<L.length-1&&d>L[j]){d-=L[j];j++;}
+    const pt=ps[j].getPointAtLength(Math.min(d,L[j]));dot.setAttribute('cx',pt.x);dot.setAttribute('cy',pt.y);
+    if((t-st)*V<T)requestAnimationFrame(f);else{ps.forEach(p=>p.remove());cb&&cb();}}
+  requestAnimationFrame(f);}
+function next(cb){if(busy)return;if(i>=steps.length-1){i=-1;}
+  i++;busy=true;const s=steps[i];show(i);flash(s.f);travel(s.seg,color(s),()=>{busy=false;cb&&cb();});}
+function play(){if(mode==='step')return;playing=true;$('pm-play').textContent='Playing…';
+  const go=()=>{if(!playing)return;next(()=>{if(i>=steps.length-1){playing=false;$('pm-play').textContent='Play again';if(auto)setTimeout(()=>{if(auto&&!playing&&visible){reset();play();}},3500);return;}setTimeout(go,1700);});};go();}
+function reset(){token++;busy=false;playing=false;i=-1;steps=build();$('pm-dots').innerHTML='';labels();if(dot){dot.remove();dot=null;}show(0);dots(-1);$('pm-n').textContent='Ready';$('pm-play').textContent='Play';}
+function seg(id,cbk){document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.toggle('on',x===b));cbk(b.dataset.v);reset();if(mode==='step'){next();}else if(auto)play();});}
+seg('pm-evt',v=>ev=v);seg('pm-who',v=>who=v);
+$('pm-play').onclick=()=>{if(playing)return;if(i>=steps.length-1)reset();play();};
+$('pm-next').onclick=()=>{if(i>=steps.length-1){reset();}next();};
+$('pm-back').onclick=()=>{if(i>0)jump(i-1);};
+document.querySelectorAll('#pm-mode button').forEach(b=>b.onclick=()=>setMode(b.dataset.v));
+$('pms').closest('.pm').addEventListener('keydown',e=>{if(mode!=='step')return;if(e.key==='ArrowRight'){e.preventDefault();$('pm-next').click();}if(e.key==='ArrowLeft'){e.preventDefault();$('pm-back').click();}});
+$('pm-auto').onclick=function(){auto=!auto;this.textContent=auto?'Pause auto-play':'Resume auto-play';if(!auto)playing=false;};
+let visible=false,started=false,token=0;
+if('IntersectionObserver' in window){new IntersectionObserver(es=>{visible=es[0].isIntersecting;if(visible&&auto&&!started&&mode==='anim'){started=true;play();}},{threshold:.25}).observe($('pms'));}else{visible=true;}
+reset();
+})();
+</script>

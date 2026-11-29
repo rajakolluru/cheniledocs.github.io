@@ -26,6 +26,8 @@ items:
     url: "/developer/entry-points/"
   - title: "MCP — services as AI tools"
     url: "/developer/mcp/"
+  - title: "Polymorphic contracts"
+    url: "/developer/polymorphic-contracts/"
   - title: "Messaging transports"
     url: "/developer/messaging-transports/"
   - title: "External API logging"

@@ -18,7 +18,7 @@ That one idea shows up in several mechanisms that are usually documented separat
 | **Which interceptors** wrap it | **interpolations** in the `chenile-highway` pipeline; `bypassInterception` | the service, the operation, or anything on the exchange |
 | **What type** the input becomes | `@BodyTypeSelector`; `SubclassBodyTypeSelector`; `StmBodyTypeSelector` | the operation, a top-level `"type"` discriminator, the workflow event |
 | **Which logic** a workflow runs | `STMTransitionActionResolver` — transition actions, auto-states, post-save hooks | the event or state, the entity type, context headers such as tenant |
-| **How it looks to an AI agent** | `@ChenilePolymorph` + a `ChenilePolymorphProvider` (e.g. `ProcessIdPolymorph`) | the operation's variants — one MCP tool each |
+| **How it looks to an AI agent** (and in OpenAPI) | a `ChenilePolymorphProvider`: the body type selector itself (e.g. `StmBodyTypeSelector`) or one named by `@ChenilePolymorph` | the operation's variants — one MCP tool and one OpenAPI path or `oneOf` branch each |
 | **Which values** apply | [cconfig](/concepts/08-configuration-management/) overrides; workflow enablement | tenant, trajectory, configuration |
 
 <p style="text-align:center;margin:2em 0"><img src="/assets/img/chenile-polymorphism.svg" alt="One request carrying tenant acme, trajectory t1 and the workflow event assign passes through five stages of the Chenile pipeline. At each stage one alternative is chosen from data: the interceptors (deployable, service, operation and a tenant-specific audit), the input type (AssignPayload), the implementation (mock off, trajectory has no override, the selector picks the premium bean), the location (local in-VM rather than remote), and the workflow action (acmeOrderAssign before orderAssign). Silent fallbacks, the default body type and the no-op default action, are marked. Below, one operation becomes one MCP tool per event, and a configuration value is overridden for tenant acme."></p>
@@ -111,9 +111,16 @@ It tries, in order:
 
 Your states XML never changes; the variation lives entirely in bean names.
 
-## Choosing how agents see an operation
+## One contract, published everywhere
 
-With [MCP](/developer/mcp/) enabled, one Chenile operation can be published as **several tools**. `@ChenilePolymorph("bean")` names a `ChenilePolymorphProvider` that returns the variants. The workflow blueprints use `ProcessIdPolymorph`: the single `PATCH /{svc}/{id}/{eventID}` operation becomes one tool per event (`<prefix>_<event>`), each with the event fixed and its own typed payload — so an agent sees "assign", "resolve" and "close" as distinct, well-typed actions rather than one generic call.
+Most frameworks handle polymorphism badly: the Java signature says `Object` or a base class, so the generated contract says nothing useful, and the real types live in configuration or in someone's head. Chenile describes a polymorphic operation **once**, as a list of **variants**, and every consumer reads that list.
+
+- **Who lists the variants.** A `ChenilePolymorphProvider`, which is usually the operation's own body type selector: `StmBodyTypeSelector` lists one variant per workflow event, and `SubclassBodyTypeSelector` one per registered subclass. Otherwise `@ChenilePolymorph("bean")` names one, as queries do. The bean that types the request is the bean that describes it, so runtime and contract cannot drift.
+- **What a variant says.** Its name (by default `<contractName>_<suffix>`), description, payload type or schema, the path variable, header or body field values that select it, and the authorities it needs.
+- **Per request.** The typing step of the highway resolves the variant and the body type, and the security interceptor enforces the variant's authorities. Every transport gets this, because every transport goes through the highway.
+- **Published.** [MCP](/developer/mcp/) shows one tool per variant, so an agent sees "assign", "resolve" and "close" as distinct, well-typed actions. OpenAPI shows one path per variant (`PATCH /order/{id}/submit`, `POST /q/students`) or a `oneOf` body. The [service registry](/concepts/09-registry-and-proxies/) stores the variants with JSON Schemas and serves one OpenAPI document for the whole system, across mini monoliths.
+
+See it step by step in [How it works · Polymorphism](/how-it-works/polymorphism/), and how to write one in the [developer guide](/developer/polymorphic-contracts/).
 
 ## Which one to reach for
 
@@ -123,7 +130,7 @@ With [MCP](/developer/mcp/) enabled, one Chenile operation can be published as *
 | Route each request to one of several permanent implementations by something in the request | a **`ServiceSelector`** (plus a body-type selector if inputs differ) |
 | Vary workflow behaviour by tenant, trajectory or entity type | **resolver prefixes** and convention-named beans |
 | Accept a family of payload subclasses on one operation | **`SubclassBodyTypeSelector`** |
-| Give agents a distinct tool per variant of one operation | **`@ChenilePolymorph`** |
+| Publish one contract per variant (MCP tool, OpenAPI path, authorities) | a body type selector that implements **`ChenilePolymorphProvider`**, or **`@ChenilePolymorph`** |
 | Add or drop cross-cutting behaviour (audit, limits, checks) for some services, operations or tenants | **`@InterceptedBy`** / `interceptorComponentNames`, or a custom **interpolation** |
 | Change only a value — a limit, a flag, an endpoint | **cconfig** (or workflow enablement), not code |
 | Make tests deterministic | **mock mode** |

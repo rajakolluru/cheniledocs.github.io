@@ -48,8 +48,7 @@ The resolver can also use **context-sensitive prefixes** from headers in `Contex
 | `DefaultAutomaticStateComputation` | Resolves a state-specific auto-state bean by convention — decisions that pick their own transition. |
 | `MultipleCommandsRegistry` + `SecondSTMTransitionAction` | Follow-up actions for the same event: a `SecondSTMTransitionAction` registers itself for one or more event ids with an order index at startup and runs after the primary action. |
 | `GenericRetrievalStrategy` | Loads the persisted entity from `EntityStore` when the incoming object only carries an id. |
-| `StmAuthoritiesBuilder` | Maps an incoming event to the authorities it requires, from `meta-acls` on the transition; with default ACLs enabled it derives a fallback authority from the service and event id. Generated controllers use it as `@SecurityConfig(authoritiesSupplier = "<svc>EventAuthoritiesSupplier")`. |
-| `ProcessIdPolymorph` | Publishes each event's payload variant as polymorphic metadata for [MCP](/developer/mcp/) agents. Lives in the optional `workflow-mcp` module so the base runtime doesn't depend on `chenile-mcp`. |
+| `StmBodyTypeSelector` (as polymorph provider) | Lists one variant per event: named `<contractName>_<eventId>`, selected by `eventID`, typed by the event's payload, and guarded by the event's `meta-acls` (or, with `setDefaultAclRequired(true)`, `<service bean>_<event>` when an event has none). MCP tools, OpenAPI event paths and per-event authorization all come from it; a plain `@SecurityConfig` on `processById` enforces the ACLs. Replaces `StmAuthoritiesBuilder` and `ProcessIdPolymorph` (2.1.37). |
 
 ## What clients see
 

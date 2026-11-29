@@ -1,0 +1,75 @@
+---
+layout: default
+title: "How it works — one polymorphic operation, one contract"
+permalink: /how-it-works/polymorphism/
+summary: "How Chenile handles an operation whose payload, authorities and name depend on the request: the variants are listed once at startup from the body type selector or a provider, published to MCP, OpenAPI and the service registry, and resolved per request in the chenile-highway."
+---
+<div class="page-hero">
+  <div class="narrow">
+    <div class="kicker">How it works · Polymorphism</div>
+    <h1>One operation, many shapes, one contract</h1>
+    <p class="lead">A workflow's <code>PATCH /order/{id}/{eventID}</code> takes a different payload for each event, and each event may need different authorities. Most frameworks describe it as one call that takes <code>Object</code>. Chenile lists its variants once, publishes the same variants to AI agents, OpenAPI and the service registry, and uses them to type and guard every request.</p>
+  </div>
+</div>
+
+<section class="bg-ink" style="padding-top:56px">
+  <div class="wrap">
+    {% include polymorphism-schematic.html %}
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">At startup</span>
+      <h2>The contract is decided once</h2>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Who lists the variants</h3>
+        <p>A <code>ChenilePolymorphProvider</code>. Usually it is the operation's own body type selector: <code>StmBodyTypeSelector</code> lists one variant per workflow event, <code>SubclassBodyTypeSelector</code> one per registered subclass. When the variants come from somewhere else, such as one per query definition, name a provider with <code>@ChenilePolymorph("bean")</code>. The bean that types the request is the bean that describes it, so the two cannot drift.</p>
+      </div>
+      <div class="card">
+        <h3>What a variant says</h3>
+        <p>A complete <code>name</code> (by default <code>&lt;contractName&gt;_&lt;suffix&gt;</code>), a description, the payload type or JSON schema, the fixed parameter values or body field that select it, and the <code>authorities</code> it needs. <code>ChenilePolymorphInitializer</code> computes the list at startup, checks that names are unique and that no two variants are selected the same way, and stores it on the operation.</p>
+      </div>
+      <div class="card">
+        <h3>Published once, the same everywhere</h3>
+        <p><strong>MCP</strong> publishes one tool per variant. <strong>OpenAPI</strong> publishes one path per variant selected by a path variable (for example <code>PATCH /order/{id}/submit</code>, or <code>POST /q/students</code> for queries) and a <code>oneOf</code> body for the others, with <code>x-chenile-authorities</code>. The <strong>service registry</strong> stores the variants with their JSON Schemas and serves an OpenAPI document for the whole system.</p>
+      </div>
+      <div class="card">
+        <h3>The same schema generator</h3>
+        <p>Every schema comes from <code>ChenileJsonSchemaGenerator</code> (JSON Schema Draft 2020-12, the dialect of OpenAPI 3.1), so an AI agent, an OpenAPI client and the registry see the same shape for <code>SubmitPayload</code>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="bg-soft">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Per request</span>
+      <h2>The chenile-highway picks the variant</h2>
+      <p class="lead">Every transport goes through the same highway, so an HTTP call, an MCP tool call, an event and a local proxy call are typed and guarded the same way.</p>
+    </div>
+    <div class="grid-3">
+      <div class="card">
+        <h3>1 · Which variant</h3>
+        <p>Before any selector runs, the typing step matches the request against the variants: all of a variant's fixed values must equal the request's path variables and headers, and its body field (for subclasses) the body's, read with a streaming parser. The most specific match wins, and a tie is an error. A provider can resolve the variant itself, as queries do for tenant-specific definitions.</p>
+      </div>
+      <div class="card">
+        <h3>2 · Which type</h3>
+        <p>The body type selector sets the payload type. If it sets none, the typing step falls back to the operation's default type (<code>chenile.transform.selector-fallback</code>, on by default). Then the transformers convert the body, JSON by default.</p>
+      </div>
+      <div class="card">
+        <h3>3 · Who may call it</h3>
+        <p>The security interceptor runs after the typing step. A plain <code>@SecurityConfig</code> on the operation guards each request with its variant's authorities (a workflow event's <code>meta-acls</code>, a query's <code>acls</code>), and with the operation's own authorities when the variant has none.</p>
+      </div>
+    </div>
+    <p style="text-align:center;margin-top:34px">
+      <a class="btn btn-ghost" href="{{ '/concepts/16-polymorphism/' | relative_url }}">Polymorphism, the concept →</a>
+      &nbsp; <a class="btn btn-ghost" href="{{ '/developer/polymorphic-contracts/' | relative_url }}">Developer guide →</a>
+      &nbsp; <a class="btn btn-ghost" href="{{ '/how-it-works/' | relative_url }}">Every transport adapter →</a>
+    </p>
+  </div>
+</section>
