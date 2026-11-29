@@ -1,0 +1,279 @@
+{% comment %}
+  "You write / Chenile publishes" peek for /how-it-works/polymorphism/.
+  Two examples (a workflow event, a multi-tenant query); each shows the source on the left and the generated
+  OpenAPI 3.1 and MCP artifacts on the right. Styles and script are scoped with the pa- prefix.
+{% endcomment %}{% raw %}
+<style>
+.pa{--pa-bg:#141414;--pa-line:#2a2a2a;--pa-dim:#9a9187;--pa-acc:#f89038;color:#ececec}
+.pa-top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:18px}
+.pa-seg{display:inline-flex;border:1px solid var(--pa-line);border-radius:999px;padding:3px;background:#101010}
+.pa-seg button{font:inherit;font-size:.88rem;border:0;background:none;color:#cabfb0;padding:7px 16px;border-radius:999px;cursor:pointer}
+.pa-seg button[aria-selected=true]{background:var(--pa-acc);color:#111;font-weight:700}
+.pa-hint{color:var(--pa-dim);font-size:.9rem;margin:0}
+.pa-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media (max-width:900px){.pa-grid{grid-template-columns:1fr}}
+.pa-pane{background:var(--pa-bg);border:1px solid var(--pa-line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.pa-head{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--pa-line);flex-wrap:wrap}
+.pa-label{font-family:var(--mono);font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;color:var(--pa-acc);margin-right:auto}
+.pa-tabs{display:flex;gap:4px;flex-wrap:wrap}
+.pa-tabs button{font-family:var(--mono);font-size:.78rem;border:1px solid transparent;background:none;color:#bdb3a6;padding:5px 10px;border-radius:8px;cursor:pointer}
+.pa-tabs button[aria-selected=true]{border-color:var(--pa-line);background:#1f1f1f;color:#fff}
+.pa-tabs button:focus-visible,.pa-seg button:focus-visible{outline:2px solid var(--pa-acc);outline-offset:2px}
+.pa pre{margin:0;border-radius:0;background:transparent;font-size:.8rem;line-height:1.55;padding:16px 18px;flex:1;max-height:470px}
+.pa .k{color:#ffab52}.pa .s{color:#a5d6a7}.pa .c{color:#7f776d;font-style:italic}.pa .a{color:#90caf9}
+.pa-foot{color:var(--pa-dim);font-size:.88rem;margin:14px 2px 0}
+.pa-foot code{color:#ffcc99}
+.pa [hidden]{display:none!important}
+</style>
+
+<div class="pa" id="pa">
+  <div class="pa-top">
+    <div class="pa-seg" role="tablist" aria-label="Example">
+      <button role="tab" aria-selected="true" data-set="wf">Workflow event</button>
+      <button role="tab" aria-selected="false" data-set="q">Query, per tenant</button>
+    </div>
+    <p class="pa-hint" data-for="wf">One <code>PATCH /order/{id}/{eventID}</code>, typed per event.</p>
+    <p class="pa-hint" data-for="q" hidden>One <code>POST /q/{queryName}</code>, typed per query, guarded per tenant.</p>
+  </div>
+
+  <div class="pa-grid">
+    <!-- What you write -->
+    <div class="pa-pane">
+      <div class="pa-head">
+        <span class="pa-label">You write</span>
+        <div class="pa-tabs" role="tablist" aria-label="Source" data-for="wf">
+          <button role="tab" aria-selected="true" data-tab="wf-xml">order-states.xml</button>
+          <button role="tab" aria-selected="false" data-tab="wf-java">Java</button>
+        </div>
+        <div class="pa-tabs" role="tablist" aria-label="Source" data-for="q" hidden>
+          <button role="tab" aria-selected="true" data-tab="q-json">students.json</button>
+          <button role="tab" aria-selected="false" data-tab="q-java">Java</button>
+        </div>
+      </div>
+<pre role="tabpanel" data-panel="wf-xml"><span class="c">&lt;!-- who may raise each event --&gt;</span>
+&lt;<span class="k">event-information</span> <span class="a">eventId</span>=<span class="s">"submit"</span> <span class="a">meta-acls</span>=<span class="s">"order.submit"</span>/&gt;
+&lt;<span class="k">event-information</span> <span class="a">eventId</span>=<span class="s">"cancel"</span> <span class="a">meta-acls</span>=<span class="s">"order.cancel"</span>/&gt;
+
+&lt;<span class="k">flow</span> <span class="a">id</span>=<span class="s">"order-flow"</span> <span class="a">default</span>=<span class="s">"true"</span>&gt;
+  &lt;<span class="k">manual-state</span> <span class="a">id</span>=<span class="s">"DRAFT"</span> <span class="a">initialState</span>=<span class="s">"true"</span>&gt;
+    &lt;<span class="k">on</span> <span class="a">eventId</span>=<span class="s">"submit"</span> <span class="a">newStateId</span>=<span class="s">"SUBMITTED"</span>
+        <span class="a">meta-description</span>=<span class="s">"Submit the order for approval"</span>/&gt;
+    &lt;<span class="k">on</span> <span class="a">eventId</span>=<span class="s">"cancel"</span> <span class="a">newStateId</span>=<span class="s">"CANCELLED"</span>
+        <span class="a">meta-description</span>=<span class="s">"Cancel the order"</span>/&gt;
+  &lt;/<span class="k">manual-state</span>&gt;
+  &lt;<span class="k">manual-state</span> <span class="a">id</span>=<span class="s">"SUBMITTED"</span>/&gt;
+  &lt;<span class="k">manual-state</span> <span class="a">id</span>=<span class="s">"CANCELLED"</span>/&gt;
+&lt;/<span class="k">flow</span>&gt;</pre>
+<pre role="tabpanel" data-panel="wf-java" hidden><span class="c">// The action's second type argument is the event's payload type.</span>
+<span class="k">public class</span> SubmitOrderAction
+    <span class="k">extends</span> AbstractSTMTransitionAction&lt;Order, SubmitPayload&gt; { … }
+
+<span class="k">public record</span> SubmitPayload(String comment, LocalDate deliveryDate) {}
+
+<span class="c">// One controller method serves every event.</span>
+<span class="a">@PatchMapping</span>(<span class="s">"/order/{id}/{eventID}"</span>)
+<span class="a">@BodyTypeSelector</span>(<span class="s">"orderBodyTypeSelector"</span>)  <span class="c">// StmBodyTypeSelector</span>
+<span class="a">@ChenileOperation</span>(contractName = <span class="s">"order_processById"</span>,
+                  description = <span class="s">"Process an order workflow event"</span>)
+<span class="a">@ChenileMCP</span>
+<span class="a">@SecurityConfig</span>
+<span class="k">public</span> ResponseEntity&lt;…&gt; processById(HttpServletRequest request,
+        <span class="a">@PathVariable</span> String id, <span class="a">@PathVariable</span> String eventID,
+        <span class="a">@ChenileParamType</span>(Object.<span class="k">class</span>) <span class="a">@RequestBody</span> String eventPayload) {
+    <span class="k">return</span> process(request, id, eventID, eventPayload);
+}</pre>
+<pre role="tabpanel" data-panel="q-json" hidden>[
+  { <span class="a">"name"</span>: <span class="s">"students"</span>, <span class="a">"id"</span>: <span class="s">"Student.getAll"</span>,
+    <span class="a">"description"</span>: <span class="s">"Search students"</span>,
+    <span class="a">"acls"</span>: [<span class="s">"student.read"</span>],
+    <span class="a">"paginated"</span>: <span class="k">true</span>, <span class="a">"sortable"</span>: <span class="k">true</span>,
+    <span class="a">"columnMetadata"</span>: {
+      <span class="a">"branch"</span>: {
+        <span class="a">"columnType"</span>: <span class="s">"DropDown"</span>,
+        <span class="a">"dropDownValues"</span>: [<span class="s">"CSE"</span>, <span class="s">"ECE"</span>],
+        <span class="a">"filterable"</span>: <span class="k">true</span>, <span class="a">"containsQuery"</span>: <span class="k">true</span>,
+        <span class="a">"sortable"</span>: <span class="k">true</span> },
+      <span class="a">"name"</span>: {
+        <span class="a">"columnType"</span>: <span class="s">"Text"</span>,
+        <span class="a">"filterable"</span>: <span class="k">true</span>, <span class="a">"likeQuery"</span>: <span class="k">true</span> }
+    } },
+
+  { <span class="a">"tenantId"</span>: <span class="s">"acme"</span>, <span class="a">"name"</span>: <span class="s">"students"</span>,
+    <span class="a">"id"</span>: <span class="s">"acme.Student.getAll"</span>,
+    <span class="a">"description"</span>: <span class="s">"Search students (acme's own SQL and ACLs)"</span>,
+    <span class="a">"acls"</span>: [<span class="s">"acme.registrar"</span>], <span class="c">…</span> }
+]</pre>
+<pre role="tabpanel" data-panel="q-java" hidden><span class="c">// Your own query controller, so it can carry @SecurityConfig.
+// The queryPolymorph bean ships with chenile-query-controller.</span>
+<span class="a">@PostMapping</span>(<span class="s">"/q/{queryName}"</span>)
+<span class="a">@ChenileOperation</span>(contractName = <span class="s">"querySearch"</span>,
+                  description = <span class="s">"Execute a named Chenile query"</span>)
+<span class="a">@ChenilePolymorph</span>(<span class="s">"queryPolymorph"</span>)
+<span class="a">@SecurityConfig</span>
+<span class="k">public</span> ResponseEntity&lt;GenericResponse&lt;SearchResponse&gt;&gt; search(
+        HttpServletRequest request, <span class="a">@PathVariable</span> String queryName,
+        <span class="a">@RequestBody</span> SearchRequest&lt;Map&lt;String, Object&gt;&gt; searchRequest) {
+    <span class="k">return</span> process(<span class="s">"search"</span>, request, queryName, searchRequest);
+}
+
+<span class="c">// Per request: x-chenile-tenant-id: acme   → needs acme.registrar
+//              any other tenant             → needs student.read</span></pre>
+    </div>
+
+    <!-- What Chenile publishes -->
+    <div class="pa-pane">
+      <div class="pa-head">
+        <span class="pa-label">Chenile publishes</span>
+        <div class="pa-tabs" role="tablist" aria-label="Published contract" data-for="wf">
+          <button role="tab" aria-selected="true" data-tab="wf-oas">OpenAPI 3.1</button>
+          <button role="tab" aria-selected="false" data-tab="wf-mcp">MCP tool</button>
+        </div>
+        <div class="pa-tabs" role="tablist" aria-label="Published contract" data-for="q" hidden>
+          <button role="tab" aria-selected="true" data-tab="q-oas">OpenAPI 3.1</button>
+          <button role="tab" aria-selected="false" data-tab="q-mcp">MCP tool</button>
+        </div>
+      </div>
+<pre role="tabpanel" data-panel="wf-oas"><span class="k">paths</span>:
+  <span class="a">/order/{id}/submit</span>:             <span class="c"># one path per event</span>
+    <span class="k">patch</span>:
+      <span class="k">operationId</span>: <span class="s">order_processById_submit</span>
+      <span class="k">summary</span>: <span class="s">Submit the order for approval</span>
+      <span class="k">x-chenile-variant</span>: <span class="s">order_processById_submit</span>
+      <span class="k">x-chenile-authorities</span>: [<span class="s">order.submit</span>]
+      <span class="k">parameters</span>:
+        - <span class="k">name</span>: <span class="s">id</span>
+          <span class="k">in</span>: <span class="s">path</span>
+          <span class="k">required</span>: <span class="k">true</span>
+          <span class="k">schema</span>: { <span class="k">type</span>: <span class="s">string</span> }
+      <span class="k">requestBody</span>:
+        <span class="k">content</span>:
+          <span class="a">application/json</span>:
+            <span class="k">schema</span>: { <span class="k">$ref</span>: <span class="s">'#/components/schemas/SubmitPayload'</span> }
+  <span class="a">/order/{id}/cancel</span>:
+    <span class="k">patch</span>:
+      <span class="k">operationId</span>: <span class="s">order_processById_cancel</span>
+      <span class="k">x-chenile-authorities</span>: [<span class="s">order.cancel</span>]
+      <span class="c">…</span>
+<span class="k">components</span>:
+  <span class="k">schemas</span>:
+    <span class="a">SubmitPayload</span>:                  <span class="c"># JSON Schema 2020-12</span>
+      <span class="k">type</span>: <span class="s">object</span>
+      <span class="k">properties</span>:
+        <span class="k">comment</span>: { <span class="k">type</span>: <span class="s">string</span> }
+        <span class="k">deliveryDate</span>: { <span class="k">type</span>: <span class="s">string</span>, <span class="k">format</span>: <span class="s">date</span> }</pre>
+<pre role="tabpanel" data-panel="wf-mcp" hidden>{
+  <span class="a">"name"</span>: <span class="s">"order_processById_submit"</span>,
+  <span class="a">"description"</span>: <span class="s">"Submit the order for approval"</span>,
+  <span class="a">"inputSchema"</span>: {
+    <span class="a">"type"</span>: <span class="s">"object"</span>,
+    <span class="a">"properties"</span>: {
+      <span class="a">"id"</span>: { <span class="a">"type"</span>: <span class="s">"string"</span> },
+      <span class="a">"eventPayload"</span>: {
+        <span class="a">"type"</span>: <span class="s">"object"</span>,
+        <span class="a">"description"</span>: <span class="s">"Submit the order for approval"</span>,
+        <span class="a">"properties"</span>: {
+          <span class="a">"comment"</span>: { <span class="a">"type"</span>: <span class="s">"string"</span> },
+          <span class="a">"deliveryDate"</span>: { <span class="a">"type"</span>: <span class="s">"string"</span>, <span class="a">"format"</span>: <span class="s">"date"</span> }
+        }
+      }
+    }
+  }
+}
+<span class="c">// eventID is fixed to "submit", so the tool does not ask for it.
+// order_processById_cancel is a second tool with its own schema.</span></pre>
+<pre role="tabpanel" data-panel="q-oas" hidden><span class="k">paths</span>:
+  <span class="a">/q/students</span>:                    <span class="c"># one path per query</span>
+    <span class="k">post</span>:
+      <span class="k">operationId</span>: <span class="s">querySearch_students</span>
+      <span class="k">summary</span>: <span class="s">Search students</span>
+      <span class="k">x-chenile-variant</span>: <span class="s">querySearch_students</span>
+      <span class="k">x-chenile-authorities</span>: [<span class="s">student.read</span>]   <span class="c"># the base definition's</span>
+      <span class="k">requestBody</span>:
+        <span class="k">content</span>:
+          <span class="a">application/json</span>:
+            <span class="k">schema</span>:
+              <span class="k">type</span>: <span class="s">object</span>
+              <span class="k">properties</span>:
+                <span class="k">pageNum</span>: { <span class="k">type</span>: <span class="s">integer</span> }
+                <span class="k">numRowsInPage</span>: { <span class="k">type</span>: <span class="s">integer</span> }
+                <span class="k">sortCriteria</span>:
+                  <span class="k">type</span>: <span class="s">array</span>
+                  <span class="k">items</span>:
+                    <span class="k">properties</span>:
+                      <span class="k">name</span>: { <span class="k">type</span>: <span class="s">string</span>, <span class="k">enum</span>: [<span class="s">branch</span>] }
+                      <span class="k">ascendingOrder</span>: { <span class="k">type</span>: <span class="s">boolean</span> }
+                <span class="k">filters</span>:
+                  <span class="k">type</span>: <span class="s">object</span>
+                  <span class="k">properties</span>:
+                    <span class="k">branch</span>:
+                      <span class="k">type</span>: <span class="s">array</span>
+                      <span class="k">items</span>: { <span class="k">type</span>: <span class="s">string</span>, <span class="k">enum</span>: [<span class="s">CSE</span>, <span class="s">ECE</span>] }
+                    <span class="k">name</span>: { <span class="k">type</span>: <span class="s">string</span> }   <span class="c"># LIKE match</span>
+                <span class="c">…</span></pre>
+<pre role="tabpanel" data-panel="q-mcp" hidden><span class="c">// From the MCP query endpoint, POST /mcp/q/{queryName}</span>
+{
+  <span class="a">"name"</span>: <span class="s">"mcpQuerySearch_students"</span>,
+  <span class="a">"description"</span>: <span class="s">"Search students"</span>,
+  <span class="a">"inputSchema"</span>: {
+    <span class="a">"type"</span>: <span class="s">"object"</span>,
+    <span class="a">"properties"</span>: {
+      <span class="a">"searchRequest"</span>: {
+        <span class="a">"type"</span>: <span class="s">"object"</span>,
+        <span class="a">"description"</span>: <span class="s">"Search request for query students"</span>,
+        <span class="a">"properties"</span>: {
+          <span class="a">"filters"</span>: {
+            <span class="a">"type"</span>: <span class="s">"object"</span>,
+            <span class="a">"properties"</span>: {
+              <span class="a">"branch"</span>: {
+                <span class="a">"type"</span>: <span class="s">"array"</span>,
+                <span class="a">"items"</span>: { <span class="a">"type"</span>: <span class="s">"string"</span>, <span class="a">"enum"</span>: [<span class="s">"CSE"</span>, <span class="s">"ECE"</span>] }
+              },
+              <span class="a">"name"</span>: { <span class="a">"type"</span>: <span class="s">"string"</span> }
+            }
+          },
+          <span class="a">"pageNum"</span>: { <span class="a">"type"</span>: <span class="s">"integer"</span> }, <span class="c">…</span>
+        }
+      }
+    }
+  }
+}</pre>
+    </div>
+  </div>
+  <p class="pa-foot" data-for="wf">Abridged. Add an event to the states XML and it appears as a new path, a new MCP tool and a new guarded variant on the next start, with no Java change.</p>
+  <p class="pa-foot" data-for="q" hidden>Abridged. The contract has one variant per query name, described by its base definition. At request time <code>QueryPolymorph</code> resolves the variant against the caller's tenant (<code>x-chenile-tenant-id</code>), so acme callers need <code>acme.registrar</code> and everyone else needs <code>student.read</code>.</p>
+</div>
+
+<script>
+(function(){
+  const root=document.getElementById('pa'); if(!root) return;
+  function pick(group,attr,val){
+    group.querySelectorAll('button').forEach(b=>{const on=b.dataset[attr]===val;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;});
+  }
+  function showSet(set){
+    pick(root.querySelector('.pa-seg'),'set',set);
+    root.querySelectorAll('[data-for]').forEach(el=>el.hidden=el.dataset.for!==set);
+    root.querySelectorAll('.pa-tabs[data-for="'+set+'"]').forEach(g=>{
+      const cur=g.querySelector('button[aria-selected=true]')||g.querySelector('button'); showTab(g,cur.dataset.tab);});
+    root.querySelectorAll('[data-panel]').forEach(p=>{if(!p.dataset.panel.startsWith(set+'-'))p.hidden=true;});
+  }
+  function showTab(group,tab){
+    pick(group,'tab',tab);
+    group.querySelectorAll('button').forEach(b=>{const p=root.querySelector('[data-panel="'+b.dataset.tab+'"]');if(p)p.hidden=b.dataset.tab!==tab;});
+  }
+  function keys(group,cb){
+    group.addEventListener('keydown',e=>{
+      if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;
+      const bs=[...group.querySelectorAll('button')],i=bs.indexOf(document.activeElement);if(i<0)return;
+      const n=bs[(i+(e.key==='ArrowRight'?1:bs.length-1))%bs.length];n.focus();cb(n);e.preventDefault();});
+  }
+  const seg=root.querySelector('.pa-seg');
+  seg.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>showSet(b.dataset.set)));
+  keys(seg,b=>showSet(b.dataset.set));
+  root.querySelectorAll('.pa-tabs').forEach(g=>{
+    g.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>showTab(g,b.dataset.tab)));
+    keys(g,b=>showTab(g,b.dataset.tab));
+  });
+  showSet('wf');
+})();
+</script>
+{% endraw %}

@@ -1,20 +1,32 @@
 ---
 layout: default
-title: "How it works — one polymorphic operation, one contract"
+title: "Polymorphic Java operations to OpenAPI 3.1 and MCP tools, from one contract"
 permalink: /how-it-works/polymorphism/
-summary: "How Chenile handles an operation whose payload, authorities and name depend on the request: the variants are listed once at startup from the body type selector or a provider, published to MCP, OpenAPI and the service registry, and resolved per request in the chenile-highway."
+summary: "How Chenile, a Java and Spring Boot framework, publishes one polymorphic operation as OpenAPI 3.1 paths, MCP tools with JSON Schema 2020-12 and per-variant security, from one contract."
 ---
 <div class="page-hero">
   <div class="narrow">
-    <div class="kicker">How it works · Polymorphism</div>
+    <div class="kicker">How it works · Polymorphic contracts for OpenAPI 3.1 and MCP in Java</div>
     <h1>One operation, many shapes, one contract</h1>
     <p class="lead">A workflow's <code>PATCH /order/{id}/{eventID}</code> takes a different payload for each event, and each event may need different authorities. Most frameworks describe it as one call that takes <code>Object</code>. Chenile lists its variants once, publishes the same variants to AI agents, OpenAPI and the service registry, and uses them to type and guard every request.</p>
+    <p class="hero-tags" style="margin-top:14px;font-family:var(--mono);font-size:.82rem;color:#9a9187">Java 25 · Spring Boot 4 · OpenAPI 3.1 · MCP · JSON Schema 2020-12</p>
   </div>
 </div>
 
 <section class="bg-ink" style="padding-top:56px">
   <div class="wrap">
     {% include polymorphism-schematic.html %}
+  </div>
+</section>
+
+<section class="bg-ink">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Before and after</span>
+      <h2>What you write, and what Chenile publishes from it</h2>
+      <p class="lead">The source on the left is all there is. The OpenAPI 3.1 document and the MCP tools on the right are generated from it at startup, from the same variants and the same schema generator.</p>
+    </div>
+    {% include polymorphism-artifacts.html %}
   </div>
 </section>
 
@@ -46,6 +58,30 @@ summary: "How Chenile handles an operation whose payload, authorities and name d
 </section>
 
 <section class="bg-soft">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Not just workflows</span>
+      <h2>Queries: one endpoint, a contract per query, ACLs per tenant</h2>
+      <p class="lead"><code>POST /q/{queryName}</code> serves every query a deployable defines. <code>QueryPolymorph</code> makes each query a variant, so it gets its own OpenAPI path, its own MCP tool and its own guard.</p>
+    </div>
+    <div class="grid-3">
+      <div class="card">
+        <h3>A schema from the query definition</h3>
+        <p>Each variant's request schema is built from the query's column metadata: filterable columns become <code>filters</code> (an array for contains queries, a one-or-two item array for ranges, an <code>enum</code> for drop-downs), sortable columns the <code>sortCriteria</code> names, and paging fields only when the query is paginated.</p>
+      </div>
+      <div class="card">
+        <h3>Tenant overrides, resolved per request</h3>
+        <p>A tenant can redefine a query under the same name, with its own SQL and its own <code>acls</code>. The contract keeps one variant per name, described by the base definition. For each request, <code>QueryPolymorph.resolveVariant</code> looks up the caller's tenant (<code>x-chenile-tenant-id</code>) and returns that tenant's definition, so its ACLs are the ones checked.</p>
+      </div>
+      <div class="card">
+        <h3>Guarded by your controller</h3>
+        <p>The query controller that ships with Chenile is unguarded. To enforce the ACLs, write your own query controller with <code>@ChenilePolymorph("queryPolymorph")</code> and a plain <code>@SecurityConfig</code>, as in the <em>Query, per tenant</em> example above.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
   <div class="wrap">
     <div class="section-head">
       <span class="eyebrow">Per request</span>
