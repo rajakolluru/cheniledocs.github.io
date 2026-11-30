@@ -1,9 +1,0 @@
-{% comment %}Links between the "How it works" walkthroughs, from _data/how_it_works.yml. Shown in each walkthrough's hero.{% endcomment %}
-<nav class="hiw-nav" aria-label="How it works walkthroughs">
-  <span class="hiw-nav-label">How it works</span>
-  {% for item in site.data.how_it_works %}
-    {% assign item_url = item.url | relative_url %}
-    {% assign page_url = page.url | relative_url %}
-    <a href="{{ item_url }}"{% if item_url == page_url %} class="on" aria-current="page"{% endif %}>{{ item.short }}</a>
-  {% endfor %}
-</nav>

@@ -24,7 +24,7 @@
     - title: "8 · Configuration (cconfig)"
       url: "/concepts/08-configuration-management/"
     - title: "9 · Registry & proxies"
-      url: "/concepts/09-registry-and-proxies/"
+      url: "/how-it-works/proxies/"   # How it works tab first
     - title: "10 · Owiz orchestration"
       url: "/concepts/10-owiz/"
     - title: "11 · Chenile Query"
@@ -38,9 +38,9 @@
     - title: "15 · Writing blueprints"
       url: "/concepts/15-blueprints/"
     - title: "16 · Polymorphism by configuration"
-      url: "/concepts/16-polymorphism/"
+      url: "/how-it-works/polymorphism/"   # How it works tab first
     - title: "17 · Everything but HTTP is an event"
-      url: "/concepts/17-events/"
+      url: "/how-it-works/"   # How it works tab first
 - title: "Architecture"
   url: "/architecture/"
   dropdown:

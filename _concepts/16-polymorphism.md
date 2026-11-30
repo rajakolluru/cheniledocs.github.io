@@ -113,14 +113,11 @@ Your states XML never changes; the variation lives entirely in bean names.
 
 ## One contract, published everywhere
 
-Most frameworks handle polymorphism badly: the Java signature says `Object` or a base class, so the generated contract says nothing useful, and the real types live in configuration or in someone's head. Chenile describes a polymorphic operation **once**, as a list of **variants**, and every consumer reads that list.
+Late binding has a cost that has nothing to do with failures: it hides the shape of an operation. When the code that runs is chosen per request, the Java signature can only say `Object` or a base class, so every contract generated from it says nothing useful. The real types end up in configuration, in a wiki, or in someone's head, and every consumer (an OpenAPI client, an AI agent, another team) has to rediscover them.
 
-- **Who lists the variants.** A `ChenilePolymorphProvider`, which is usually the operation's own body type selector: `StmBodyTypeSelector` lists one variant per workflow event, and `SubclassBodyTypeSelector` one per registered subclass. Otherwise `@ChenilePolymorph("bean")` names one, as queries do. The bean that types the request is the bean that describes it, so runtime and contract cannot drift.
-- **What a variant says.** Its name (by default `<contractName>_<suffix>`), description, payload type or schema, the path variable, header or body field values that select it, and the authorities it needs.
-- **Per request.** The typing step of the highway resolves the variant and the body type, and the security interceptor enforces the variant's authorities. Every transport gets this, because every transport goes through the highway.
-- **Published.** [MCP](/developer/mcp/) shows one tool per variant, so an agent sees "assign", "resolve" and "close" as distinct, well-typed actions. OpenAPI shows one path per variant (`PATCH /order/{id}/submit`, `POST /q/students`) or a `oneOf` body. The [service registry](/concepts/09-registry-and-proxies/) stores the variants with JSON Schemas and serves one OpenAPI document for the whole system, across mini monoliths.
+Chenile's answer is that **whoever makes the choice also describes it**. The body type selector that picks a workflow event's payload type also lists every event as a variant, with its type, its description and the authorities it needs. That list is computed once, at startup, and everything else reads it: the request pipeline types and guards each call with it, and MCP, OpenAPI and the service registry publish it. Runtime behaviour and the published contract come from the same place, so they cannot drift apart.
 
-See it step by step in [How it works · Polymorphism](/how-it-works/polymorphism/), and how to write one in the [developer guide](/developer/polymorphic-contracts/).
+The [How it works tab](/how-it-works/polymorphism/) shows this running, from a states XML to the OpenAPI paths and MCP tools it produces. The [developer guide](/developer/polymorphic-contracts/) has the annotations and rules.
 
 ## Which one to reach for
 

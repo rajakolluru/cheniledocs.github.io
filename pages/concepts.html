@@ -16,7 +16,8 @@ summary: "From a plain question about microservices to a concrete way of governi
     <div class="rail">
       {% assign chapters = site.concepts | sort: "order" %}
       {% for c in chapters %}
-      <a class="story" href="{{ c.url | relative_url }}">
+      {% include topic-url.html concept_url=c.url %}
+      <a class="story" href="{{ topic_url | relative_url }}">
         <div class="step">{{ c.order }}</div>
         <div>
           <h3>{{ c.title }}</h3>

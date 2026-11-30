@@ -4,6 +4,7 @@ layout: default
 {% assign chapters = site.concepts | sort: "order" %}
 <div class="page-hero">
   <div class="narrow">
+    {% include topic-tabs.html %}
     <div class="kicker">The Chenile story · Part {{ page.order }} of {{ chapters | size }}</div>
     <h1>{{ page.title }}</h1>
     {% if page.summary %}<p class="lead">{{ page.summary }}</p>{% endif %}
@@ -17,7 +18,8 @@ layout: default
         {% if c.order == page.order %}
           <div>▸ <strong>{{ c.order }}. {{ c.short | default: c.title }}</strong></div>
         {% else %}
-          <div><a href="{{ c.url | relative_url }}">{{ c.order }}. {{ c.short | default: c.title }}</a></div>
+          {% include topic-url.html concept_url=c.url %}
+          <div><a href="{{ topic_url | relative_url }}">{{ c.order }}. {{ c.short | default: c.title }}</a></div>
         {% endif %}
       {% endfor %}
     </div>
@@ -29,12 +31,14 @@ layout: default
       {% assign next_order = page.order | plus: 1 %}
       <div>
         {% for c in chapters %}{% if c.order == prev_order %}
-          <a href="{{ c.url | relative_url }}">← {{ c.order }}. {{ c.short | default: c.title }}</a>
+          {% include topic-url.html concept_url=c.url %}
+          <a href="{{ topic_url | relative_url }}">← {{ c.order }}. {{ c.short | default: c.title }}</a>
         {% endif %}{% endfor %}
       </div>
       <div style="text-align:right">
         {% for c in chapters %}{% if c.order == next_order %}
-          <a href="{{ c.url | relative_url }}">{{ c.order }}. {{ c.short | default: c.title }} →</a>
+          {% include topic-url.html concept_url=c.url %}
+          <a href="{{ topic_url | relative_url }}">{{ c.order }}. {{ c.short | default: c.title }} →</a>
         {% endif %}{% endfor %}
       </div>
     </div>

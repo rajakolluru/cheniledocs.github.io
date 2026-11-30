@@ -1,0 +1,4 @@
+{% comment %}
+  Sets topic_url to where a link to a concept should land: its How it works tab when it has one, else the
+  concept itself. Usage: {% include topic-url.html concept_url=c.url %} then {{ topic_url | relative_url }}.
+{% endcomment %}{% assign topic_url = include.concept_url %}{% for t in site.data.how_it_works %}{% if t.concept == include.concept_url %}{% assign topic_url = t.url %}{% endif %}{% endfor %}
