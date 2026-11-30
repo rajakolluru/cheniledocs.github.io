@@ -6,6 +6,7 @@ summary: "How a Chenile proxy lets order-service call inventory-service the same
 ---
 <div class="page-hero">
   <div class="narrow">
+    {% include how-it-works-nav.html %}
     <div class="kicker">How it works · Proxies</div>
     <h1>One call, near or far</h1>
     <p class="lead">Service <code>order-service</code> depends on service <code>inventory-service</code> through its interface. A Chenile proxy decides at runtime whether <code>inventory-service</code> lives in the same mini monolith or in another one, carries the caller's headers across, runs the right interceptors, and hands back a result or an exception that looks the same either way.</p>

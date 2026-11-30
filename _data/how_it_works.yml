@@ -1,0 +1,10 @@
+# The "How it works" walkthroughs, in reading order. Used by the top-nav dropdown and _includes/how-it-works-nav.html.
+- title: "One service, many transports"
+  short: "Transports"
+  url: "/how-it-works/"
+- title: "Proxies, near and far"
+  short: "Proxies"
+  url: "/how-it-works/proxies/"
+- title: "Polymorphic contracts: OpenAPI 3.1 and MCP"
+  short: "Polymorphism"
+  url: "/how-it-works/polymorphism/"

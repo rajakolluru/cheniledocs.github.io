@@ -8,11 +8,13 @@
     <button class="nav-toggle" aria-label="Menu">☰</button>
     <div class="nav-links">
       {% for item in site.data.nav %}
-        {% if item.dropdown %}
+        {% assign subs = item.dropdown %}
+        {% if item.dropdown_data %}{% assign subs = site.data[item.dropdown_data] %}{% endif %}
+        {% if subs %}
           <div class="nav-drop">
             <a href="{{ item.url | relative_url }}">{{ item.title }} ▾</a>
             <div class="nav-drop-menu">
-              {% for sub in item.dropdown %}
+              {% for sub in subs %}
                 <a href="{{ sub.url | relative_url }}">{{ sub.title }}</a>
               {% endfor %}
             </div>

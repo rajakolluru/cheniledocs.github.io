@@ -1,6 +1,7 @@
 # Primary navigation
 - title: "How it works"
   url: "/how-it-works/"
+  dropdown_data: how_it_works   # the list lives in _data/how_it_works.yml
 - title: "Concepts"
   url: "/concepts/"
   dropdown:
