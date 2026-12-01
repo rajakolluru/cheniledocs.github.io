@@ -8,6 +8,8 @@ permalink: /developer-docs/
 
 # Developer guides
 
+Evaluating adoption? [Is Chenile right for your project?]({{ '/is-chenile-right-for-your-project/' | relative_url }}) explains its place in an existing Spring Boot application, the tradeoffs and a suggested first pilot.
+
 These guides focus on implementing Chenile services and safely extending their runtime behavior. They are grouped by the same four themes as the [topics]({{ '/topics/' | relative_url }}): each guide is the reference for a topic, whose How it works, Concept and Developer Docs tabs connect the walkthrough, explanation and reference. Use the sidebar to move between guides, or the Docs menu for tutorials and release notes.
 
 ## Tutorials

@@ -5,6 +5,8 @@ permalink: /get-started/
 summary: "Scaffold a Chenile service with jgen, build a deployable mini-monolith, and start attaching policies — in about ten minutes with Java, Maven and git."
 ---
 
+Already have a Spring Boot application? Read [Is Chenile right for your project?]({{ '/is-chenile-right-for-your-project/' | relative_url }}) for the integration work and a small adoption pilot. This quickstart creates a new application.
+
 <div class="callout" style="margin-bottom:1.6em">
   <div class="t">Heads up — use <code>jgen</code>, not <code>app-gen</code></div>
   The older Node-based <code>app-gen</code> / <code>gen.sh</code> generator is <strong>deprecated</strong>. The current, supported generator is <strong>jgen</strong> — a pure-Java, blueprint-driven tool. Everything below uses jgen. See <a href="/concepts/12-jgen/">jgen in depth</a> and <a href="/concepts/15-blueprints/">writing blueprints</a>.
@@ -12,7 +14,7 @@ summary: "Scaffold a Chenile service with jgen, build a deployable mini-monolith
 
 ## What you'll need
 
-- **Java 17+** — jgen and the generated services are Java/Spring Boot.
+- **Java 25** — required by the published Chenile 2.1.36 baseline used by JGen 2.5.2.
 - **Maven (`mvn`)** — to build jgen and the generated project.
 - **git** and a shell — `bash`, `zsh` or PowerShell.
 
