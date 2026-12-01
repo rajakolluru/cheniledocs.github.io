@@ -33,6 +33,9 @@ summary: "Every Chenile topic, grouped into four themes. Each topic shows how it
           {% for u in t.concepts %}{% assign c = site.concepts | where: "url", u | first %}
             <li><a class="face face-why" href="{{ u | relative_url }}">Concept{% if t.concepts.size > 1 %}: {{ c.short | default: c.title }}{% endif %}</a></li>
           {% endfor %}
+          {% if t.guides.size > 0 %}{% include topic-docs-url.html topic=t %}
+            <li><a class="face face-ref" href="{{ topic_docs_url | relative_url }}">Developer Docs</a></li>
+          {% endif %}
           {% for u in t.guides %}
             <li><a class="face face-ref" href="{{ u | relative_url }}">Guide: {{ site.data.developer_docsnav.titles[u] | default: u }}</a></li>
           {% endfor %}

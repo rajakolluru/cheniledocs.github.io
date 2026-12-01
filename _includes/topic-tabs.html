@@ -1,14 +1,26 @@
 {% comment %}
-  The two tabs of a topic: "How it works" and "Concept". Rendered on a topic's How it works page and on its
-  concept chapters (_data/topics.yml); renders nothing for a topic that lacks either face.
+  Topic navigation across walkthroughs, concepts, guide indexes and individual developer guides.
+  Only available destinations are shown. Topic membership comes from _data/topics.yml.
 {% endcomment %}
 {% assign topic = nil %}
 {% for t in site.data.topics %}
-  {% if t.how_it_works == page.url or t.concepts contains page.url %}{% assign topic = t %}{% endif %}
+  {% if t.how_it_works == page.url or t.concepts contains page.url or t.guides contains page.url or t.id == page.topic_id %}{% assign topic = t %}{% endif %}
 {% endfor %}
-{% if topic and topic.how_it_works and topic.concepts %}
+{% assign topic_faces = 0 %}
+{% if topic.how_it_works %}{% assign topic_faces = topic_faces | plus: 1 %}{% endif %}
+{% if topic.concepts.size > 0 %}{% assign topic_faces = topic_faces | plus: 1 %}{% endif %}
+{% if topic.guides.size > 0 %}{% assign topic_faces = topic_faces | plus: 1 %}{% endif %}
+{% if topic_faces > 1 or topic.guides.size > 1 %}
+{% include topic-docs-url.html topic=topic %}
 <nav class="topic-tabs" aria-label="{{ topic.title }}">
+  {% if topic.how_it_works %}
   <a href="{{ topic.how_it_works | relative_url }}"{% if page.url == topic.how_it_works %} class="on" aria-current="page"{% endif %}>How it works</a>
+  {% endif %}
+  {% if topic.concepts.size > 0 %}
   <a href="{{ topic.concepts[0] | relative_url }}"{% if topic.concepts contains page.url %} class="on" aria-current="page"{% endif %}>Concept</a>
+  {% endif %}
+  {% if topic_docs_url %}
+  <a href="{{ topic_docs_url | relative_url }}"{% if topic.guides contains page.url or topic.id == page.topic_id %} class="on" aria-current="page"{% endif %}>Developer Docs</a>
+  {% endif %}
 </nav>
 {% endif %}

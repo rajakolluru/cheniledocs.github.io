@@ -1,7 +1,7 @@
 # Chenile's topics. Each topic belongs to a theme (_data/themes.yml) and has up to three faces:
 #   how_it_works  the "How it works" page: show it running (shown first)
 #   concepts      the concept chapter(s): the philosophy; the first is the topic's Concept tab
-#   guides        the developer guides: the reference
+#   guides        the developer guides: one links directly, several use /developer/topics/<id>/
 #   episodes      video episodes (/video-series/<name>/)
 # Links to a topic land on its How it works page, else its first concept, else its first guide.
 # Read by the Topics menu, /topics/, /concepts/, the topic tabs, the story pager and the docs sidebar.

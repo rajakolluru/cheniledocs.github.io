@@ -1,0 +1,15 @@
+---
+layout: doc
+---
+{% assign guide_topic = site.data.topics | where: "id", page.topic_id | first %}
+<h1>{{ guide_topic.title }} — Developer Docs</h1>
+<p>Implementation guides, configuration and reference for {{ guide_topic.title }}. Choose a guide below, or use the tabs to explore the topic.</p>
+<div class="topic-guide-list">
+  {% for guide_url in guide_topic.guides %}
+  {% assign guide = site.pages | where: "url", guide_url | first %}
+  <section>
+    <h2><a href="{{ guide_url | relative_url }}">{{ site.data.developer_docsnav.titles[guide_url] | default: guide.title }}</a></h2>
+    {% if guide.description %}<p>{{ guide.description | escape }}</p>{% endif %}
+  </section>
+  {% endfor %}
+</div>

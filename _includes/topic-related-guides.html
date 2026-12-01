@@ -1,0 +1,10 @@
+{% if topic.guides.size > 1 and topic.guides contains page.url %}
+<nav class="topic-related-guides" aria-label="More guides on {{ topic.title }}">
+  <h2>More on {{ topic.title }}</h2>
+  <ul>
+    {% for guide_url in topic.guides %}{% unless guide_url == page.url %}
+    <li><a href="{{ guide_url | relative_url }}">{{ site.data.developer_docsnav.titles[guide_url] | default: guide_url }}</a></li>
+    {% endunless %}{% endfor %}
+  </ul>
+</nav>
+{% endif %}

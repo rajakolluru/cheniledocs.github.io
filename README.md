@@ -81,3 +81,13 @@ mistakenly higher stable version downward, and preserves development_version.
 CI checks publication on pushes and pull requests. The daily updater commits only
 `_config.yml` and explicitly requests a classic GitHub Pages rebuild after its bot
 push. Network or metadata failures fail the job and leave the config unchanged.
+
+## Topic navigation
+
+`_data/topics.yml` maps each topic to its walkthrough, concept chapters and developer
+guides. The shared topic tabs appear on all mapped pages and highlight the current
+section. A single developer guide is linked directly; topics with several guides
+use `/developer/topics/<id>/`. Each index is a small page under
+`pages/developer/topics/` with `layout: topic-docs` and `topic_id`; the shared layout
+reads guide titles and descriptions from the existing pages. Add an index page when
+a topic gains its second guide. Guide pages also list the other guides in their topic.

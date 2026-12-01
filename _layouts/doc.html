@@ -51,7 +51,9 @@ layout: default
   </aside>
   {% endif %}
   <article class="doccontent doc">
+    {% unless page.docs_section == "release-notes" %}{% include topic-tabs.html %}{% endunless %}
     {{ content }}
+    {% unless page.docs_section == "release-notes" %}{% include topic-related-guides.html %}{% endunless %}
   </article>
 </div>
 {% if page.mermaid %}

@@ -1,4 +1,4 @@
 {% comment %}
   Sets topic_link to where a link to a topic lands: its How it works page, else its first concept, else its
-  first guide. Usage: {% include topic-link.html topic=t %} then {{ topic_link | relative_url }}.
-{% endcomment %}{% assign topic_link = include.topic.guides[0] %}{% if include.topic.concepts %}{% assign topic_link = include.topic.concepts[0] %}{% endif %}{% if include.topic.how_it_works %}{% assign topic_link = include.topic.how_it_works %}{% endif %}
+  developer docs destination. Usage: {% include topic-link.html topic=t %} then {{ topic_link | relative_url }}.
+{% endcomment %}{% include topic-docs-url.html topic=include.topic %}{% assign topic_link = topic_docs_url %}{% if include.topic.concepts %}{% assign topic_link = include.topic.concepts[0] %}{% endif %}{% if include.topic.how_it_works %}{% assign topic_link = include.topic.how_it_works %}{% endif %}

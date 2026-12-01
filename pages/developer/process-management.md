@@ -1,7 +1,7 @@
 ---
 layout: doc
 title: Process management
-description: Orchestrate long-running, tree-shaped jobs as data — split, execute, aggregate and chain processes on Chenile's state machine, with pluggable workers, triggers and an optional durable outbox.
+description: Orchestrate long-running, tree-shaped jobs as data — split, execute, aggregate and chain processes on Chenile's state machine, with pluggable workers, triggers and an always-on durable outbox.
 permalink: /developer/process-management/
 ---
 

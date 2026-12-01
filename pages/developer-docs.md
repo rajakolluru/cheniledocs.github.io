@@ -8,7 +8,7 @@ permalink: /developer-docs/
 
 # Developer guides
 
-These guides focus on implementing Chenile services and safely extending their runtime behavior. They are grouped by the same four themes as the [topics]({{ '/topics/' | relative_url }}): each guide is the reference for a topic, whose How it works and Concept tabs show it running and explain why. Use the sidebar to move between guides, or the Docs menu for tutorials and release notes.
+These guides focus on implementing Chenile services and safely extending their runtime behavior. They are grouped by the same four themes as the [topics]({{ '/topics/' | relative_url }}): each guide is the reference for a topic, whose How it works, Concept and Developer Docs tabs connect the walkthrough, explanation and reference. Use the sidebar to move between guides, or the Docs menu for tutorials and release notes.
 
 ## Tutorials
 

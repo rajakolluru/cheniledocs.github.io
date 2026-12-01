@@ -1,0 +1,3 @@
+{% comment %}
+  Sets topic_docs_url to the topic's only guide, or its index when it has several guides.
+{% endcomment %}{% assign topic_docs_url = nil %}{% if include.topic.guides.size == 1 %}{% assign topic_docs_url = include.topic.guides[0] %}{% elsif include.topic.guides.size > 1 %}{% assign topic_docs_url = '/developer/topics/' | append: include.topic.id | append: '/' %}{% endif %}

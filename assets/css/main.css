@@ -261,10 +261,15 @@ pre code { background: none; color: inherit; padding: 0; }
 .page-hero h1 { margin: 10px 0 8px; }
 .page-hero .lead { max-width: 70ch; }
 /* The two tabs of a topic: How it works | Concept */
-.topic-tabs { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 22px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); }
-.topic-tabs a { font-size: .88rem; font-weight: 600; padding: 7px 18px; border-radius: 999px; color: var(--muted); }
+.topic-tabs { display: inline-flex; flex-wrap: wrap; max-width: 100%; gap: 4px; padding: 4px; margin-bottom: 22px; border: 1px solid var(--line); border-radius: 20px; background: var(--paper); }
+.topic-tabs a { font-size: .88rem; font-weight: 600; padding: 10px 14px; border-radius: 999px; color: var(--muted); white-space: nowrap; }
 .topic-tabs a:hover { text-decoration: none; color: var(--ink); }
+.topic-tabs a:focus-visible { outline: 3px solid var(--rose-deep); outline-offset: 2px; }
 .topic-tabs a.on { background: var(--rose-deep); color: #fff; }
+.topic-guide-list section { padding: 18px 0; border-bottom: 1px solid var(--line); }
+.topic-guide-list h2 { margin-top: 0; }
+.topic-guide-list p { margin-bottom: 0; overflow-wrap: anywhere; }
+.topic-related-guides { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--line); }
 .doc { padding: 52px 0 80px; }
 .doc h2 { margin-top: 2.2em; }
 .doc h3 { margin-top: 1.8em; }
