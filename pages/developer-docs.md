@@ -57,7 +57,7 @@ These guides focus on implementing Chenile services and safely extending their r
 ## Platform and tooling
 
 - [Config Maven plugin]({{ '/developer/config-maven-plugin/' | relative_url }}) — generate the service-registry JSON of a deployable at build time.
-- [JGen blueprint reference]({{ '/developer/jgen-blueprints/' | relative_url }}) — every built-in blueprint and its prompts, including server/worker process deployments, composable and aggregated generation, and declarative validation; aligned to Chenile {{ site.maven_version }}.
+- [JGen blueprint reference]({{ '/developer/jgen-blueprints/' | relative_url }}) — every built-in blueprint and its prompts, including server/worker process deployments, composable and aggregated generation, and declarative validation; aligned to Chenile {{ site.development_version }}.
 - [Admin UI]({{ '/developer/admin-ui/' | relative_url }}) — a drop-in React console at `/chenile/admin` for inspecting services, definitions, health, workflow diagrams and the service registry.
 - [External API logging]({{ '/developer/external-api-logging/' | relative_url }}) — capture and publish inbound/outbound third-party API traffic for audit.
 - [Configuration (cconfig)]({{ '/developer/configuration/' | relative_url }}) — this guide documents cconfig, the Chenile modular configuration system, with emphasis on the current OWIZ-based runtime flow, the built-in configuration commands, and the file/resource lookup conventions.

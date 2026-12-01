@@ -85,6 +85,6 @@ An event says *something happened*. Deciding what that means is the subscriber's
 - **Its own idempotency for external systems.** The trigger layer raises each event once per key; with the durable
   trigger service a failed attempt may run again.
 
-<div class="callout"><span class="pill">{{ site.maven_version }}</span> The unified event model (schedules and file
+<div class="callout"><span class="pill">2.1.36</span> The unified event model (schedules and file
 watch firing events through the TriggerService, chenile-trigger, chenile-scheduler-db) arrives in Chenile 2.1.36.
 See the <a href="/release-notes/2.1.36/">2.1.36 release notes</a>.</div>

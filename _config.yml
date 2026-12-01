@@ -18,7 +18,10 @@ url: "https://chenile.org"
 baseurl: ""
 
 github_repo: "https://github.com/ajapros"
-maven_version: "2.1.37"
+# Published installation version; refreshed from Maven Central.
+stable_version: "2.1.36"
+# Working framework version; advanced explicitly during release follow-up.
+development_version: "2.1.37"
 
 # Build settings
 markdown: kramdown

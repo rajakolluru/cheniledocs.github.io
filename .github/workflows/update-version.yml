@@ -1,7 +1,4 @@
-# Keeps `maven_version` in _config.yml pointed at the latest released Chenile
-# version, automatically. The whole site prints {{ site.maven_version }}, so when
-# this commits a change, the classic GitHub Pages build republishes with the new
-# "latest release vX.Y.Z" everywhere.
+# Refresh stable_version from Central without changing development_version.
 name: Update latest version
 
 on:
@@ -11,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  pages: write
 
 concurrency:
   group: update-version
@@ -23,21 +21,30 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Update maven_version from Maven Central
-        run: |
-          chmod +x scripts/update-version.sh
-          scripts/update-version.sh
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Test release version updater
+        run: python3 -m unittest discover -s scripts -p 'test_*.py'
+
+      - name: Update stable_version from Maven Central
+        run: bash scripts/update-version.sh
 
       - name: Commit if changed
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [[ -n "$(git status --porcelain _config.yml)" ]]; then
             git config user.name  "chenile-bot"
             git config user.email "actions@users.noreply.github.com"
-            NEW=$(sed -n 's/^maven_version:[[:space:]]*"\{0,1\}\([^"]*\)"\{0,1\}.*/\1/p' _config.yml)
+            NEW=$(sed -n 's/^stable_version:[[:space:]]*"\([^"]*\)".*/\1/p' _config.yml)
             git add _config.yml
-            git commit -m "chore: bump maven_version to ${NEW}"
+            git commit -m "chore: align stable_version with published ${NEW}"
             git push
-            echo "Bumped to ${NEW}."
+            # Bot pushes do not trigger the legacy Pages build automatically.
+            gh api --method POST "repos/${GITHUB_REPOSITORY}/pages/builds"
+            echo "Stable release updated to ${NEW}; Pages rebuild requested."
           else
             echo "No version change."
           fi

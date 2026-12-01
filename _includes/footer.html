@@ -44,7 +44,10 @@
     <div class="footer-bottom">
       <span>© {{ site.time | date: '%Y' }} Chenile · Ajapro Software Private Limited. Ajapros.com.</span>
       <span class="ver-badge" title="Latest released version — updated automatically from Maven Central">
-        <span class="dot"></span>latest release <b>v{{ site.maven_version }}</b>
+        <span class="dot"></span>latest release <b>v{{ site.stable_version }}</b>
+        {% if site.development_version != site.stable_version %}
+        · <a href="{{ '/release-notes/' | append: site.development_version | append: '/' | relative_url }}">development v{{ site.development_version }}</a>
+        {% endif %}
       </span>
     </div>
   </div>

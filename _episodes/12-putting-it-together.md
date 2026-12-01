@@ -20,7 +20,7 @@ summary: "The finale. Walk the layered architecture and the 11 repositories, and
   <div class="beat v">Walk the layers: <code>chenile-parent</code> (versions) → <code>chenile-core</code> (runtime) → blueprints (<code>query-workflow</code>, <code>process-management</code>) → integration (<code>service-registry</code>, <code>proxies</code>, <code>security</code>, <code>messaging</code>) → testing/aux (<code>bdd</code>, <code>others</code>) → <code>cconfig</code>.</div>
 
   <div class="beat k">The 11 repos</div>
-  <div class="beat v">Quick montage of the repository cards; pause on the four that carry the policy story: <code>chenile-core</code> (the pipeline), <code>chenile-security</code> (the gateway), <code>chenile-service-registry</code> (placement), <code>chenile-proxies</code>/<code>chenile-messaging</code> (reach beyond HTTP). “Eleven repos, one release train, currently v{{ site.maven_version }}.”</div>
+  <div class="beat v">Quick montage of the repository cards; pause on the four that carry the policy story: <code>chenile-core</code> (the pipeline), <code>chenile-security</code> (the gateway), <code>chenile-service-registry</code> (placement), <code>chenile-proxies</code>/<code>chenile-messaging</code> (reach beyond HTTP). “Eleven repos, one release train, currently v{{ site.stable_version }}.”</div>
 
   <div class="beat k">The five moves</div>
   <div class="beat v"><strong>Voiceover, brisk:</strong> “One: adopt services for deployability and ownership. Two: split definition from implementation. Three: turn horizontal concerns into policies. Four: place policies at the gateway <em>and</em> the last mile. Five: use one abstraction for both, with the registry choosing placement.”</div>

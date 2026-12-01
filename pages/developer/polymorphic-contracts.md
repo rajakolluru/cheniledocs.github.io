@@ -3,9 +3,16 @@ layout: doc
 title: Polymorphic contracts — one operation, many variants
 description: Write a polymorphic Chenile operation once and get runtime typing, per-variant authorities, MCP tools, OpenAPI paths and a registry contract from it.
 permalink: /developer/polymorphic-contracts/
+requires_version: "2.1.37"
 ---
 
 # Polymorphic contracts
+
+{% if page.requires_version == site.development_version and site.development_version != site.stable_version %}
+> **Unreleased:** this guide requires Chenile {{ page.requires_version }}. The published stable release is {{ site.stable_version }}.
+{% else %}
+> **Version requirement:** Chenile {{ page.requires_version }} or later.
+{% endif %}
 
 An operation is **polymorphic** when what it takes depends on the request: a workflow's `processById` takes a different
 payload for each event, a query a different search request for each query name, and a body with a `"type"` field can

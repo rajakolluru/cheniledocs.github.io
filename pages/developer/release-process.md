@@ -62,7 +62,7 @@ done
   Chenile, even when framework development advances. Don't give the tools Chenile
   version tags. See [JGen releases](https://jgen.chenile.org/releases/).
 - **Javadoc** — publish a released tag using `gh workflow run deploy-javadoc.yml -f version=<version>` in `chenile-javadoc`. Release-tag pushes also publish; development branch pushes do not. The working POM can follow the next version while the site continues to serve the last release.
-- **This website** — `maven_version` in `_config.yml` drives every "latest release" string. A daily workflow (`scripts/update-version.sh`) follows Maven Central but **never downgrades**, so a work-in-progress version set by hand survives. Add release notes under `pages/release-notes/`, and refresh [Chenile by the numbers](/by-the-numbers/) with `python3 scripts/codebase-stats.py ..`.
+- **This website** — `stable_version` in `_config.yml` drives installation guidance and the latest-release badge. Run `scripts/update-version.sh` to refresh it from Maven Central, or pass a published version explicitly. The daily workflow updates only stable, including correcting an accidentally higher value. `development_version` tracks unreleased work and is advanced explicitly after a release; it does not affect stable. Run `scripts/update-version.sh --check` to verify publication. Add release notes under `pages/release-notes/`, and refresh [Chenile by the numbers](/by-the-numbers/) with `python3 scripts/codebase-stats.py ..`.
 
 ## Release status: 2.1.36
 
@@ -89,7 +89,7 @@ branch pushes.
 ## Next development cycle: 2.1.37
 
 The 11 framework working copies, Javadoc parent, process dashboard metadata and
-this site's working version setting now follow `2.1.37`.
+this site's `development_version` now follow `2.1.37`; `stable_version` stays on published `2.1.36`.
 There is no `2.1.37` release tag and no deployment for that development version.
 JGen 2.5.2 and stm-cli 1.0.1 build against released `2.1.36`; JGen also generates
 `2.1.36` projects by default. Tool build parents and generation defaults do not

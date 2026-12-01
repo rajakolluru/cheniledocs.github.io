@@ -50,6 +50,6 @@ The same exchange-and-pipeline model runs inside the auth **gateway** and inside
 
 ## Dependency direction
 
-Dependencies always point toward abstractions: consumers depend on `*-api` modules, never on `*-service` modules. Repositories are versioned together through `chenile-parent` and are currently aligned on **v{{ site.maven_version }}**.
+Dependencies always point toward abstractions: consumers depend on `*-api` modules, never on `*-service` modules. Repositories are versioned together through `chenile-parent` with **v{{ site.stable_version }}** published and **v{{ site.development_version }}** in development.
 
 <p style="margin-top:2em"><a class="btn btn-ghost" href="/repositories/">See every repository →</a> &nbsp; <a class="btn btn-ghost" href="/by-the-numbers/">Chenile by the numbers →</a></p>

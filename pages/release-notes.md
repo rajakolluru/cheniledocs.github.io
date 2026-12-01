@@ -8,7 +8,7 @@ permalink: /release-notes/
 
 # Release notes
 
-Chenile's repositories are versioned together under `chenile-parent` and released on one train, so a single version number moves the whole framework forward. The working framework version is **v{{ site.maven_version }}** (also shown in the footer). The latest published release is **2.1.36**; **2.1.37** is the next development version.
+Chenile's repositories are versioned together under `chenile-parent`. The latest published release is **v{{ site.stable_version }}**; use it for applications that resolve dependencies from Maven Central. The working development version is **v{{ site.development_version }}**, which is unreleased.
 
 ## By version
 
@@ -29,4 +29,4 @@ For the complete, authoritative history — every tag and its diff, including 2.
 - [all Chenile repositories](https://github.com/ajapros)
 
 <div class="callout"><div class="t">How the version is maintained</div>
-The version shown across the site comes from one place (<code>maven_version</code> in <code>_config.yml</code>). A scheduled job bumps it <em>forward</em> to the newest published <code>chenile-parent</code> on Maven Central, and never downgrades — so a hand-set, work-in-progress version stays put until the release actually ships.</div>
+Installation guidance and the latest-release badge use <code>stable_version</code> in <code>_config.yml</code>. A scheduled job refreshes only that value from Maven Central and can correct an erroneously higher value. <code>development_version</code> is maintained separately for unreleased work. CI verifies that the stable parent POM is published; a development bump never changes the advertised stable release.</div>
