@@ -7,15 +7,23 @@ permalink: /developer/entry-points/
 
 # Beyond HTTP: events, schedules and file watch
 
-A Chenile service is [protocol-agnostic](/concepts/07-messaging-abstraction/): the same operation, behind the same
-[interception pipeline](/concepts/10-owiz/), can be reached by an HTTP request, an in-VM proxy call, an MCP tool call
-or an event. Each arrives through a transport adapter that calls `ChenileEntryPoint`; see [How it works](/how-it-works/).
-**Other than HTTP, Chenile treats everything as an event.** A schedule coming due, a file landing in a folder and a
-message on a topic each raise a Chenile event, and the operations that subscribe to it run. The concept is explained
-in [Everything but HTTP is an event](/concepts/17-events/); this page is the developer's reference.
+Other than HTTP, Chenile treats everything as an event: a schedule coming due, a file landing in a folder and a
+message on a topic each raise a Chenile event, and the operations that subscribe to it run. This page is the
+reference; [How it works](/how-it-works/transports/) shows it running and
+[Everything but HTTP is an event](/concepts/17-events/) explains why.
 
 <span class="pill">{{ site.maven_version }}</span> Release status: the model on this page arrives in Chenile 2.1.36,
 which is published to Maven Central. See the [2.1.36 release notes](/release-notes/2.1.36/).
+
+## Where events come from
+
+| External event | What maps it | Configured as |
+|---|---|---|
+| A cron schedule becomes due | [chenile-scheduler](#schedules) | `eventId` on a schedule (JSON file, code, or the database with chenile-scheduler-db) |
+| A file lands in a watched folder | [chenile-filewatch](#file-watch) | `eventId` on a file watch definition (defaults to the file watch id); one event per record |
+| A message arrives on a topic | [chenile-messaging](#messaging) (Kafka, MQTT, Azure, in-JVM) | `chenile.kafka.consumer.topic-bindings` maps a Kafka topic to an event id (by default the event id is the topic); `chenile.mqtt.topic-bindings` does the same for MQTT (opt-in) |
+| A trigger is posted | `POST /trigger` | the `eventId` in the request |
+| Code raises it | [`TriggerService.trigger(...)`](#raising-an-event-from-code-triggerservice) | the `eventId` on `TriggerInput` |
 
 ## Subscribing to an event
 
@@ -30,8 +38,20 @@ public ResponseEntity<GenericResponse<ScheduledReportResult>> generate(
 
 In a JSON service definition, the same is `"eventSubscribedTo": ["scheduledReport"]` on the operation. The payload
 is converted to the operation's body type by the configured transformers (JSON by default), exactly as for an HTTP body. To see what raised the
-event, bind the [standard headers](/concepts/17-events/#the-headers-every-event-carries) as `HEADER` parameters, or
+event, bind the [standard headers](#the-headers-every-event-carries) as `HEADER` parameters, or
 take all of them with a `HEADERS` parameter.
+
+## The headers every event carries
+
+| Header | Set by | Value |
+|---|---|---|
+| `x-chenile-event-source` | the trigger service | `CRON`, `FILE`, `API` or `EXTERNAL` |
+| `x-chenile-trigger-id` | the trigger service | the accepted trigger's id; callers cannot choose it |
+| `x-chenile-tenant-id` | every source | the tenant |
+| `x-chenile-schedule-id`, `x-chenile-scheduled-fire-time`, `x-chenile-fire-time` | the scheduler | which schedule fired, and when |
+| `x-chenile-file-watch-id`, `x-chenile-file-name`, `x-chenile-record-index` | file watch | which file and record |
+
+A subscriber binds any of them as a `HEADER` parameter, or takes them all with a `HEADERS` parameter.
 
 ## Raising an event from code: `TriggerService`
 

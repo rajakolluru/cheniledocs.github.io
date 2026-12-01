@@ -1,0 +1,94 @@
+---
+layout: default
+title: "How it works — definition vs. implementation"
+permalink: /how-it-works/definition/
+summary: "How a Chenile service splits into an -api module that consumers depend on and a -service module with a plain Java implementation, with policies running around it rather than inside it."
+---
+<div class="page-hero">
+  <div class="narrow">
+    {% include topic-tabs.html %}
+    <div class="kicker">How it works · Definition vs. implementation</div>
+    <h1>The contract in one module, the code in another</h1>
+    <p class="lead">A Chenile service is two modules. Consumers depend only on the <code>-api</code> module, the contract; the <code>-service</code> module holds a plain Java implementation that nobody depends on, so it can change, move or be replaced.</p>
+  </div>
+</div>
+
+<section class="bg-ink" style="padding-top:56px">
+  <div class="wrap">
+    {% include definition-schematic.html %}
+  </div>
+</section>
+
+<section class="bg-soft">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Three ways to define a service</span>
+      <h2>The same definition, written three ways</h2>
+      <p class="lead">Whichever you choose, Chenile ends up with the same service definition. What differs is whether the class you wrote takes part in the request flow.</p>
+    </div>
+    <div class="grid-3">
+      <div class="card">
+        <h3>JSON service definition</h3>
+        <p>Operations, URLs and parameters as data, checked against the implementation at startup. No controller class: an HTTP request lands on Chenile's own <code>HttpEntryPoint</code>. Nothing you wrote stands between the caller and the policies.</p>
+      </div>
+      <div class="card">
+        <h3><code>@ChenileController</code> alone</h3>
+        <p>A Java definition that never runs. Chenile reads it at startup and sends every call to the bean named in <code>serviceName</code>; the method bodies only return a placeholder for the compiler. It adds no HTTP routes, so the service is reached through proxies, events, messaging and workflows. The purest form in Java.</p>
+      </div>
+      <div class="card">
+        <h3><code>@ChenileController</code> + <code>@RestController</code></h3>
+        <p>Defines the service and is the entry point for REST calls: an HTTP request enters the controller method, which calls <code>process(...)</code>. Proxy, event and message calls skip it. A deliberate compromise, so that nobody writes a Chenile controller and a REST controller with the same structure.</p>
+      </div>
+    </div>
+    <p style="margin-top:22px">Why Chenile accepts that compromise is in the <a href="{{ '/concepts/02-definition-vs-implementation/' | relative_url }}#three-ways-to-write-the-definition-and-how-pure-each-one-is">concept</a>. The annotations are in the <a href="{{ '/developer/annotation-based-services/' | relative_url }}">annotation-based services guide</a> and the JSON format in the <a href="{{ '/developer/service-definition-json/' | relative_url }}">service definition JSON guide</a>.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="split">
+      <div class="panel good">
+        <h3>✅ <code>s1-api</code> — the definition</h3>
+        <p style="color:var(--slate)">What consumers depend on. Pure contract.</p>
+        <ul>
+          <li>The service <strong>interface</strong> (<code>S1Service</code>)</li>
+          <li>The <strong>model</strong> objects</li>
+          <li>No implementation, no transport, no Spring</li>
+          <li>Packaged as a library — never deployed alone</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>⚙️ <code>s1-service</code> — the implementation</h3>
+        <p style="color:var(--slate)">What nobody depends on. Swappable.</p>
+        <ul>
+          <li>A plain <strong>POJO</strong> implementing the interface</li>
+          <li>A health checker for deep readiness probes</li>
+          <li>Wired through a Chenile controller</li>
+          <li>Horizontal concerns handled by <strong>policies</strong>, not code</li>
+        </ul>
+      </div>
+    </div>
+    <div style="margin-top:26px">
+{% highlight java %}
+// The whole service. Business logic and nothing else —
+// no auth, no logging, no tenancy checks tangled in here.
+public class S1ServiceImpl implements S1Service {
+    @Override
+    public S1Entity op1(S1Entity s1Entity) {
+        s1Entity.id = "S1ServiceImpl";
+        return s1Entity;               // policies run around this, not inside it
+    }
+}
+{% endhighlight %}
+    </div>
+  </div>
+</section>
+
+<section class="bg-soft">
+  <div class="wrap" style="text-align:center">
+    <p style="margin:0"><a class="btn btn-ghost" href="{{ '/concepts/02-definition-vs-implementation/' | relative_url }}">Why separate them →</a>
+      &nbsp; <a class="btn btn-ghost" href="{{ '/developer/annotation-based-services/' | relative_url }}">Annotation-based services →</a>
+      &nbsp; <a class="btn btn-ghost" href="{{ '/get-started/' | relative_url }}">Generate one with jgen →</a>
+    </p>
+  </div>
+</section>

@@ -7,7 +7,7 @@ youtube_id: "CWmlKTj70LI"
 summary: "The whole of Chenile Process Management in one go, through the p1 sample: declare your processes as data, generate a server-plus-worker deployment with jgen, implement three methods, and watch a batch split, execute and aggregate — durably, over Kafka."
 ---
 
-**Episode goal:** show process management end to end — the brain/muscle split, declaring processes as data, generating the deployment, the three worker methods you write, the durable loop, exactly-once guarantees, and running it. Built around the [process deployment tutorial](/developer/process-deployment-tutorial/) and the **p1** sample.
+**Episode goal:** show process management end to end — the brain/muscle split, declaring processes as data, generating the deployment, the three worker methods you write, the durable loop, exactly-once guarantees, and running it. Built around the [process deployment tutorial](/tutorials/process-deployment/) and the **p1** sample.
 
 <div class="script">
   <div class="beat k">Cold open — the problem</div>
@@ -35,5 +35,5 @@ summary: "The whole of Chenile Process Management in one go, through the p1 samp
   <div class="beat v"><strong>Demo:</strong> <code>./run-server.sh</code>, <code>./run-workers.sh</code>, then <code>curl -X POST /trigger</code>. “Start the server, then the worker — it joins a consumer group, so more throughput is just more workers. Fire a batch with one call, watch the tree fill in process-ui, and query every causal edge with <code>/trace</code> while the outbox drains in the H2 console.”</div>
 
   <div class="beat k">Recap</div>
-  <div class="beat v">“A brain, a muscle, one topic — declared as data, durable by default. The full <a href="/developer/process-deployment-tutorial/">tutorial</a> and the p1 sample take it further. Go build one.”</div>
+  <div class="beat v">“A brain, a muscle, one topic — declared as data, durable by default. The full <a href="/tutorials/process-deployment/">tutorial</a> and the p1 sample take it further. Go build one.”</div>
 </div>

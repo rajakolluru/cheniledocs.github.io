@@ -1,14 +1,14 @@
 {% comment %}
-  The two tabs of a topic: "How it works" and "Concept". Rendered on both pages of a topic listed in
-  _data/how_it_works.yml; renders nothing on a page that has no partner.
+  The two tabs of a topic: "How it works" and "Concept". Rendered on a topic's How it works page and on its
+  concept chapters (_data/topics.yml); renders nothing for a topic that lacks either face.
 {% endcomment %}
 {% assign topic = nil %}
-{% for t in site.data.how_it_works %}
-  {% if t.url == page.url or t.concept == page.url %}{% assign topic = t %}{% endif %}
+{% for t in site.data.topics %}
+  {% if t.how_it_works == page.url or t.concepts contains page.url %}{% assign topic = t %}{% endif %}
 {% endfor %}
-{% if topic %}
-<nav class="topic-tabs" aria-label="{{ topic.short }}">
-  <a href="{{ topic.url | relative_url }}"{% if page.url == topic.url %} class="on" aria-current="page"{% endif %}>How it works</a>
-  <a href="{{ topic.concept | relative_url }}"{% if page.url == topic.concept %} class="on" aria-current="page"{% endif %}>Concept</a>
+{% if topic and topic.how_it_works and topic.concepts %}
+<nav class="topic-tabs" aria-label="{{ topic.title }}">
+  <a href="{{ topic.how_it_works | relative_url }}"{% if page.url == topic.how_it_works %} class="on" aria-current="page"{% endif %}>How it works</a>
+  <a href="{{ topic.concepts[0] | relative_url }}"{% if topic.concepts contains page.url %} class="on" aria-current="page"{% endif %}>Concept</a>
 </nav>
 {% endif %}

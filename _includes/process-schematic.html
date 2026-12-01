@@ -1,0 +1,206 @@
+{% comment %}
+  Animated schematic: a Chenile process management run. A trigger (POST /trigger, a cron schedule or a file watcher) is
+  recorded as a DISPATCH_TRIGGER outbox row; its dispatch raises ProcessCreate and the root process enters SPLIT_PENDING;
+  every state change and its next task commit in one local transaction (no XA); the dispatcher publishes a
+  WorkListenerInput to a per-client topic (QueueBasedProcessStarter topic template); the worker deployable's typed
+  splitter, executors and aggregator report back over HTTP; children signal the parent once (PARENT receipt); the
+  terminal state emits ProcessCompleted, which chains successor definitions (CHAIN receipt); process-ui reads the
+  trigger history, processes and trace. Source of truth: chenile-process-management (process-states.xml,
+  ProcessEntryAction, chenile-outbox, trigger-service, QueueBasedProcessStarter, process-delegate, process-ui).
+{% endcomment %}
+<style>
+.pr{--pr-panel:#151515;--pr-line:#2c2c2c;--pr-text:#ececec;--pr-muted:#9b9b9b;--accent:#f89038;--a2:#ffab52;--ok:#4fd1c5;--bad:#ff6b6b}
+.pr .pr-stage{background:var(--pr-panel);border:1px solid var(--pr-line);border-radius:14px;padding:16px}
+.pr svg{display:block;width:100%;height:auto}
+@media (max-width:820px){.pr .pr-stage{overflow-x:auto}.pr .pr-stage svg{min-width:900px}}
+.pr svg text{fill:var(--pr-text)}
+.pr .ttl{font-family:var(--display);font-size:15px;font-weight:600}
+.pr .sub{font-family:var(--font);font-size:13px;fill:var(--pr-muted)!important}
+.pr .mono{font-family:var(--mono);font-size:12px;fill:var(--pr-muted)!important}
+.pr .hot{fill:#e9c9a4!important}
+.pr .grp{font-family:var(--display);font-size:14px;fill:var(--accent)!important}
+.pr .bx{fill:#1b1b1b;stroke:#3a3a3a;stroke-width:1}
+.pr .src{fill:#121212;stroke:#333;stroke-width:1}
+.pr .acc{fill:rgba(248,144,56,.08);stroke:var(--accent);stroke-width:1.2}
+.pr .svc{fill:rgba(255,171,82,.12);stroke:var(--a2);stroke-width:1.2}
+.pr .pub{fill:rgba(79,209,197,.07);stroke:var(--ok);stroke-width:1.2}
+.pr .alt{fill:rgba(144,202,249,.08);stroke:#90caf9;stroke-width:1.2}
+.pr .cn{stroke:#5a5a5a;stroke-width:1.2;fill:none}
+.pr .cn.dash{stroke-dasharray:5 4}
+.pr .pr-hit rect{stroke:var(--a2)!important;stroke-width:2.4!important}
+.pr .pr-hit text.ln{fill:#ffcc99!important}
+.pr .pr-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 12px}
+.pr button{font-family:var(--font);font-size:15px;background:#1b1b1b;color:var(--pr-text);border:1px solid #3a3a3a;border-radius:8px;padding:7px 14px;cursor:pointer}
+.pr button:hover{border-color:var(--accent)}
+.pr button:disabled{opacity:.4;cursor:default}
+.pr .pr-seg{display:inline-flex;border:1px solid #3a3a3a;border-radius:8px;overflow:hidden}
+.pr .pr-seg button{border:none;border-radius:0}
+.pr .pr-seg button.on{background:var(--accent);color:#0d0d0d}
+.pr .pr-label{font-family:var(--mono);font-size:13px;color:var(--pr-muted)}
+.pr .pr-dots{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;min-height:14px}
+.pr .pr-dots button{width:26px;height:26px;padding:0;border-radius:50%;font-family:var(--mono);font-size:11px;line-height:24px;text-align:center;color:var(--pr-muted)}
+.pr .pr-dots button.done{background:rgba(248,144,56,.18);color:#e9c9a4}
+.pr .pr-dots button.cur{background:var(--accent);color:#0d0d0d;border-color:var(--accent)}
+.pr .pr-panel{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.2fr) minmax(0,1fr);gap:14px}
+@media (max-width:900px){.pr .pr-panel{grid-template-columns:1fr}}
+.pr .pr-card{background:var(--pr-panel);border:1px solid var(--pr-line);border-radius:12px;padding:14px 16px;color:var(--pr-text)}
+.pr .pr-card h4{font-family:var(--display);font-size:14px;margin:0 0 8px;color:var(--a2);letter-spacing:.02em}
+.pr .pr-card p{font-size:15px;line-height:1.55;margin:0;color:#d8d2c8}
+.pr .pr-step-n{font-family:var(--mono);font-size:12px;color:var(--pr-muted);margin-bottom:4px}
+.pr .pr-step-t{font-family:var(--display);font-size:17px;margin:0 0 6px;color:#fff}
+.pr table.pr-h{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12.5px}
+.pr table.pr-h td{padding:3px 6px;border-bottom:1px solid #242424;vertical-align:top;word-break:break-all}
+.pr table.pr-h td:first-child{color:#e9c9a4;white-space:nowrap;word-break:normal}
+.pr table.pr-h tr.new td{background:rgba(248,144,56,.12)}
+.pr table.pr-h td .tag{font-size:11px;color:var(--a2);margin-left:6px;background:none;padding:0;border:0;border-radius:0;text-transform:none;letter-spacing:0;font-weight:400;display:inline}
+.pr pre.pr-pre{font-family:var(--mono);font-size:12.5px;line-height:1.5;background:#0f0f0f;color:#f3e9dc;border-radius:8px;padding:10px 12px;margin:0;white-space:pre-wrap;word-break:break-word}
+</style>
+<div class="pr" tabindex="-1">
+<div class="pr-stage">
+<svg id="prs" viewBox="0 10 1280 530" role="img" aria-labelledby="prtt prdd">
+<title id="prtt">A process run: trigger, split, parallel execution, aggregation and chaining</title>
+<desc id="prdd">A trigger is recorded in the durable outbox and creates a billing root process. Its state change and the next task commit together in the database, with no distributed transaction. The dispatcher publishes the work to the client's own topic, consumed by a separate worker deployable; the splitter divides it into three parts, each a child process with its own executor; each child signals the parent once; the aggregator combines the results; ProcessCompleted starts the successor process, invoicing. The operations UI shows the trigger, the processes and the chain. Variants show a failing part and a second client with its own topic.</desc>
+<defs><marker id="prar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<rect x="20" y="40" width="790" height="490" rx="14" fill="none" stroke="#f89038" stroke-opacity=".45" stroke-dasharray="7 5"/>
+<text class="grp" x="36" y="30">Process manager server · one deployable, owns the database</text>
+<rect x="840" y="222" width="425" height="128" rx="14" fill="none" stroke="#4fd1c5" stroke-opacity=".55" stroke-dasharray="7 5"/>
+<text class="grp" x="1262" y="212" text-anchor="end" id="pr-wlabel">workers · acme · scale on their own</text>
+<g id="pr-trig"><rect class="src" x="40" y="70" width="190" height="64" rx="6"/><text class="ttl" x="135" y="93" text-anchor="middle" dominant-baseline="central">triggers</text><text class="mono" x="135" y="112" text-anchor="middle" dominant-baseline="central">cron · files · /trigger</text></g>
+<g id="pr-ob"><rect class="acc" x="300" y="70" width="240" height="64" rx="6"/><text class="ttl" x="420" y="93" text-anchor="middle" dominant-baseline="central">durable outbox</text><text class="mono" x="420" y="112" text-anchor="middle" dominant-baseline="central" id="pr-obn">0 rows</text></g>
+<g id="pr-root"><rect class="bx" x="300" y="190" width="240" height="64" rx="8"/><text class="ttl" x="420" y="212" text-anchor="middle" dominant-baseline="central">billing (root)</text><text class="mono hot" x="420" y="234" text-anchor="middle" dominant-baseline="central" id="pr-root-st">·</text></g>
+<g id="pr-c1"><rect class="bx" x="140" y="320" width="170" height="64" rx="8"/><text class="ttl" x="225" y="342" text-anchor="middle" dominant-baseline="central">billing-part 1</text><text class="mono hot" x="225" y="364" text-anchor="middle" dominant-baseline="central" id="pr-c1-st">·</text></g>
+<g id="pr-c2"><rect class="bx" x="335" y="320" width="170" height="64" rx="8"/><text class="ttl" x="420" y="342" text-anchor="middle" dominant-baseline="central">billing-part 2</text><text class="mono hot" x="420" y="364" text-anchor="middle" dominant-baseline="central" id="pr-c2-st">·</text></g>
+<g id="pr-c3"><rect class="bx" x="530" y="320" width="170" height="64" rx="8"/><text class="ttl" x="615" y="342" text-anchor="middle" dominant-baseline="central">billing-part 3</text><text class="mono hot" x="615" y="364" text-anchor="middle" dominant-baseline="central" id="pr-c3-st">·</text></g>
+<g id="pr-done"><rect class="pub" x="300" y="446" width="240" height="58" rx="6"/><text class="ttl" x="420" y="466" text-anchor="middle" dominant-baseline="central">ProcessCompleted</text><text class="mono" x="420" y="485" text-anchor="middle" dominant-baseline="central" id="pr-dones">EMIT_COMPLETED</text></g>
+<g id="pr-succ"><rect class="bx" x="580" y="446" width="200" height="58" rx="8"/><text class="ttl" x="680" y="465" text-anchor="middle" dominant-baseline="central">invoicing (successor)</text><text class="mono hot" x="680" y="487" text-anchor="middle" dominant-baseline="central" id="pr-succ-st">·</text></g>
+<g id="pr-ui"><rect class="alt" x="40" y="446" width="220" height="58" rx="6"/><text class="ttl" x="150" y="466" text-anchor="middle" dominant-baseline="central">process-ui</text><text class="mono" x="150" y="485" text-anchor="middle" dominant-baseline="central">triggers · processes · trace</text></g>
+<g id="pr-q"><rect class="bx" x="880" y="70" width="220" height="64" rx="6"/><text class="ttl" x="990" y="93" text-anchor="middle" dominant-baseline="central">topic</text><text class="mono" x="990" y="112" text-anchor="middle" dominant-baseline="central" id="pr-topicn">work-acme</text></g>
+<g id="pr-spl"><rect class="bx" x="860" y="262" width="120" height="64" rx="6"/><text class="ttl" x="920" y="285" text-anchor="middle" dominant-baseline="central">splitter</text><text class="sub" x="920" y="304" text-anchor="middle" dominant-baseline="central">SPLITTER</text></g>
+<g id="pr-exe"><rect class="bx" x="995" y="262" width="120" height="64" rx="6"/><text class="ttl" x="1055" y="285" text-anchor="middle" dominant-baseline="central">executors</text><text class="sub" x="1055" y="304" text-anchor="middle" dominant-baseline="central">EXECUTOR</text></g>
+<g id="pr-agg"><rect class="bx" x="1130" y="262" width="120" height="64" rx="6"/><text class="ttl" x="1190" y="285" text-anchor="middle" dominant-baseline="central">aggregator</text><text class="sub" x="1190" y="304" text-anchor="middle" dominant-baseline="central">AGGREGATOR</text></g>
+<g id="pr-other"><rect class="bx" x="880" y="446" width="370" height="58" rx="8" style="stroke-dasharray:5 3"/><text class="ttl" x="1065" y="466" text-anchor="middle" dominant-baseline="central" style="font-size:13px" id="pr-oth1">globex: its own topic and workers</text><text class="mono" x="1065" y="488" text-anchor="middle" dominant-baseline="central" id="pr-oth2">work-globex · not slowed by acme</text></g>
+<line class="cn" x1="230" y1="102" x2="298" y2="102" marker-end="url(#prar)"/>
+<line class="cn" x1="380" y1="134" x2="380" y2="188" marker-end="url(#prar)"/><text class="mono" x="372" y="166" text-anchor="end">ProcessCreate</text>
+<line class="cn" x1="460" y1="188" x2="460" y2="136" marker-end="url(#prar)"/><text class="mono" x="468" y="166">same transaction</text>
+<path class="cn" d="M420 254 L420 290 L225 290 L225 318" marker-end="url(#prar)"/>
+<line class="cn" x1="420" y1="254" x2="420" y2="318" marker-end="url(#prar)"/>
+<path class="cn" d="M420 290 L615 290 L615 318" marker-end="url(#prar)"/>
+<text class="mono" x="430" y="282">sub-processes</text>
+<line class="cn dash" x1="420" y1="384" x2="420" y2="444"/>
+<line class="cn" x1="540" y1="475" x2="578" y2="475" marker-end="url(#prar)"/>
+<line class="cn dash" x1="150" y1="444" x2="150" y2="136"/><text class="mono" x="158" y="420">reads</text>
+<line class="cn" x1="540" y1="102" x2="878" y2="102" marker-end="url(#prar)"/><text class="mono" x="690" y="94" text-anchor="middle">dispatcher publishes</text>
+<path class="cn" d="M990 134 L990 240 L920 240 L920 260" marker-end="url(#prar)"/>
+<path class="cn" d="M990 240 L1055 240 L1055 260" marker-end="url(#prar)"/>
+<path class="cn" d="M990 240 L1190 240 L1190 260" marker-end="url(#prar)"/>
+<path class="cn dash" d="M1055 350 L1055 412 L760 412 L760 222 L542 222" marker-end="url(#prar)"/>
+<text class="mono" x="822" y="432">report back over HTTP: splitDone, done…, aggregationDone</text>
+<g id="prpk"></g>
+</svg>
+</div>
+
+<div class="pr-controls">
+  <span class="pr-label">scenario</span>
+  <div class="pr-seg" id="pr-run"><button data-v="ok" class="on">all parts succeed</button><button data-v="fail">part 2 fails</button></div>
+  <span class="pr-label">client</span>
+  <div class="pr-seg" id="pr-client"><button data-v="acme" class="on">acme</button><button data-v="globex">globex</button></div>
+  <span class="pr-label">view</span>
+  <div class="pr-seg" id="pr-mode"><button data-v="anim" class="on">Animate</button><button data-v="step">Step by step</button></div>
+  <span id="pr-animctl"><button id="pr-play">Play</button> <button id="pr-auto">Pause auto-play</button></span>
+  <span id="pr-stepctl" style="display:none"><button id="pr-back" aria-label="Previous step">← Back</button> <button id="pr-next" aria-label="Next step">Next →</button></span>
+</div>
+<div class="pr-dots" id="pr-dots" aria-label="Steps"></div>
+
+<div class="pr-panel">
+  <div class="pr-card"><div class="pr-step-n" id="pr-n">Step 1</div><div class="pr-step-t" id="pr-t"></div><p id="pr-d"></p></div>
+  <div class="pr-card"><h4 id="pr-hh">Exchange</h4><table class="pr-h"><tbody id="pr-h"></tbody></table></div>
+  <div class="pr-card"><h4 id="pr-ph">Payload</h4><pre class="pr-pre" id="pr-p"></pre></div>
+</div>
+</div>
+<script>
+(function(){
+const NS='http://www.w3.org/2000/svg',layer=document.getElementById('prpk'),$=id=>document.getElementById(id);
+const C={req:'#ffab52',ok:'#4fd1c5',bad:'#ff6b6b',alt:'#90caf9'};
+const S={run:'ok',client:'acme'};
+function setSt(id,t){$('pr-'+id+'-st').textContent=t;}
+function ob(t){$('pr-obn').textContent=t;}
+function labels(){const c=S.client,o=c==='acme'?'globex':'acme';['root','c1','c2','c3','succ'].forEach(k=>setSt(k,'·'));ob('0 rows');
+  $('pr-dones').textContent='EMIT_COMPLETED';$('pr-topicn').textContent='work-'+c;$('pr-wlabel').textContent='workers · '+c+' · scale on their own';
+  $('pr-oth1').textContent=o+': its own topic and workers';$('pr-oth2').textContent='work-'+o+' · not slowed by '+c;}
+function build(){
+  const fail=S.run==='fail',c=S.client,s=[];
+  s.push({t:'A trigger arrives, and is recorded',f:['pr-trig','pr-ob'],seg:['M230 102 L300 102'],ui:()=>ob('1 row · DISPATCH_TRIGGER'),hh:'Outbox row',h:[['command_type','DISPATCH_TRIGGER','new'],['event','ProcessCreate'],['x-chenile-tenant-id',c],['status','PENDING','','202 Accepted, Location /trigger/{id}']],ph:'Where triggers come from',
+    p:'external:  POST /trigger  (TriggerService)\ninternal:  a cron schedule coming due,\n           a file landing in a watched folder,\n           TriggerService.trigger(...) in code\n\n{"eventId":"ProcessCreate",\n "payload":{"processDefName":"billing",\n            "args":{"month":"2026-11"}}}',
+    d:'Something starts the first process. An outside system calls the trigger service; inside, a cron schedule or a file watcher raises the trigger. Either way it is accepted as a DISPATCH_TRIGGER row in the durable outbox, so it is recorded before anything runs and can be looked up later.'});
+  s.push({t:'The trigger becomes the root process',f:['pr-ob','pr-root'],seg:['M380 134 L380 190'],ui:()=>{ob('trigger DONE');setSt('root','SPLIT_PENDING');},hh:'Process',h:[['processType','billing'],['leaf','false','','from the definition'],['triggerId','the trigger\'s id','new'],['state','SPLIT_PENDING','new']],ph:'Process definition',
+    p:'{"processType":"billing","leaf":false,\n "config":{"queue":"billing-work"}}\n\nleaf == false  →  SPLIT_PENDING\nleaf == true   →  EXECUTING',
+    d:'The dispatcher runs the trigger: it raises ProcessCreate, and the process manager creates the root, keeping the trigger id on it. The definition says billing is not a leaf, so the state machine puts it in SPLIT_PENDING.'});
+  s.push({t:'State and next task commit together: no XA',f:['pr-root','pr-ob'],seg:['M460 190 L460 134'],ui:()=>ob('1 row · START_WORKER'),hh:'One local transaction',h:[['process','billing → SPLIT_PENDING','new'],['outbox row','START_WORKER (SPLITTER)','new'],['broker involved?','no','','published later']],ph:'Instead of a distributed transaction',
+    p:'BEGIN\n  UPDATE process SET state = SPLIT_PENDING\n  INSERT INTO chenile_process_outbox\n         (START_WORKER, idempotency_key, …)\nCOMMIT\n\nSaving the state and publishing to Kafka\natomically would need XA across the\ndatabase and the broker. The outbox needs\nonly the database\'s own transaction.',
+    d:'The process update and the scheduling of the next task are one row each in the same database, committed in one transaction. Either both happen or neither does, and no two-phase commit with the broker is needed. The outbox is a core Chenile component; triggers use it too.'});
+  s.push({t:'The dispatcher publishes to this client\'s topic',f:['pr-q','pr-spl'],seg:['M540 102 L880 102','M990 134 L990 240 L920 240 L920 262'],ui:()=>ob('0 rows'),hh:'Message',h:[['topic','work-'+c,'new','template work-%{x-chenile-tenant-id}'],['header processType','billing'],['header workerType','SPLITTER'],['header x-chenile-tenant-id',c]],ph:'Per-client topics',
+    p:'new QueueBasedProcessStarter(\n    "work-%{x-chenile-tenant-id}")\n\n// or per definition: config.queue\n\nacme   → work-acme   → acme workers\nglobex → work-globex → globex workers',
+    d:'The queue starter builds the topic name from a template, filled from the process\'s headers. Each client gets its own topic and its own worker pool, so a client with a huge run cannot hold up the others: no noisy neighbour. A failed publish is retried and ends DEAD after the last attempt.'});
+  s.push({t:'The splitter divides the work',f:['pr-spl','pr-root'],back:true,seg:['M920 326 L920 350 L1055 350 L1055 412 L760 412 L760 222 L540 222'],ui:()=>setSt('root','SUB_PROCESSES_PENDING · 0/3'),hh:'Event',h:[['event','splitDone','new'],['sub-processes','3'],['root','SUB_PROCESSES_PENDING']],ph:'BillingSplitter (worker jar)',
+    p:'class BillingSplitter extends\n  SplitterWorkListener<Month, BillingPart> {\n  // return one BillingPart per account range\n}\n\n→ process-delegate calls the server:\n  splitDone with 3 children',
+    d:'The splitter runs in the worker deployable, which never touches the process database. It returns the parts, and process-delegate reports them to the server with splitDone. The root records three sub-processes and waits.'});
+  s.push({t:'Children are created and their executors started',f:['pr-c1','pr-c2','pr-c3','pr-ob'],seg:['M420 254 L420 320'],ui:()=>{['c1','c2','c3'].forEach(k=>setSt(k,'EXECUTING'));ob('6 rows');},hh:'Outbox rows',h:[['CREATE_SUBPROCESS','× 3','','one per child'],['START_WORKER (EXECUTOR)','× 3','new','one per child']],ph:'A leaf process',
+    p:'leaf = true  →  EXECUTING\nparentId    = P-1\n\nEXECUTING --statusUpdate--> EXECUTING\nEXECUTING --doneSuccessfully--> PROCESSED\nEXECUTING --doneWithErrors--> PROCESSED_WITH_ERRORS',
+    d:'Each child is a process of its own. These are leaves, so they enter EXECUTING, and each entry writes its own START_WORKER row in its own transaction. A child that is not a leaf would split again: the tree is as deep as the definitions say.'});
+  s.push({t:'Executors run the parts in parallel',f:['pr-exe'].concat(fail?['pr-c2']:[]),seg:['M990 240 L1055 240 L1055 262','M1055 326 L1055 412 L760 412 L760 352 L700 352'],ui:()=>{setSt('c1','PROCESSED');setSt('c2',fail?'PROCESSED_WITH_ERRORS':'PROCESSED');setSt('c3','PROCESSED');ob('3 rows');},hh:'Events',h:[['billing-part 1','doneSuccessfully'],['billing-part 2',fail?'doneWithErrors':'doneSuccessfully','new'],['billing-part 3','doneSuccessfully']],ph:'BillingExecutor (worker jar)',
+    p:'class BillingExecutor extends\n  ExecutorWorkListener<BillingPart, Invoices> {\n  // bill one account range\n}'+(fail?'\n\npart 2 throws → doneWithErrors':''),
+    d:fail?'The executors work in parallel, on as many worker instances as '+c+'\'s topic has consumers. Part 2 fails: its failure becomes doneWithErrors, and that child ends PROCESSED_WITH_ERRORS.':'The executors work in parallel, on as many worker instances as '+c+'\'s topic has consumers. Scaling them means adding worker instances; the server does not change.'});
+  s.push({t:'Each child signals the parent, exactly once',f:['pr-root'],seg:['M225 320 L225 290 L420 290 L420 254'],ui:()=>{setSt('root','AGGREGATION_PENDING · 3/3');ob('1 row');},hh:'Parent',h:[['SIGNAL_PARENT','× 3','','one per child'],['numCompletedSubProcesses','3 / 3','new'],['errors',fail?'1 (from part 2)':'none','new'],['state','AGGREGATION_PENDING','new']],ph:'Counted once',
+    p:'receipt PARENT [P-1, child-id]\n  first time → count it\n  a replay   → skip it\n\nareAllSubProcessesDone:\n  numSubProcesses == numCompletedSubProcesses\n  && splitCompleted',
+    d:(fail?'Part 2 signals subProcessDoneWithErrors, which also adds its error to the parent. ':'')+'A receipt keyed by parent and child makes each child count once, even if a signal is delivered twice. When all three are in and the split is complete, the parent moves to AGGREGATION_PENDING and its aggregator is started.'});
+  s.push({t:'The aggregator combines the results',f:['pr-agg','pr-root'],seg:['M990 240 L1190 240 L1190 262','M1190 326 L1190 350 L1055 350 L1055 412 L760 412 L760 222 L540 222'],ui:()=>setSt('root',fail?'PROCESSED_WITH_ERRORS':'PROCESSED'),hh:'Event',h:[['event','aggregationDone'],['errors on the parent',fail?'1':'0','new'],['state',fail?'PROCESSED_WITH_ERRORS':'PROCESSED','new']],ph:'BillingAggregator (worker jar)',
+    p:'class BillingAggregator extends\n  AggregatorWorkListener<Month, Summary, Invoices> {\n  // combine the parts\' outputs\n}\n\nareThereErrors: errors.size() > 0',
+    d:'The aggregator receives the children\'s outputs and reports aggregationDone. The parent checks its errors: '+(fail?'it has one, so it ends PROCESSED_WITH_ERRORS.':'there are none, so it ends PROCESSED.')});
+  s.push({t:fail?'Completion: a failed run stops the chain':'Completion chains the next process',f:['pr-done','pr-succ'],bad:fail,seg:['M420 384 L420 446','M540 475 L580 475'],ui:()=>{$('pr-dones').textContent=fail?'successful: false':'successful: true';setSt('succ',fail?'not started':'started');ob(fail?'0 rows':'1 row · START_WORKER');},hh:'Chaining',h:[['event','ProcessCompleted','new'],['successor definition','invoicing'],['predecessorProcessType','billing'],['predecessorArgs','OUTPUT','','INPUT, OUTPUT or BOTH'],['receipt','CHAIN [P-1, invoicing]','','created once'],['starts only if','successful = true','new']],ph:'invoicing definition',
+    p:'{"processType":"invoicing",\n "predecessorProcessType":"billing",\n "predecessorArgs":"OUTPUT"}\n'+(fail?'\nbilling ended PROCESSED_WITH_ERRORS:\nsuccessful = false, so invoicing\nis not started. The chain stops.':'\nbilling\'s output becomes invoicing\'s\ninput; its own run begins.')+'\n\nEvery terminal process emits ProcessCompleted;\nonly a successful one starts the definitions\nthat name its processType.',
+    d:fail?'The terminal state writes EMIT_COMPLETED, and ProcessCompleted is raised with successful: false. Only a successful run starts its successors, so invoicing does not run on a partly billed month; other subscribers can still react, for example by alerting someone.':'The terminal state writes EMIT_COMPLETED. ProcessCompleted is raised, and every definition that names billing as its predecessor starts as a new process, once, with billing\'s output as its input. Multi-step pipelines are chained by data, not code.'});
+  s.push({t:'The operations UI shows the whole run',f:['pr-ui','pr-trig'],back:true,seg:['M150 446 L150 136'],ui:()=>{},hh:'process-ui',h:[['executions','the trigger · DONE','','trigger history'],['processes','billing, 3 parts'+(fail?'':', invoicing'),'','filter by type, status, trigger'],['trace','trigger → root → parts'+(fail?'':' → successor'),'new','causal graph and timeline']],ph:'Management API',
+    p:'GET /process-management/api/executions\nGET /process-management/api/processes\nGET /process-management/api/trace\n      ?triggerId=…\nPOST /schedules   (cron, Quartz syntax)\nPOST /triggers    (start a run by hand)',
+    d:'Because every trigger is recorded and every process keeps its trigger, parent and predecessor ids, the React console can show what was triggered, which processes it started, their states, and the whole chain as a clickable graph. It also manages cron schedules and definitions.'});
+  return s;
+}
+function rows(list){return list.map(r=>{const [k,v,c,t]=r;return '<tr class="'+(c||'')+'"><td>'+k+'</td><td>'+v+(t?'<span class="tag">'+t+'</span>':'')+'</td></tr>';}).join('');}
+let steps=[],i=-1,playing=false,auto=true,busy=false,dot=null,mode='anim',visible=false,started=false,token=0;
+function show(k){labels();for(let q=0;q<=k;q++){if(steps[q]&&steps[q].ui)steps[q].ui();}dots(k);const s=steps[k];$('pr-n').textContent='Step '+(k+1)+' of '+steps.length;
+  $('pr-t').textContent=s.t;$('pr-d').textContent=s.d;$('pr-hh').textContent=s.hh;$('pr-h').innerHTML=rows(s.h);$('pr-ph').textContent=s.ph;$('pr-p').textContent=s.p;}
+function dots(cur){const box=$('pr-dots');if(box.childElementCount!==steps.length){box.innerHTML='';steps.forEach((st,k)=>{const b=document.createElement('button');b.textContent=k+1;b.title=st.t;b.onclick=()=>{if(mode!=='step')setMode('step');jump(k);};box.appendChild(b);});}
+  [...box.children].forEach((b,k)=>{b.classList.toggle('cur',k===cur);b.classList.toggle('done',k<cur);});
+  if(mode==='step'){$('pr-back').disabled=cur<=0;$('pr-next').textContent=cur>=steps.length-1?'Start over ↺':'Next →';}}
+function color(s){return s.back?(s.bad?C.bad:C.ok):(s.alt?C.alt:C.req);}
+function ensureDot(){if(!dot){dot=document.createElementNS(NS,'circle');dot.setAttribute('r',7);layer.appendChild(dot);}}
+function place(k){ensureDot();const segs=steps[k].seg,p=document.createElementNS(NS,'path');p.setAttribute('d',segs[segs.length-1]);layer.appendChild(p);
+  const pt=p.getPointAtLength(p.getTotalLength());p.remove();dot.setAttribute('fill',color(steps[k]));dot.setAttribute('cx',pt.x);dot.setAttribute('cy',pt.y);}
+function jump(k){if(busy)return;playing=false;if(k<0)return;i=k;show(k);flash(steps[k].f);place(k);}
+function setMode(m){mode=m;playing=false;document.querySelectorAll('#pr-mode button').forEach(b=>b.classList.toggle('on',b.dataset.v===m));
+  $('pr-animctl').style.display=m==='anim'?'':'none';$('pr-stepctl').style.display=m==='step'?'':'none';
+  if(m==='step'){if(i<0){busy=false;next();}else dots(i);}else{$('pr-play').textContent='Play';}}
+function flash(ids){ids.forEach(id=>{const g=$(id);if(!g)return;g.classList.add('pr-hit');setTimeout(()=>g.classList.remove('pr-hit'),900);});}
+function travel(segs,col,cb){ensureDot();dot.setAttribute('fill',col);const run=token;
+  const ps=segs.map(d=>{const p=document.createElementNS(NS,'path');p.setAttribute('d',d);p.setAttribute('fill','none');layer.appendChild(p);return p;});
+  const L=ps.map(p=>p.getTotalLength()),T=L.reduce((a,b)=>a+b,0),V=0.3;let st=null;
+  function f(t){if(run!==token||!dot){ps.forEach(p=>p.remove());return;}if(st===null)st=t;let d=Math.min((t-st)*V,T),j=0;while(j<L.length-1&&d>L[j]){d-=L[j];j++;}
+    const pt=ps[j].getPointAtLength(Math.min(d,L[j]));dot.setAttribute('cx',pt.x);dot.setAttribute('cy',pt.y);
+    if((t-st)*V<T)requestAnimationFrame(f);else{ps.forEach(p=>p.remove());cb&&cb();}}
+  requestAnimationFrame(f);}
+function next(cb){if(busy)return;if(i>=steps.length-1){i=-1;}
+  i++;busy=true;const s=steps[i];show(i);flash(s.f);travel(s.seg,color(s),()=>{busy=false;cb&&cb();});}
+function play(){if(mode==='step')return;playing=true;$('pr-play').textContent='Playing…';
+  const go=()=>{if(!playing)return;next(()=>{if(i>=steps.length-1){playing=false;$('pr-play').textContent='Play again';if(auto)setTimeout(()=>{if(auto&&!playing&&visible){reset();play();}},3500);return;}setTimeout(go,1700);});};go();}
+function reset(){token++;busy=false;playing=false;i=-1;steps=build();$('pr-dots').innerHTML='';labels();if(dot){dot.remove();dot=null;}show(0);dots(-1);$('pr-n').textContent='Ready';$('pr-play').textContent='Play';}
+function seg(id,key){document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.toggle('on',x===b));S[key]=b.dataset.v;reset();if(mode==='step'){next();}else if(auto)play();});}
+seg('pr-run','run');seg('pr-client','client');
+$('pr-play').onclick=()=>{if(playing)return;if(i>=steps.length-1)reset();play();};
+$('pr-next').onclick=()=>{if(i>=steps.length-1){reset();}next();};
+$('pr-back').onclick=()=>{if(i>0)jump(i-1);};
+document.querySelectorAll('#pr-mode button').forEach(b=>b.onclick=()=>setMode(b.dataset.v));
+$('prs').closest('.pr').addEventListener('keydown',e=>{if(mode!=='step')return;if(e.key==='ArrowRight'){e.preventDefault();$('pr-next').click();}if(e.key==='ArrowLeft'){e.preventDefault();$('pr-back').click();}});
+$('pr-auto').onclick=function(){auto=!auto;this.textContent=auto?'Pause auto-play':'Resume auto-play';if(!auto)playing=false;};
+if('IntersectionObserver' in window){new IntersectionObserver(es=>{visible=es[0].isIntersecting;if(visible&&auto&&!started&&mode==='anim'){started=true;play();}},{threshold:.25}).observe($('prs'));}else{visible=true;}
+reset();
+})();
+</script>

@@ -1,0 +1,186 @@
+{% comment %}
+  Animated schematic: one Gherkin feature file runs as a unit test (cucumber-utils + Spring MockMvc, in process,
+  through the real chenile-highway) and as an integration test (it-cucumber-utils from chenile-bdd + REST Assured,
+  against a deployed server set by chenile.bdd.target.host/port). Both libraries provide
+  org.chenile.cucumber.rest.RestCukesSteps with the same Gherkin sentences.
+  Source of truth: chenile-core/cucumber-utils, chenile-bdd/it-cucumber-utils, the bp-service and bp-it blueprints.
+{% endcomment %}
+<style>
+.bd{--bd-panel:#151515;--bd-line:#2c2c2c;--bd-text:#ececec;--bd-muted:#9b9b9b;--accent:#f89038;--a2:#ffab52;--ok:#4fd1c5;--bad:#ff6b6b}
+.bd .bd-stage{background:var(--bd-panel);border:1px solid var(--bd-line);border-radius:14px;padding:16px}
+.bd svg{display:block;width:100%;height:auto}
+@media (max-width:820px){.bd .bd-stage{overflow-x:auto}.bd .bd-stage svg{min-width:900px}}
+.bd svg text{fill:var(--bd-text)}
+.bd .ttl{font-family:var(--display);font-size:15px;font-weight:600}
+.bd .sub{font-family:var(--font);font-size:13px;fill:var(--bd-muted)!important}
+.bd .mono{font-family:var(--mono);font-size:12px;fill:var(--bd-muted)!important}
+.bd .hot{fill:#e9c9a4!important}
+.bd .grp{font-family:var(--display);font-size:14px;fill:var(--accent)!important}
+.bd .bx{fill:#1b1b1b;stroke:#3a3a3a;stroke-width:1}
+.bd .src{fill:#121212;stroke:#333;stroke-width:1}
+.bd .acc{fill:rgba(248,144,56,.08);stroke:var(--accent);stroke-width:1.2}
+.bd .svc{fill:rgba(255,171,82,.12);stroke:var(--a2);stroke-width:1.2}
+.bd .pub{fill:rgba(79,209,197,.07);stroke:var(--ok);stroke-width:1.2}
+.bd .alt{fill:rgba(144,202,249,.08);stroke:#90caf9;stroke-width:1.2}
+.bd .cn{stroke:#5a5a5a;stroke-width:1.2;fill:none}
+.bd .cn.dash{stroke-dasharray:5 4}
+.bd .bd-hit rect{stroke:var(--a2)!important;stroke-width:2.4!important}
+.bd .bd-hit text.ln{fill:#ffcc99!important}
+.bd .bd-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 12px}
+.bd button{font-family:var(--font);font-size:15px;background:#1b1b1b;color:var(--bd-text);border:1px solid #3a3a3a;border-radius:8px;padding:7px 14px;cursor:pointer}
+.bd button:hover{border-color:var(--accent)}
+.bd button:disabled{opacity:.4;cursor:default}
+.bd .bd-seg{display:inline-flex;border:1px solid #3a3a3a;border-radius:8px;overflow:hidden}
+.bd .bd-seg button{border:none;border-radius:0}
+.bd .bd-seg button.on{background:var(--accent);color:#0d0d0d}
+.bd .bd-label{font-family:var(--mono);font-size:13px;color:var(--bd-muted)}
+.bd .bd-dots{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;min-height:14px}
+.bd .bd-dots button{width:26px;height:26px;padding:0;border-radius:50%;font-family:var(--mono);font-size:11px;line-height:24px;text-align:center;color:var(--bd-muted)}
+.bd .bd-dots button.done{background:rgba(248,144,56,.18);color:#e9c9a4}
+.bd .bd-dots button.cur{background:var(--accent);color:#0d0d0d;border-color:var(--accent)}
+.bd .bd-panel{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.2fr) minmax(0,1fr);gap:14px}
+@media (max-width:900px){.bd .bd-panel{grid-template-columns:1fr}}
+.bd .bd-card{background:var(--bd-panel);border:1px solid var(--bd-line);border-radius:12px;padding:14px 16px;color:var(--bd-text)}
+.bd .bd-card h4{font-family:var(--display);font-size:14px;margin:0 0 8px;color:var(--a2);letter-spacing:.02em}
+.bd .bd-card p{font-size:15px;line-height:1.55;margin:0;color:#d8d2c8}
+.bd .bd-step-n{font-family:var(--mono);font-size:12px;color:var(--bd-muted);margin-bottom:4px}
+.bd .bd-step-t{font-family:var(--display);font-size:17px;margin:0 0 6px;color:#fff}
+.bd table.bd-h{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12.5px}
+.bd table.bd-h td{padding:3px 6px;border-bottom:1px solid #242424;vertical-align:top;word-break:break-all}
+.bd table.bd-h td:first-child{color:#e9c9a4;white-space:nowrap;word-break:normal}
+.bd table.bd-h tr.new td{background:rgba(248,144,56,.12)}
+.bd table.bd-h td .tag{font-size:11px;color:var(--a2);margin-left:6px;background:none;padding:0;border:0;border-radius:0;text-transform:none;letter-spacing:0;font-weight:400;display:inline}
+.bd pre.bd-pre{font-family:var(--mono);font-size:12.5px;line-height:1.5;background:#0f0f0f;color:#f3e9dc;border-radius:8px;padding:10px 12px;margin:0;white-space:pre-wrap;word-break:break-word}
+</style>
+<div class="bd" tabindex="-1">
+<div class="bd-stage">
+<svg id="bds" viewBox="0 20 1280 440" role="img" aria-labelledby="bdtt bddd">
+<title id="bdtt">One Gherkin specification, a unit test and an integration test</title>
+<desc id="bddd">An order.feature file is run two ways. As a unit test, the CukesRestTest runner uses the cucumber-utils glue: MockMvc sends the request in process through the real Chenile pipeline of order-service. As an integration test, the same file uses the it-cucumber-utils glue: REST Assured sends a real HTTP request to a deployed order-service. The same step sentences, implemented by RestCukesSteps in both libraries, build the request and check the response.</desc>
+<defs><marker id="bdar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g id="bd-feat"><rect class="acc" x="30" y="40" width="330" height="390" rx="8"/>
+<text class="ttl" x="44" y="62">order.feature</text></g>
+<g id="bd-ln0"><text class="mono ln" x="44" y="86" xml:space="preserve">Feature: Orders</text></g><g id="bd-ln0b"><text class="mono ln" x="44" y="110" xml:space="preserve">  Scenario: create an order</text></g><g id="bd-ln1"><text class="mono ln" x="44" y="134" xml:space="preserve">    Given that &quot;tenant&quot; equals &quot;acme&quot;</text></g><g id="bd-ln2"><text class="mono ln" x="44" y="158" xml:space="preserve">    When I construct a REST request</text><text class="mono ln" x="44" y="182" xml:space="preserve">      with header &quot;x-chenile-tenant-id&quot;</text><text class="mono ln" x="44" y="206" xml:space="preserve">      and value &quot;${tenant}&quot;</text></g><g id="bd-ln3"><text class="mono ln" x="44" y="230" xml:space="preserve">    And I POST a REST request</text><text class="mono ln" x="44" y="254" xml:space="preserve">      to URL &quot;/order&quot; with payload</text><text class="mono ln" x="44" y="278" xml:space="preserve">      &quot;&quot;&quot;{&quot;item&quot;:&quot;pen&quot;,&quot;qty&quot;:2}&quot;&quot;&quot;</text></g><g id="bd-ln4"><text class="mono ln" x="44" y="302" xml:space="preserve">    Then success is true</text></g><g id="bd-ln5"><text class="mono ln" x="44" y="326" xml:space="preserve">    And store &quot;$.payload.id&quot;</text><text class="mono ln" x="44" y="350" xml:space="preserve">      from response to &quot;orderId&quot;</text></g>
+<text class="mono" x="44" y="410">src/test/resources/features</text>
+<text class="grp" x="400" y="40">mvn test · a unit test, in process</text>
+<g id="bd-urun"><rect class="bx" x="400" y="62" width="230" height="70" rx="6"/><text class="ttl" x="515" y="88" text-anchor="middle" dominant-baseline="central">CukesRestTest</text><text class="sub" x="515" y="107" text-anchor="middle" dominant-baseline="central">glue from cucumber-utils</text></g>
+<g id="bd-mock"><rect class="bx" x="670" y="62" width="160" height="70" rx="6"/><text class="ttl" x="750" y="88" text-anchor="middle" dominant-baseline="central">MockMvc</text><text class="sub" x="750" y="107" text-anchor="middle" dominant-baseline="central">no network</text></g>
+<g id="bd-uapp"><rect class="svc" x="870" y="52" width="380" height="90" rx="6"/><text class="ttl" x="1060" y="88" text-anchor="middle" dominant-baseline="central">order-service in the test JVM</text><text class="sub" x="1060" y="107" text-anchor="middle" dominant-baseline="central">@SpringBootTest · chenile-highway → OrderServiceImpl</text></g>
+<g id="bd-vocab"><rect class="pub" x="400" y="206" width="850" height="52" rx="6"/><text class="ttl" x="825" y="223" text-anchor="middle" dominant-baseline="central">One step vocabulary: org.chenile.cucumber.rest.RestCukesSteps</text><text class="sub" x="825" y="242" text-anchor="middle" dominant-baseline="central">the same Gherkin sentences in cucumber-utils and it-cucumber-utils</text></g>
+<text class="grp" x="400" y="306">against a running server · an integration test</text>
+<g id="bd-irun"><rect class="bx" x="400" y="328" width="230" height="70" rx="6"/><text class="ttl" x="515" y="354" text-anchor="middle" dominant-baseline="central">CukesRestTest</text><text class="sub" x="515" y="373" text-anchor="middle" dominant-baseline="central">glue from it-cucumber-utils</text></g>
+<g id="bd-ra"><rect class="bx" x="670" y="328" width="160" height="70" rx="6"/><text class="ttl" x="750" y="354" text-anchor="middle" dominant-baseline="central">REST Assured</text><text class="sub" x="750" y="373" text-anchor="middle" dominant-baseline="central">real HTTP</text></g>
+<g id="bd-iapp"><rect class="svc" x="870" y="318" width="380" height="90" rx="6"/><text class="ttl" x="1060" y="354" text-anchor="middle" dominant-baseline="central">order-service, deployed</text><text class="sub" x="1060" y="373" text-anchor="middle" dominant-baseline="central">chenile.bdd.target.host · chenile-highway → OrderServiceImpl</text></g>
+<path class="cn" d="M360 200 L380 200 L380 97 L398 97" marker-end="url(#bdar)"/>
+<path class="cn" d="M360 260 L380 260 L380 363 L398 363" marker-end="url(#bdar)"/>
+<line class="cn" x1="630" y1="97" x2="668" y2="97" marker-end="url(#bdar)"/>
+<line class="cn" x1="830" y1="97" x2="868" y2="97" marker-end="url(#bdar)"/>
+<line class="cn" x1="630" y1="363" x2="668" y2="363" marker-end="url(#bdar)"/>
+<line class="cn" x1="830" y1="363" x2="868" y2="363" marker-end="url(#bdar)"/>
+<path class="cn dash" d="M515 132 L515 204" />
+<path class="cn dash" d="M515 260 L515 326" />
+<path class="cn dash" d="M1060 142 L1060 170 L560 170 L560 134" marker-end="url(#bdar)"/>
+<path class="cn dash" d="M1060 408 L1060 436 L560 436 L560 400" marker-end="url(#bdar)"/>
+<g id="bdpk"></g>
+</svg>
+</div>
+
+<div class="bd-controls">
+  <span class="bd-label">run as</span>
+  <div class="bd-seg" id="bd-run"><button data-v="unit" class="on">unit test</button><button data-v="it">integration test</button></div>
+  <span class="bd-label">view</span>
+  <div class="bd-seg" id="bd-mode"><button data-v="anim" class="on">Animate</button><button data-v="step">Step by step</button></div>
+  <span id="bd-animctl"><button id="bd-play">Play</button> <button id="bd-auto">Pause auto-play</button></span>
+  <span id="bd-stepctl" style="display:none"><button id="bd-back" aria-label="Previous step">← Back</button> <button id="bd-next" aria-label="Next step">Next →</button></span>
+</div>
+<div class="bd-dots" id="bd-dots" aria-label="Steps"></div>
+
+<div class="bd-panel">
+  <div class="bd-card"><div class="bd-step-n" id="bd-n">Step 1</div><div class="bd-step-t" id="bd-t"></div><p id="bd-d"></p></div>
+  <div class="bd-card"><h4 id="bd-hh">Exchange</h4><table class="bd-h"><tbody id="bd-h"></tbody></table></div>
+  <div class="bd-card"><h4 id="bd-ph">Payload</h4><pre class="bd-pre" id="bd-p"></pre></div>
+</div>
+</div>
+<script>
+(function(){
+const NS='http://www.w3.org/2000/svg',layer=document.getElementById('bdpk'),$=id=>document.getElementById(id);
+const C={req:'#ffab52',ok:'#4fd1c5',bad:'#ff6b6b',alt:'#90caf9'};
+const S={run:'unit'};
+const R={
+ unit:{run:'bd-urun',tool:'bd-mock',app:'bd-uapp',
+   seg:{in:'M360 200 L380 200 L380 97 L400 97',run:'M400 97 L630 97',voc:'M515 132 L515 206 L515 132',send:'M630 97 L670 97 L830 97 L870 97',pipe:'M900 112 L1220 112',back:'M1060 142 L1060 170 L560 170 L560 132',chk:'M560 132 L560 97',out:'M400 97 L380 97 L380 200 L360 200'}},
+ it:{run:'bd-irun',tool:'bd-ra',app:'bd-iapp',
+   seg:{in:'M360 260 L380 260 L380 363 L400 363',run:'M400 363 L630 363',voc:'M515 328 L515 258 L515 328',send:'M630 363 L670 363 L830 363 L870 363',pipe:'M900 378 L1220 378',back:'M1060 408 L1060 436 L560 436 L560 398',chk:'M560 398 L560 363',out:'M400 363 L380 363 L380 260 L360 260'}}
+};
+function labels(){}
+function build(){
+  const u=S.run==='unit',r=R[S.run],sg=r.seg,s=[];
+  s.push({t:'One Gherkin specification',f:['bd-feat'],seg:[sg.in],hh:'The scenario',h:[['Given','that "tenant" equals "acme"'],['When','I construct a REST request with header …'],['And','I POST a REST request to URL "/order" …'],['Then','success is true'],['And','store "$.payload.id" from response to "orderId"']],ph:'Where it lives',
+    p:'order-service/src/test/resources/features/order.feature\n\nOne file. It does not say how the request is sent.',
+    d:'The scenario describes behaviour in the shared step language. Nothing in it says whether it runs in process or against a server.'});
+  s.push({t:u?'The unit-test runner':'The integration-test runner',f:[r.run],seg:[sg.run],hh:'Runner',h:u?[['library','cucumber-utils (chenile-core)'],['context','@SpringBootTest, profile unittest'],['client','MockMvc']]:[['library','it-cucumber-utils (chenile-bdd)'],['context','none: the app runs elsewhere'],['client','REST Assured']],ph:'Configuration',
+    p:u?'@RunWith(Cucumber.class)\n@CucumberOptions(features = "src/test/resources/features",\n  glue = {"classpath:com/acme/order/bdd",\n          "classpath:org/chenile/cucumber/rest"})\npublic class CukesRestTest {}\n\n@SpringBootTest(webEnvironment = RANDOM_PORT)\n@AutoConfigureMockMvc @ActiveProfiles("unittest")\n@CucumberContextConfiguration\npublic class CukesSteps { … }'
+       :'@RunWith(Cucumber.class)\n@CucumberOptions(features = "src/test/resources/features",\n  glue = {"classpath:com/acme/order/it",\n          "classpath:org/chenile/cucumber/rest"})\npublic class CukesRestTest {}\n\n# application properties\nchenile.bdd.target.host=https://staging.acme.com\nchenile.bdd.target.port=443',
+    d:u?'In the service\'s own module, mvn test starts the service in an ephemeral Spring context. The glue points at org.chenile.cucumber.rest, which cucumber-utils provides.'
+       :'A separate integration-test project (the it blueprint generates one) points the same glue package at it-cucumber-utils, and aims it at a deployed server.'});
+  s.push({t:'Each sentence maps to the same step',f:['bd-ln1','bd-ln2','bd-vocab'],seg:[sg.voc],hh:'Sentence → Java',h:[['that {string} equals {string}','sets a variable'],['I construct a REST request with header {string} and value {string}','adds a header'],['I POST a REST request to URL {string} with payload','sends it']],ph:'Both libraries',
+    p:'package org.chenile.cucumber.rest;\n\npublic class RestCukesSteps {\n  @When("I construct a REST request with header {string} and value {string}")\n  public void i_construct_a_REST_request_with_header_and_value(…)\n  …\n}',
+    d:'Both libraries ship a RestCukesSteps class in the same package, with the same Gherkin sentences. Only the body of each method differs: '+(u?'this one uses MockMvc':'this one uses REST Assured')+'. ${tenant} is replaced by the variable set in the Given step.'});
+  s.push({t:u?'MockMvc sends the request in process':'REST Assured sends a real HTTP request',f:['bd-ln3',r.tool],seg:[sg.send],hh:'Request',h:[['method','POST'],['url','/order'],['x-chenile-tenant-id','acme']],ph:'What goes out',
+    p:u?'mvc.perform(post("/order")\n  .header("x-chenile-tenant-id", "acme")\n  .content("{\\"item\\":\\"pen\\",\\"qty\\":2}"))\n\nNo socket: straight into the DispatcherServlet.'
+       :'POST https://staging.acme.com/order\nx-chenile-tenant-id: acme\nContent-Type: application/json\n\n{"item":"pen","qty":2}',
+    d:u?'MockMvc drives the real Spring MVC stack from the outside, without opening a port, so the test is fast enough for every build.':'REST Assured calls the deployed service over the network, so the wire, the packaging, the configuration and the environment are all under test.'});
+  s.push({t:'Through the real Chenile pipeline',f:[r.app],seg:[sg.pipe],hh:'Exchange',h:[['entry point','HttpEntryPoint'],['interceptors','validate-copy-headers, security, tenancy, …'],['service','OrderServiceImpl.save']],ph:'Why this matters',
+    p:'The request passes every interceptor\nthe service is configured with.\n\nGovernance is under test,\nnot only the business logic.',
+    d:u?'Because the request enters through the HTTP entry point, the test exercises the service and its interceptors: security, tenancy, validation. This is not a mock of the service.':'The same pipeline runs in the deployed server, now with its real configuration, data source and neighbours.'});
+  s.push({t:'The response comes back',f:[r.run],back:true,seg:[sg.back],hh:'Response',h:[['status','200'],['success','true'],['payload.id','O-91']],ph:'Response body',
+    p:'{"success":true,"code":"200",\n "payload":{"id":"O-91","item":"pen","qty":2}}',
+    d:'Every Chenile response has the same GenericResponse envelope, so the same assertions work against any service.'});
+  s.push({t:'The Then steps check it',f:['bd-ln4','bd-ln5'],back:true,seg:[sg.chk],hh:'Assertions',h:[['success is true','$.success == true'],['store "$.payload.id" … "orderId"','orderId = O-91']],ph:'Next scenario',
+    p:'When I GET a REST request to URL "/order/${orderId}"\nThen the REST response key "item" is "pen"\n\nStored values carry across scenarios.',
+    d:u?'MockMvc evaluates the JSON paths on the response.':'REST Assured reads the same JSON paths from the HTTP response.'});
+  s.push({t:'One spec, two runs',f:['bd-feat','bd-urun','bd-irun'],back:true,seg:[sg.out],hh:'Same file',h:[['unit test','every build, in process'],['integration test','against staging, over HTTP']],ph:'The point',
+    p:'Swap the glue, not the spec.',
+    d:'Switch the run above to see the other path. The feature file is identical; only the library behind the glue package changes.'});
+  return s;
+}
+function rows(list){return list.map(r=>{const [k,v,c,t]=r;return '<tr class="'+(c||'')+'"><td>'+k+'</td><td>'+v+(t?'<span class="tag">'+t+'</span>':'')+'</td></tr>';}).join('');}
+let steps=[],i=-1,playing=false,auto=true,busy=false,dot=null,mode='anim',visible=false,started=false,token=0;
+function show(k){dots(k);const s=steps[k];$('bd-n').textContent='Step '+(k+1)+' of '+steps.length;
+  $('bd-t').textContent=s.t;$('bd-d').textContent=s.d;$('bd-hh').textContent=s.hh;$('bd-h').innerHTML=rows(s.h);$('bd-ph').textContent=s.ph;$('bd-p').textContent=s.p;}
+function dots(cur){const box=$('bd-dots');if(box.childElementCount!==steps.length){box.innerHTML='';steps.forEach((st,k)=>{const b=document.createElement('button');b.textContent=k+1;b.title=st.t;b.onclick=()=>{if(mode!=='step')setMode('step');jump(k);};box.appendChild(b);});}
+  [...box.children].forEach((b,k)=>{b.classList.toggle('cur',k===cur);b.classList.toggle('done',k<cur);});
+  if(mode==='step'){$('bd-back').disabled=cur<=0;$('bd-next').textContent=cur>=steps.length-1?'Start over ↺':'Next →';}}
+function color(s){return s.back?(s.bad?C.bad:C.ok):(s.alt?C.alt:C.req);}
+function ensureDot(){if(!dot){dot=document.createElementNS(NS,'circle');dot.setAttribute('r',7);layer.appendChild(dot);}}
+function place(k){ensureDot();const segs=steps[k].seg,p=document.createElementNS(NS,'path');p.setAttribute('d',segs[segs.length-1]);layer.appendChild(p);
+  const pt=p.getPointAtLength(p.getTotalLength());p.remove();dot.setAttribute('fill',color(steps[k]));dot.setAttribute('cx',pt.x);dot.setAttribute('cy',pt.y);}
+function jump(k){if(busy)return;playing=false;if(k<0)return;i=k;show(k);flash(steps[k].f);place(k);}
+function setMode(m){mode=m;playing=false;document.querySelectorAll('#bd-mode button').forEach(b=>b.classList.toggle('on',b.dataset.v===m));
+  $('bd-animctl').style.display=m==='anim'?'':'none';$('bd-stepctl').style.display=m==='step'?'':'none';
+  if(m==='step'){if(i<0){busy=false;next();}else dots(i);}else{$('bd-play').textContent='Play';}}
+function flash(ids){ids.forEach(id=>{const g=$(id);if(!g)return;g.classList.add('bd-hit');setTimeout(()=>g.classList.remove('bd-hit'),900);});}
+function travel(segs,col,cb){ensureDot();dot.setAttribute('fill',col);const run=token;
+  const ps=segs.map(d=>{const p=document.createElementNS(NS,'path');p.setAttribute('d',d);p.setAttribute('fill','none');layer.appendChild(p);return p;});
+  const L=ps.map(p=>p.getTotalLength()),T=L.reduce((a,b)=>a+b,0),V=0.3;let st=null;
+  function f(t){if(run!==token||!dot){ps.forEach(p=>p.remove());return;}if(st===null)st=t;let d=Math.min((t-st)*V,T),j=0;while(j<L.length-1&&d>L[j]){d-=L[j];j++;}
+    const pt=ps[j].getPointAtLength(Math.min(d,L[j]));dot.setAttribute('cx',pt.x);dot.setAttribute('cy',pt.y);
+    if((t-st)*V<T)requestAnimationFrame(f);else{ps.forEach(p=>p.remove());cb&&cb();}}
+  requestAnimationFrame(f);}
+function next(cb){if(busy)return;if(i>=steps.length-1){i=-1;}
+  i++;busy=true;const s=steps[i];show(i);flash(s.f);travel(s.seg,color(s),()=>{busy=false;cb&&cb();});}
+function play(){if(mode==='step')return;playing=true;$('bd-play').textContent='Playing…';
+  const go=()=>{if(!playing)return;next(()=>{if(i>=steps.length-1){playing=false;$('bd-play').textContent='Play again';if(auto)setTimeout(()=>{if(auto&&!playing&&visible){reset();play();}},3500);return;}setTimeout(go,1700);});};go();}
+function reset(){token++;busy=false;playing=false;i=-1;steps=build();$('bd-dots').innerHTML='';labels();if(dot){dot.remove();dot=null;}show(0);dots(-1);$('bd-n').textContent='Ready';$('bd-play').textContent='Play';}
+function seg(id,key){document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.toggle('on',x===b));S[key]=b.dataset.v;reset();if(mode==='step'){next();}else if(auto)play();});}
+seg('bd-run','run');
+$('bd-play').onclick=()=>{if(playing)return;if(i>=steps.length-1)reset();play();};
+$('bd-next').onclick=()=>{if(i>=steps.length-1){reset();}next();};
+$('bd-back').onclick=()=>{if(i>0)jump(i-1);};
+document.querySelectorAll('#bd-mode button').forEach(b=>b.onclick=()=>setMode(b.dataset.v));
+$('bds').closest('.bd').addEventListener('keydown',e=>{if(mode!=='step')return;if(e.key==='ArrowRight'){e.preventDefault();$('bd-next').click();}if(e.key==='ArrowLeft'){e.preventDefault();$('bd-back').click();}});
+$('bd-auto').onclick=function(){auto=!auto;this.textContent=auto?'Pause auto-play':'Resume auto-play';if(!auto)playing=false;};
+if('IntersectionObserver' in window){new IntersectionObserver(es=>{visible=es[0].isIntersecting;if(visible&&auto&&!started&&mode==='anim'){started=true;play();}},{threshold:.25}).observe($('bds'));}else{visible=true;}
+reset();
+})();
+</script>

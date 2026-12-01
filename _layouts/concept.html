@@ -1,11 +1,16 @@
 ---
 layout: default
 ---
-{% assign chapters = site.concepts | sort: "order" %}
+{% include story.html %}
+{% assign my_theme = nil %}{% assign my_index = 0 %}
+{% for u in story %}{% if u == page.url %}{% assign my_index = forloop.index0 %}{% assign my_theme = story_themes[forloop.index0] %}{% endif %}{% endfor %}
+{% assign theme_doc = site.data.themes | where: "id", my_theme | first %}
+{% assign theme_pos = 0 %}{% assign theme_size = 0 %}
+{% for u in story %}{% if story_themes[forloop.index0] == my_theme %}{% assign theme_size = theme_size | plus: 1 %}{% if forloop.index0 <= my_index %}{% assign theme_pos = theme_pos | plus: 1 %}{% endif %}{% endif %}{% endfor %}
 <div class="page-hero">
   <div class="narrow">
     {% include topic-tabs.html %}
-    <div class="kicker">The Chenile story · Part {{ page.order }} of {{ chapters | size }}</div>
+    <div class="kicker">The Chenile story · {{ theme_doc.title }} · {{ theme_pos }} of {{ theme_size }}</div>
     <h1>{{ page.title }}</h1>
     {% if page.summary %}<p class="lead">{{ page.summary }}</p>{% endif %}
   </div>
@@ -13,33 +18,39 @@ layout: default
 <article class="doc">
   <div class="narrow">
     <div class="toc-mini">
-      <strong>The five-part story</strong>
-      {% for c in chapters %}
-        {% if c.order == page.order %}
-          <div>▸ <strong>{{ c.order }}. {{ c.short | default: c.title }}</strong></div>
-        {% else %}
-          {% include topic-url.html concept_url=c.url %}
-          <div><a href="{{ topic_url | relative_url }}">{{ c.order }}. {{ c.short | default: c.title }}</a></div>
-        {% endif %}
+      <strong>The Chenile story</strong>
+      {% for th in site.data.themes %}
+        <div class="toc-theme">{{ th.title }}</div>
+        {% for u in story %}{% if story_themes[forloop.index0] == th.id %}
+          {% assign c = site.concepts | where: "url", u | first %}
+          {% if u == page.url %}
+            <div class="toc-current">▸ {{ c.short | default: c.title }}</div>
+          {% else %}
+            {% include topic-url.html concept_url=u %}
+            <div><a href="{{ topic_url | relative_url }}">{{ c.short | default: c.title }}</a></div>
+          {% endif %}
+        {% endif %}{% endfor %}
       {% endfor %}
     </div>
 
     {{ content }}
 
+    {% assign prev_index = my_index | minus: 1 %}
+    {% assign next_index = my_index | plus: 1 %}
     <div class="pager">
-      {% assign prev_order = page.order | minus: 1 %}
-      {% assign next_order = page.order | plus: 1 %}
       <div>
-        {% for c in chapters %}{% if c.order == prev_order %}
+        {% if my_index > 0 %}
+          {% assign c = site.concepts | where: "url", story[prev_index] | first %}
           {% include topic-url.html concept_url=c.url %}
-          <a href="{{ topic_url | relative_url }}">← {{ c.order }}. {{ c.short | default: c.title }}</a>
-        {% endif %}{% endfor %}
+          <a href="{{ topic_url | relative_url }}">← {{ c.short | default: c.title }}</a>
+        {% endif %}
       </div>
       <div style="text-align:right">
-        {% for c in chapters %}{% if c.order == next_order %}
+        {% if story[next_index] %}
+          {% assign c = site.concepts | where: "url", story[next_index] | first %}
           {% include topic-url.html concept_url=c.url %}
-          <a href="{{ topic_url | relative_url }}">{{ c.order }}. {{ c.short | default: c.title }} →</a>
-        {% endif %}{% endfor %}
+          <a href="{{ topic_url | relative_url }}">{{ c.short | default: c.title }} →</a>
+        {% endif %}
       </div>
     </div>
   </div>

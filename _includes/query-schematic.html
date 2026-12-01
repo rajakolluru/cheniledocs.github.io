@@ -1,0 +1,203 @@
+{% comment %}
+  Animated schematic: a Chenile named query. POST /q/{queryName} (or /mcp/q/{queryName}) is one operation; QueryPolymorph
+  gives each named query its own variant and authorities from the tenant's definition; queryUserFilterInterceptor adds
+  authIds (the caller and reportees) as system filters; NamedQueryServiceSpringMybatisImpl looks up QueryMetadata
+  (tenant override first), turns filters into like / IN / between values from column metadata, adds order by and
+  limit/offset (count query or n+1 slice), and runs the MyBatis select through a tenant routing datasource against a
+  view joined with security tables; rows are maps (or DTOs) with allowed actions from the entity's workflow.
+  Source of truth: chenile-query-workflow-blueprints (query-api, chenile-query-service, chenile-query-controller, query-mcp).
+{% endcomment %}
+<style>
+.qy{--qy-panel:#151515;--qy-line:#2c2c2c;--qy-text:#ececec;--qy-muted:#9b9b9b;--accent:#f89038;--a2:#ffab52;--ok:#4fd1c5;--bad:#ff6b6b}
+.qy .qy-stage{background:var(--qy-panel);border:1px solid var(--qy-line);border-radius:14px;padding:16px}
+.qy svg{display:block;width:100%;height:auto}
+@media (max-width:820px){.qy .qy-stage{overflow-x:auto}.qy .qy-stage svg{min-width:900px}}
+.qy svg text{fill:var(--qy-text)}
+.qy .ttl{font-family:var(--display);font-size:15px;font-weight:600}
+.qy .sub{font-family:var(--font);font-size:13px;fill:var(--qy-muted)!important}
+.qy .mono{font-family:var(--mono);font-size:12px;fill:var(--qy-muted)!important}
+.qy .hot{fill:#e9c9a4!important}
+.qy .grp{font-family:var(--display);font-size:14px;fill:var(--accent)!important}
+.qy .bx{fill:#1b1b1b;stroke:#3a3a3a;stroke-width:1}
+.qy .src{fill:#121212;stroke:#333;stroke-width:1}
+.qy .acc{fill:rgba(248,144,56,.08);stroke:var(--accent);stroke-width:1.2}
+.qy .svc{fill:rgba(255,171,82,.12);stroke:var(--a2);stroke-width:1.2}
+.qy .pub{fill:rgba(79,209,197,.07);stroke:var(--ok);stroke-width:1.2}
+.qy .alt{fill:rgba(144,202,249,.08);stroke:#90caf9;stroke-width:1.2}
+.qy .cn{stroke:#5a5a5a;stroke-width:1.2;fill:none}
+.qy .cn.dash{stroke-dasharray:5 4}
+.qy .qy-hit rect{stroke:var(--a2)!important;stroke-width:2.4!important}
+.qy .qy-hit text.ln{fill:#ffcc99!important}
+.qy .qy-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 12px}
+.qy button{font-family:var(--font);font-size:15px;background:#1b1b1b;color:var(--qy-text);border:1px solid #3a3a3a;border-radius:8px;padding:7px 14px;cursor:pointer}
+.qy button:hover{border-color:var(--accent)}
+.qy button:disabled{opacity:.4;cursor:default}
+.qy .qy-seg{display:inline-flex;border:1px solid #3a3a3a;border-radius:8px;overflow:hidden}
+.qy .qy-seg button{border:none;border-radius:0}
+.qy .qy-seg button.on{background:var(--accent);color:#0d0d0d}
+.qy .qy-label{font-family:var(--mono);font-size:13px;color:var(--qy-muted)}
+.qy .qy-dots{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;min-height:14px}
+.qy .qy-dots button{width:26px;height:26px;padding:0;border-radius:50%;font-family:var(--mono);font-size:11px;line-height:24px;text-align:center;color:var(--qy-muted)}
+.qy .qy-dots button.done{background:rgba(248,144,56,.18);color:#e9c9a4}
+.qy .qy-dots button.cur{background:var(--accent);color:#0d0d0d;border-color:var(--accent)}
+.qy .qy-panel{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.2fr) minmax(0,1fr);gap:14px}
+@media (max-width:900px){.qy .qy-panel{grid-template-columns:1fr}}
+.qy .qy-card{background:var(--qy-panel);border:1px solid var(--qy-line);border-radius:12px;padding:14px 16px;color:var(--qy-text)}
+.qy .qy-card h4{font-family:var(--display);font-size:14px;margin:0 0 8px;color:var(--a2);letter-spacing:.02em}
+.qy .qy-card p{font-size:15px;line-height:1.55;margin:0;color:#d8d2c8}
+.qy .qy-step-n{font-family:var(--mono);font-size:12px;color:var(--qy-muted);margin-bottom:4px}
+.qy .qy-step-t{font-family:var(--display);font-size:17px;margin:0 0 6px;color:#fff}
+.qy table.qy-h{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12.5px}
+.qy table.qy-h td{padding:3px 6px;border-bottom:1px solid #242424;vertical-align:top;word-break:break-all}
+.qy table.qy-h td:first-child{color:#e9c9a4;white-space:nowrap;word-break:normal}
+.qy table.qy-h tr.new td{background:rgba(248,144,56,.12)}
+.qy table.qy-h td .tag{font-size:11px;color:var(--a2);margin-left:6px;background:none;padding:0;border:0;border-radius:0;text-transform:none;letter-spacing:0;font-weight:400;display:inline}
+.qy pre.qy-pre{font-family:var(--mono);font-size:12.5px;line-height:1.5;background:#0f0f0f;color:#f3e9dc;border-radius:8px;padding:10px 12px;margin:0;white-space:pre-wrap;word-break:break-word}
+</style>
+<div class="qy" tabindex="-1">
+<div class="qy-stage">
+<svg id="qys" viewBox="0 10 1280 570" role="img" aria-labelledby="qytt qydd">
+<title id="qytt">A named query: from JSON request to rows with allowed actions</title>
+<desc id="qydd">A UI or an agent posts a search to /q/accounts as JSON. The pipeline checks the query's own authorities, and the user filter adds the ids whose data the caller may see. The service looks up the tenant's definition of the query, turns the filters into like, IN and between values from its column metadata, adds sorting and paging, picks the tenant's database, and runs a MyBatis select on a view joined with the security table. Rows come back as maps, each with the workflow actions allowed in its state. Variants show a caller without the authority and a tenant without its own definition.</desc>
+<defs><marker id="qyar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g id="qy-client"><rect class="src" x="30" y="60" width="150" height="64" rx="6"/><text class="ttl" x="105" y="83" text-anchor="middle" dominant-baseline="central">UI or agent</text><text class="mono" x="105" y="102" text-anchor="middle" dominant-baseline="central" id="qy-url">POST /q/accounts</text></g>
+<g id="qy-hwy"><rect class="acc" x="220" y="60" width="200" height="64" rx="6"/><text class="ttl" x="320" y="83" text-anchor="middle" dominant-baseline="central">chenile-highway</text><text class="sub" x="320" y="102" text-anchor="middle" dominant-baseline="central">tenant · query acls</text></g>
+<g id="qy-filt"><rect class="acc" x="460" y="60" width="200" height="64" rx="6"/><text class="ttl" x="560" y="83" text-anchor="middle" dominant-baseline="central">user filter</text><text class="mono" x="560" y="102" text-anchor="middle" dominant-baseline="central">authIds: me + reportees</text></g>
+<g id="qy-svc"><rect class="svc" x="700" y="60" width="240" height="64" rx="6"/><text class="ttl" x="820" y="83" text-anchor="middle" dominant-baseline="central">NamedQueryService</text><text class="mono" x="820" y="102" text-anchor="middle" dominant-baseline="central">search(name, request)</text></g>
+<g id="qy-defs"><rect class="alt" x="980" y="60" width="270" height="64" rx="6"/><text class="ttl" x="1115" y="83" text-anchor="middle" dominant-baseline="central">query definitions</text><text class="mono" x="1115" y="102" text-anchor="middle" dominant-baseline="central" id="qy-defs-s">accounts · acme override</text></g>
+<g id="qy-enh"><rect class="acc" x="700" y="190" width="240" height="64" rx="6"/><text class="ttl" x="820" y="213" text-anchor="middle" dominant-baseline="central">filters from metadata</text><text class="sub" x="820" y="232" text-anchor="middle" dominant-baseline="central">like · in · between · sort · page</text></g>
+<g id="qy-mb"><rect class="acc" x="700" y="320" width="240" height="64" rx="6"/><text class="ttl" x="820" y="343" text-anchor="middle" dominant-baseline="central">MyBatis mapper</text><text class="mono" x="820" y="362" text-anchor="middle" dominant-baseline="central">Account.search</text></g>
+<g id="qy-route"><rect class="bx" x="460" y="320" width="200" height="64" rx="6"/><text class="ttl" x="560" y="343" text-anchor="middle" dominant-baseline="central">routing datasource</text><text class="mono" x="560" y="362" text-anchor="middle" dominant-baseline="central" id="qy-route-s">acme → acme DB</text></g>
+<rect x="30" y="292" width="390" height="190" rx="12" fill="none" stroke="#f89038" stroke-opacity=".45" stroke-dasharray="7 5"/>
+<text class="grp" x="46" y="284" id="qy-dbl">acme database · domain and security tables together</text>
+<g id="qy-view"><rect class="bx" x="50" y="320" width="175" height="64" rx="6"/><text class="ttl" x="137.5" y="343" text-anchor="middle" dominant-baseline="central">account_summary_v</text><text class="mono" x="137.5" y="362" text-anchor="middle" dominant-baseline="central">account ⨝ customer</text></g>
+<g id="qy-acc"><rect class="bx" x="240" y="320" width="160" height="64" rx="6"/><text class="ttl" x="320" y="343" text-anchor="middle" dominant-baseline="central">account_access</text><text class="mono" x="320" y="362" text-anchor="middle" dominant-baseline="central">who may see which</text></g>
+<g id="qy-tbl"><rect class="bx" x="50" y="410" width="350" height="56" rx="6"/><text class="ttl" x="225" y="429" text-anchor="middle" dominant-baseline="central">account · customer · …</text><text class="mono" x="225" y="448" text-anchor="middle" dominant-baseline="central">the tables commands write (JPA)</text></g>
+<g id="qy-resp"><rect class="pub" x="700" y="450" width="240" height="64" rx="6"/><text class="ttl" x="820" y="473" text-anchor="middle" dominant-baseline="central">SearchResponse</text><text class="sub" x="820" y="492" text-anchor="middle" dominant-baseline="central">rows · actions · columns · paging</text></g>
+<g id="qy-wf"><rect class="bx" x="980" y="450" width="270" height="64" rx="6"/><text class="ttl" x="1115" y="473" text-anchor="middle" dominant-baseline="central">workflow (Finito)</text><text class="sub" x="1115" y="492" text-anchor="middle" dominant-baseline="central">allowed actions per row</text></g>
+<line class="cn" x1="180" y1="92" x2="218" y2="92" marker-end="url(#qyar)"/>
+<line class="cn" x1="420" y1="92" x2="458" y2="92" marker-end="url(#qyar)"/>
+<line class="cn" x1="660" y1="92" x2="698" y2="92" marker-end="url(#qyar)"/>
+<line class="cn" x1="940" y1="92" x2="978" y2="92" marker-end="url(#qyar)"/>
+<line class="cn" x1="820" y1="124" x2="820" y2="188" marker-end="url(#qyar)"/>
+<line class="cn" x1="820" y1="254" x2="820" y2="318" marker-end="url(#qyar)"/>
+<line class="cn" x1="700" y1="352" x2="662" y2="352" marker-end="url(#qyar)"/>
+<line class="cn" x1="460" y1="352" x2="422" y2="352" marker-end="url(#qyar)"/>
+<path class="cn dash" d="M135 384 L135 410"/><path class="cn dash" d="M320 384 L320 410"/>
+<line class="cn" x1="820" y1="384" x2="820" y2="448" marker-end="url(#qyar)"/>
+<line class="cn dash" x1="978" y1="482" x2="942" y2="482" marker-end="url(#qyar)"/>
+<path class="cn dash" d="M700 500 L640 500 L640 540 L20 540 L20 92 L28 92" marker-end="url(#qyar)"/>
+<text class="mono" x="640" y="560" text-anchor="middle">rows as JSON maps (or your DTOs), each with the actions allowed in its state</text>
+<text class="mono" x="320" y="146" text-anchor="middle" id="qy-sec">needs: QUERY_READ</text>
+<g id="qypk"></g>
+</svg>
+</div>
+
+<div class="qy-controls">
+  <span class="qy-label">scenario</span>
+  <div class="qy-seg" id="qy-run"><button data-v="ok" class="on">allowed</button><button data-v="lacks">caller lacks QUERY_READ</button></div>
+  <span class="qy-label">tenant</span>
+  <div class="qy-seg" id="qy-tenant"><button data-v="acme" class="on">acme (own definition)</button><button data-v="globex">globex (base definition)</button></div>
+  <span class="qy-label">view</span>
+  <div class="qy-seg" id="qy-mode"><button data-v="anim" class="on">Animate</button><button data-v="step">Step by step</button></div>
+  <span id="qy-animctl"><button id="qy-play">Play</button> <button id="qy-auto">Pause auto-play</button></span>
+  <span id="qy-stepctl" style="display:none"><button id="qy-back" aria-label="Previous step">← Back</button> <button id="qy-next" aria-label="Next step">Next →</button></span>
+</div>
+<div class="qy-dots" id="qy-dots" aria-label="Steps"></div>
+
+<div class="qy-panel">
+  <div class="qy-card"><div class="qy-step-n" id="qy-n">Step 1</div><div class="qy-step-t" id="qy-t"></div><p id="qy-d"></p></div>
+  <div class="qy-card"><h4 id="qy-hh">Exchange</h4><table class="qy-h"><tbody id="qy-h"></tbody></table></div>
+  <div class="qy-card"><h4 id="qy-ph">Payload</h4><pre class="qy-pre" id="qy-p"></pre></div>
+</div>
+</div>
+<script>
+(function(){
+const NS='http://www.w3.org/2000/svg',layer=document.getElementById('qypk'),$=id=>document.getElementById(id);
+const C={req:'#ffab52',ok:'#4fd1c5',bad:'#ff6b6b',alt:'#90caf9'};
+const S={run:'ok',tenant:'acme'};
+function labels(){const acme=S.tenant==='acme';
+  $('qy-defs-s').textContent=acme?'accounts · acme override':'accounts · base';
+  $('qy-route-s').textContent=(acme?'acme':'globex')+' → '+(acme?'acme':'globex')+' DB';
+  $('qy-dbl').textContent=(acme?'acme':'globex')+' database · domain and security tables together';
+  $('qy-sec').textContent='needs: QUERY_READ'+(S.run==='lacks'?' · caller lacks it':'');}
+function build(){
+  const acme=S.tenant==='acme',t=acme?'acme':'globex',s=[];
+  s.push({t:'A consumer asks a named query',f:['qy-client'],seg:['M180 92 L220 92'],hh:'Request',h:[['queryName','accounts','','the external name'],['x-chenile-tenant-id',t],['body','SearchRequest as JSON','','no Java DTO needed']],ph:'POST /q/accounts',
+    p:'{"filters":{"lastName":"Smith",\n             "status":["OPEN","FROZEN"],\n             "openedOn":["2026-01-01","2026-06-30"]},\n "sortCriteria":[{"name":"balance",\n                  "ascendingOrder":false}],\n "pageNum":1, "numRowsInPage":20}',
+    d:'A data grid or an AI agent asks for "accounts" by name. It sends filters, sorting and a page as plain JSON, so neither needs a Java class for the query. An agent calls the same query through /mcp/q/accounts, where it is published as a tool of its own.'});
+  s.push({t:'The query\'s own acls guard it',f:['qy-hwy'],seg:['M180 92 L220 92','M220 92 L420 92'],hh:'Exchange',h:[['operation','querySearch'],['variant','querySearch_accounts','new','one per named query'],['authorities','QUERY_READ','new','from '+t+'\'s definition'],['caller has it',S.run==='lacks'?'no':'yes','new']],ph:'Why per query',
+    p:'One operation, POST /q/{queryName},\nserves every query. QueryPolymorph turns\neach named query into a variant with\nits own authorities, read from the\ntenant\'s definition of that query.',
+    d:'Every query goes through one operation, but each query carries its own acls. The query polymorph resolves the variant for this query and tenant, and, with security on, the security interceptor checks its authorities like any other policy.'});
+  if(S.run==='lacks'){
+    s.push({t:'403 before any SQL runs',f:['qy-client'],back:true,bad:true,seg:['M320 124 L320 146 L20 146 L20 92 L30 92'],hh:'Response',h:[['status','403 Forbidden']],ph:'Response body',
+      p:'{"success":false,"code":"403",\n "description":"Forbidden"}',
+      d:'The caller lacks QUERY_READ for this query. The request stops in the pipeline: the definition is not executed and no database is touched.'});
+    return s;
+  }
+  s.push({t:'Relationships become a system filter',f:['qy-filt'],seg:['M420 92 L460 92'],hh:'systemFilters',h:[['authUser','u-17'],['AuthUser.reportees','u-21, u-34','new','a query of its own'],['authIds','u-17, u-21, u-34','new','server only; a client cannot set or replace it']],ph:'ReBAC in the same database',
+    p:'queryUserFilterInterceptor\n  (a post-processor)\n\nauthIds = the caller\n        + everyone who reports to them\n\nThe mapper joins account_access on\nprincipal_id IN authIds.',
+    d:'Before the query runs, the user filter works out whose data the caller may see: the caller and their reportees. It puts them in the system filters as authIds, which a client can neither send nor replace. Because the security tables live in the same database as the domain tables, the query can simply join them.'});
+  s.push({t:'The named query is looked up',f:['qy-svc','qy-defs'],seg:['M660 92 L700 92','M940 92 L980 92'],hh:'QueryMetadata',h:[['name','accounts'],['id','Account.search','','mapper namespace + select id'],['definition',acme?'acme\'s override':'the base definition','new',acme?'tenantId: acme':'no tenantId'],['paginated · sortable','true · true']],ph:acme?'acme override (accounts.json)':'base definition (accounts.json)',
+    p:'{"id":"Account.search","name":"accounts",\n'+(acme?' "tenantId":"acme",\n':'')+' "acls":["QUERY_READ"],\n "paginated":true,"sortable":true,\n "workflowName":"account",\n "columnMetadata":{\n   "lastName":{"filterable":true,"likeQuery":true},\n   "status":{"filterable":true,"containsQuery":true},\n   "openedOn":{"filterable":true,"betweenQuery":true,\n               "columnType":"Date"},\n   "balance":{"sortable":true,"columnType":"Number"}'+(acme?',\n   "creditLimit":{"columnType":"Number"}':'')+'}}',
+    d:acme?'A query is configuration: a definition in JSON, or in a database catalog, plus a MyBatis select. Acme has its own definition of "accounts" (here with an extra column), so acme gets it; every other tenant gets the base one.':'A query is configuration: a definition in JSON, or in a database catalog, plus a MyBatis select. Globex has no override, so it gets the base definition of "accounts".'});
+  s.push({t:'Column metadata shapes the filters',f:['qy-enh'],seg:['M820 124 L820 190'],hh:'enhanced filters',h:[['lastName','%Smith%','new','likeQuery'],['status','[OPEN, FROZEN]','new','containsQuery → IN'],['openedOn','[2026-01-01, 2026-06-30]','new','betweenQuery'],['not filterable','dropped, with a warning']],ph:'What the client did not have to know',
+    p:'likeQuery      →  wraps the value in %…%\ncontainsQuery  →  a list, for IN (…)\nbetweenQuery   →  a [from, to] pair\nfilterable: false → ignored\n\nsystemFilters and customVariables are\nadded after the client\'s filters.',
+    d:'The client sent plain values. The column metadata says how each filter applies, so the framework turns them into what the select expects. Filters on columns that are not filterable are dropped.'});
+  s.push({t:'Sorting and paging are added',f:['qy-enh'],seg:['M820 124 L820 190'],hh:'enhanced filters',h:[['orderby','order by balance DESC','new','balance is marked sortable'],['sort on another column','400 · Q724','','rejected before any SQL'],['pagination','limit 20 offset 0','new','paginated query'],['row count',"Account.search-count",'','or fetch 21 rows to see if a next page exists']],ph:'Paging two ways',
+    p:'count query on:\n  run Account.search-count first\n  → maxRows, maxPages\n\ncount query off:\n  ask for numRowsInPage + 1 rows;\n  one extra row means a next page',
+    d:'For a sortable, paginated query the framework adds the order by and limit/offset fragments that the select includes. Only columns marked sortable can be sorted on, because the names become part of the SQL. Totals come from a companion count query, or, when counting is too expensive, from fetching one row more than the page.'});
+  s.push({t:'The tenant\'s database is chosen',f:['qy-route'],seg:['M820 254 L820 320','M700 352 L660 352'],hh:'Routing',h:[['tenant',t],['datasource',t,'new','query.datasources.'+t],['missing tenant','400 MISSING_TENANT','','unless query.defaultTenantId is set']],ph:'application.properties',
+    p:'query.datasources.acme.jdbcUrl=…/acme\nquery.datasources.globex.jdbcUrl=…/globex\nquery.defaultTenantId=   (optional)\nquery.mapperFiles=classpath*:**/mapper/*.xml\nquery.definitionFiles=classpath*:**/mapper/*.json',
+    d:'Queries run through a routing datasource that picks the database from the request\'s tenant. Every tenant\'s data, and its security tables, live in its own database.'});
+  s.push({t:'MyBatis runs the select on a view',f:['qy-mb','qy-view','qy-acc'],seg:['M660 352 L420 352'],hh:'MyBatis',h:[['statement','Account.search'],['reads','account_summary_v','new','joined and computed up front'],['joins','account_access','new','the ReBAC check'],['result','resultType="map"','','or a DTO']],ph:'account-mapper.xml',
+    p:'<select id="search" resultType="map">\n SELECT v.* FROM account_summary_v v\n  JOIN account_access a ON a.account_id = v.id\n <where>\n  a.principal_id IN\n   <foreach collection="authIds" item="i"\n     open="(" separator="," close=")">#{i}</foreach>\n  <if test="lastName != null">\n   AND v.last_name LIKE #{lastName}</if>\n  <if test="status != null"> AND v.status IN …</if>\n </where>\n ${orderby} ${pagination}\n</select>',
+    d:'The select reads a view, not the tables the commands write: the join of account and customer and the computed balance are done up front, and the view can be materialised. A filter on the customer\'s last name works because the view already has it. The security table is one more join.'});
+  s.push({t:'Rows come back, with what can be done to each',f:['qy-resp','qy-wf'],seg:['M820 384 L820 450','M980 482 L940 482'],hh:'ResponseRow',h:[['row','{id, accountNo, firstName, lastName, balance, stateId…}','','a map; no entity'],['allowedActions','freeze, close','new','from the account workflow'],['columnMetadata','returned','','grids build columns from it']],ph:'Why maps',
+    p:'A UI or an agent reads JSON, so a map\nper row is enough. When Java callers\nwant types, point resultType or a\nresultMap at a DTO instead: MyBatis\nmaps either way.',
+    d:'Each row is a map shaped by the select, spanning account and customer, not a JPA entity. Because the query names its workflow, each row also carries the actions allowed in its state, so a grid can show buttons and an agent knows what it may do next.'});
+  s.push({t:'One response, ready for a grid or an agent',f:['qy-client'],back:true,seg:['M700 500 L640 500 L640 540 L20 540 L20 92 L30 92'],hh:'SearchResponse',h:[['list','20 rows'],['currentPage · maxPages','1 · 7'],['columnMetadata','types, filterable, sortable'],['allowedActions','per row']],ph:'Response body (abridged)',
+    p:'{"success":true,"payload":{\n  "currentPage":1,"maxPages":7,"maxRows":131,\n  "list":[{"row":{"id":"A-9","lastName":"Smith",\n                  "balance":5120.4,"stateId":"OPEN"},\n           "allowedActions":[{"allowedAction":"freeze"}]}],\n  "columnMetadata":{…}}}',
+    d:'Paging, columns and the rows come back in one envelope. The same query serves a data grid, a report and an AI agent, and adding another query means adding configuration and a select, not code.'});
+  return s;
+}
+function rows(list){return list.map(r=>{const [k,v,c,t]=r;return '<tr class="'+(c||'')+'"><td>'+k+'</td><td>'+v+(t?'<span class="tag">'+t+'</span>':'')+'</td></tr>';}).join('');}
+let steps=[],i=-1,playing=false,auto=true,busy=false,dot=null,mode='anim',visible=false,started=false,token=0;
+function show(k){labels();dots(k);const s=steps[k];$('qy-n').textContent='Step '+(k+1)+' of '+steps.length;
+  $('qy-t').textContent=s.t;$('qy-d').textContent=s.d;$('qy-hh').textContent=s.hh;$('qy-h').innerHTML=rows(s.h);$('qy-ph').textContent=s.ph;$('qy-p').textContent=s.p;}
+function dots(cur){const box=$('qy-dots');if(box.childElementCount!==steps.length){box.innerHTML='';steps.forEach((st,k)=>{const b=document.createElement('button');b.textContent=k+1;b.title=st.t;b.onclick=()=>{if(mode!=='step')setMode('step');jump(k);};box.appendChild(b);});}
+  [...box.children].forEach((b,k)=>{b.classList.toggle('cur',k===cur);b.classList.toggle('done',k<cur);});
+  if(mode==='step'){$('qy-back').disabled=cur<=0;$('qy-next').textContent=cur>=steps.length-1?'Start over ↺':'Next →';}}
+function color(s){return s.back?(s.bad?C.bad:C.ok):(s.alt?C.alt:C.req);}
+function ensureDot(){if(!dot){dot=document.createElementNS(NS,'circle');dot.setAttribute('r',7);layer.appendChild(dot);}}
+function place(k){ensureDot();const segs=steps[k].seg,p=document.createElementNS(NS,'path');p.setAttribute('d',segs[segs.length-1]);layer.appendChild(p);
+  const pt=p.getPointAtLength(p.getTotalLength());p.remove();dot.setAttribute('fill',color(steps[k]));dot.setAttribute('cx',pt.x);dot.setAttribute('cy',pt.y);}
+function jump(k){if(busy)return;playing=false;if(k<0)return;i=k;show(k);flash(steps[k].f);place(k);}
+function setMode(m){mode=m;playing=false;document.querySelectorAll('#qy-mode button').forEach(b=>b.classList.toggle('on',b.dataset.v===m));
+  $('qy-animctl').style.display=m==='anim'?'':'none';$('qy-stepctl').style.display=m==='step'?'':'none';
+  if(m==='step'){if(i<0){busy=false;next();}else dots(i);}else{$('qy-play').textContent='Play';}}
+function flash(ids){ids.forEach(id=>{const g=$(id);if(!g)return;g.classList.add('qy-hit');setTimeout(()=>g.classList.remove('qy-hit'),900);});}
+function travel(segs,col,cb){ensureDot();dot.setAttribute('fill',col);const run=token;
+  const ps=segs.map(d=>{const p=document.createElementNS(NS,'path');p.setAttribute('d',d);p.setAttribute('fill','none');layer.appendChild(p);return p;});
+  const L=ps.map(p=>p.getTotalLength()),T=L.reduce((a,b)=>a+b,0),V=0.3;let st=null;
+  function f(t){if(run!==token||!dot){ps.forEach(p=>p.remove());return;}if(st===null)st=t;let d=Math.min((t-st)*V,T),j=0;while(j<L.length-1&&d>L[j]){d-=L[j];j++;}
+    const pt=ps[j].getPointAtLength(Math.min(d,L[j]));dot.setAttribute('cx',pt.x);dot.setAttribute('cy',pt.y);
+    if((t-st)*V<T)requestAnimationFrame(f);else{ps.forEach(p=>p.remove());cb&&cb();}}
+  requestAnimationFrame(f);}
+function next(cb){if(busy)return;if(i>=steps.length-1){i=-1;}
+  i++;busy=true;const s=steps[i];show(i);flash(s.f);travel(s.seg,color(s),()=>{busy=false;cb&&cb();});}
+function play(){if(mode==='step')return;playing=true;$('qy-play').textContent='Playing…';
+  const go=()=>{if(!playing)return;next(()=>{if(i>=steps.length-1){playing=false;$('qy-play').textContent='Play again';if(auto)setTimeout(()=>{if(auto&&!playing&&visible){reset();play();}},3500);return;}setTimeout(go,1700);});};go();}
+function reset(){token++;busy=false;playing=false;i=-1;steps=build();$('qy-dots').innerHTML='';labels();if(dot){dot.remove();dot=null;}show(0);dots(-1);$('qy-n').textContent='Ready';$('qy-play').textContent='Play';}
+function seg(id,key){document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.toggle('on',x===b));S[key]=b.dataset.v;reset();if(mode==='step'){next();}else if(auto)play();});}
+seg('qy-run','run');seg('qy-tenant','tenant');
+$('qy-play').onclick=()=>{if(playing)return;if(i>=steps.length-1)reset();play();};
+$('qy-next').onclick=()=>{if(i>=steps.length-1){reset();}next();};
+$('qy-back').onclick=()=>{if(i>0)jump(i-1);};
+document.querySelectorAll('#qy-mode button').forEach(b=>b.onclick=()=>setMode(b.dataset.v));
+$('qys').closest('.qy').addEventListener('keydown',e=>{if(mode!=='step')return;if(e.key==='ArrowRight'){e.preventDefault();$('qy-next').click();}if(e.key==='ArrowLeft'){e.preventDefault();$('qy-back').click();}});
+$('qy-auto').onclick=function(){auto=!auto;this.textContent=auto?'Pause auto-play':'Resume auto-play';if(!auto)playing=false;};
+if('IntersectionObserver' in window){new IntersectionObserver(es=>{visible=es[0].isIntersecting;if(visible&&auto&&!started&&mode==='anim'){started=true;play();}},{threshold:.25}).observe($('qys'));}else{visible=true;}
+reset();
+})();
+</script>

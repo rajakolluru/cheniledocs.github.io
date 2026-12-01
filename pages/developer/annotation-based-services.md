@@ -1,7 +1,9 @@
 ---
 title: Annotation-based Chenile services
 description: Define a Chenile service with annotations on a plain bean — no Spring REST controller required — and choose whether it registers into the service registry.
-permalink: /concepts/annotation-based-services/
+permalink: /developer/annotation-based-services/
+redirect_from:
+  - /concepts/annotation-based-services/
 ---
 
 <p style="margin-bottom:1.4em"><a href="{{ '/concepts/02-definition-vs-implementation/' | relative_url }}">← Concept 2 · Definition vs. implementation</a></p>

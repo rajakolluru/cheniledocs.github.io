@@ -9,8 +9,29 @@
     <div class="nav-links">
       {% for item in site.data.nav %}
         {% assign subs = item.dropdown %}
-        {% if item.dropdown_data %}{% assign subs = site.data[item.dropdown_data] %}{% endif %}
-        {% if subs %}
+        {% if item.mega %}
+          <div class="nav-drop nav-mega">
+            <a href="{{ item.url | relative_url }}">{{ item.title }} ▾</a>
+            <div class="nav-drop-menu">
+              <div class="nav-mega-cols">
+                {% for th in site.data.themes %}
+                <div class="nav-mega-col">
+                  <div class="nav-mega-title">{{ th.title }}</div>
+                  {% assign theme_topics = site.data.topics | where: "theme", th.id %}
+                  {% for t in theme_topics %}
+                    {% include topic-link.html topic=t %}
+                    <a href="{{ topic_link | relative_url }}">{{ t.title }}</a>
+                  {% endfor %}
+                </div>
+                {% endfor %}
+              </div>
+              <div class="nav-mega-foot">
+                <a href="{{ '/topics/' | relative_url }}">All topics</a>
+                <a href="{{ '/concepts/' | relative_url }}">Read the story in order →</a>
+              </div>
+            </div>
+          </div>
+        {% elsif subs %}
           <div class="nav-drop">
             <a href="{{ item.url | relative_url }}">{{ item.title }} ▾</a>
             <div class="nav-drop-menu">

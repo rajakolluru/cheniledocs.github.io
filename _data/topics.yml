@@ -1,0 +1,122 @@
+# Chenile's topics. Each topic belongs to a theme (_data/themes.yml) and has up to three faces:
+#   how_it_works  the "How it works" page: show it running (shown first)
+#   concepts      the concept chapter(s): the philosophy; the first is the topic's Concept tab
+#   guides        the developer guides: the reference
+#   episodes      video episodes (/video-series/<name>/)
+# Links to a topic land on its How it works page, else its first concept, else its first guide.
+# Read by the Topics menu, /topics/, /concepts/, the topic tabs, the story pager and the docs sidebar.
+
+# ---- Foundations ----
+- id: why-microservices
+  title: "Why microservices"
+  theme: foundations
+  concepts: ["/concepts/01-why-microservices/"]
+  episodes: ["01-what-are-microservices-for", "02-the-hidden-tax"]
+- id: definition
+  title: "Definition vs. implementation"
+  theme: foundations
+  how_it_works: "/how-it-works/definition/"
+  concepts: ["/concepts/02-definition-vs-implementation/"]
+  guides: ["/developer/annotation-based-services/"]
+  episodes: ["03-a-service-is-a-contract", "04-your-first-chenile-service"]
+- id: policies
+  title: "Service policies"
+  theme: foundations
+  how_it_works: "/how-it-works/policies/"
+  concepts: ["/concepts/03-service-policies/", "/concepts/04-policy-placement/", "/concepts/05-how-chenile-helps/"]
+  guides: ["/developer/security/"]
+  episodes: ["05-service-policies", "06-gateway-vs-last-mile", "07-one-policy-two-places"]
+- id: testing
+  title: "Testing"
+  theme: foundations
+  how_it_works: "/how-it-works/testing/"
+  concepts: ["/concepts/06-bdd-testing/"]
+  episodes: ["08-bdd-testing"]
+
+# ---- Runtime and integration ----
+- id: transports
+  title: "Transports and events"
+  theme: runtime
+  how_it_works: "/how-it-works/transports/"
+  concepts: ["/concepts/17-events/"]
+  guides: ["/developer/entry-points/", "/developer/trigger-framework/"]
+- id: pipeline
+  title: "The pipeline"
+  theme: runtime
+  concepts: ["/concepts/10-owiz/"]
+  guides: ["/developer/runtime-internals/", "/developer/exchange-lifecycle/", "/developer/interceptor-chain/", "/developer/transformation/", "/developer/service-invoker/", "/developer/service-definition-json/", "/developer/response-headers/"]
+- id: proxies
+  title: "Proxies and registry"
+  theme: runtime
+  how_it_works: "/how-it-works/proxies/"
+  concepts: ["/concepts/09-registry-and-proxies/"]
+  guides: ["/developer/registry-and-proxies/", "/developer/service-registry/"]
+  episodes: ["11-registry-and-proxies"]
+- id: messaging
+  title: "Messaging"
+  theme: runtime
+  concepts: ["/concepts/07-messaging-abstraction/"]
+  guides: ["/developer/messaging-transports/", "/developer/azure-event-hubs/"]
+  episodes: ["09-messaging-abstraction"]
+- id: polymorphism
+  title: "Polymorphism"
+  theme: runtime
+  how_it_works: "/how-it-works/polymorphism/"
+  concepts: ["/concepts/16-polymorphism/"]
+  guides: ["/developer/polymorphic-contracts/"]
+- id: mcp
+  title: "AI tools (MCP)"
+  theme: runtime
+  guides: ["/developer/mcp/"]
+
+# ---- Data and workflows ----
+- id: workflows
+  title: "Workflows (Finito STM)"
+  theme: data
+  how_it_works: "/how-it-works/workflows/"
+  concepts: ["/concepts/18-workflows/"]
+  guides: ["/developer/stm/", "/developer/workflow-internals/", "/developer/stm-workflow-extension/", "/developer/multitenant-workflow-extension/"]
+- id: query
+  title: "Chenile Query"
+  theme: data
+  how_it_works: "/how-it-works/query/"
+  concepts: ["/concepts/11-chenile-query/"]
+  guides: ["/developer/query-catalog/"]
+- id: process
+  title: "Process management"
+  theme: data
+  how_it_works: "/how-it-works/process-management/"
+  concepts: ["/concepts/19-process-management/"]
+  guides: ["/developer/process-management/", "/developer/process-outbox/", "/developer/process-admin/", "/developer/process-vs-temporal/", "/developer/process-deployment/", "/developer/process-definitions/"]
+  episodes: ["13-process-management"]
+- id: persistence
+  title: "Persistence"
+  theme: data
+  guides: ["/developer/jpa-numeric-ids/"]
+
+# ---- Platform and tooling ----
+- id: multi-tenancy
+  title: "Multi-tenant SaaS"
+  theme: platform
+  concepts: ["/concepts/13-multi-tenant-saas/"]
+- id: trajectories
+  title: "Trajectories"
+  theme: platform
+  how_it_works: "/how-it-works/trajectories/"
+  concepts: ["/concepts/14-trajectories/"]
+  guides: ["/developer/trajectories/"]
+- id: configuration
+  title: "Configuration (cconfig)"
+  theme: platform
+  concepts: ["/concepts/08-configuration-management/"]
+  guides: ["/developer/configuration/", "/developer/config-maven-plugin/"]
+  episodes: ["10-configuration-management"]
+- id: jgen
+  title: "Code generation (JGen)"
+  theme: platform
+  concepts: ["/concepts/12-jgen/", "/concepts/15-blueprints/"]
+  guides: ["/developer/jgen-blueprints/"]
+- id: operations
+  title: "Operations"
+  theme: platform
+  guides: ["/developer/admin-ui/", "/developer/external-api-logging/"]

@@ -18,6 +18,8 @@ The optional JDBC Query Catalog loads those parts from a deployment-managed data
 It is useful when operations teams need to promote approved query definitions without repackaging an application.
 It does not provide a runtime editing API or hot reload.
 
+This page is the reference; [Chenile Query](/concepts/11-chenile-query/) explains the idea, with an interactive query builder.
+
 ## Request flow and tenant model
 
 The optional `chenile-query-controller` exposes `POST /q/{queryName}`. It resolves the request tenant from
@@ -107,9 +109,22 @@ statement. Only declare columns that callers may filter or sort.
 ```
 
 `filterable`, `likeQuery`, `containsQuery`, `betweenQuery`, and `sortable` are allow-list controls, not UI hints.
-The service uses them to reject unsupported request operations. A column can also set `columnName` when its SQL
+A filter on a column that is not `filterable` is ignored, with a warning. A sort on a column that is not marked
+`sortable` is rejected with `400` (`Q724`) before any SQL runs <span class="pill">2.1.37</span>, because sort names
+are written into the SQL as identifiers in `${orderby}`; the query itself must also be `"sortable": true`, or sort
+criteria are ignored. A column can also set `columnName` when its SQL
 name differs from the API field name. `countQueryEnabled` on a definition overrides the global pagination setting;
 when counts are disabled, the service detects a next page by fetching one extra row.
+
+## Generate a query module
+
+The `mybatisQuery` JGen blueprint generates a query module: a project with the mapper and definition folders (by
+convention `…query.service.mapper`) that depends on `chenile-query-controller`, which serves `POST /q/{queryName}`.
+The `student-query-service` and `order-query-service` projects in
+[chenile-samples](https://github.com/ajapros/chenile-samples) are complete working examples.
+
+Where the classes live: `QueryMetadata`, `ColumnMetadata`, `SearchRequest` and `SearchResponse` in `query-api`;
+`SearchService` and `QueryStore` in `chenile-query-service`; the endpoint in `chenile-query-controller`.
 
 ## Tenant-specific query definitions
 
@@ -212,9 +227,15 @@ Content-Type: application/json
 }
 ```
 
-The exact request shape is `SearchRequest`; it also supports `systemFilters`, selected `fields`, hidden columns,
-`customVariables`, `countOnly`, and canned-report options. Treat `customVariables` as trusted application inputs:
-they are not a substitute for declaring user-filterable metadata.
+The exact request shape is `SearchRequest`; it also supports selected `fields`, hidden columns, `customVariables`,
+`countOnly`, and canned-report fields. `customVariables` are passed to the select as they are, so treat them as
+untrusted input in the SQL and bind them with `#{}`; they are not a substitute for declaring user-filterable
+metadata.
+
+`systemFilters` are set only on the server <span class="pill">2.1.37</span>: they are not read from a client's JSON.
+Interceptors fill them, for example `queryUserFilterInterceptor` (register it in `chenile.post.processors`), which
+adds `authIds`: the caller and their reportees, from the `AuthUser.reportees` query. Neither `filters` nor
+`customVariables` can replace a system filter, and `customVariables` cannot replace the to-do-list state filter.
 
 Before release, verify the following for each changed query:
 

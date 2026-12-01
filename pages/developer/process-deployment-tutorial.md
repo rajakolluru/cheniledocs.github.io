@@ -2,7 +2,9 @@
 layout: doc
 title: "Process deployment, end to end: the p1 tutorial"
 description: Build a durable splitter/aggregator deployment with Chenile — define processes, generate the server + worker mini-monoliths with JGen, implement three workers, and run it over Kafka. Walks the p1 sample start to finish.
-permalink: /developer/process-deployment-tutorial/
+permalink: /tutorials/process-deployment/
+redirect_from:
+  - /developer/process-deployment-tutorial/
 ---
 
 # Process deployment, end to end: the p1 tutorial
@@ -70,7 +72,9 @@ the real work.
 - **`parentProcessType`** builds the tree; **`inputFields`/`outputFields`** become typed DTOs (`BatchIn`,
   `ItemIn`, `ItemOutput`).
 - **`config.queue`** is the Kafka topic a definition's work is published to (here both use `process-work`).
-  Anything without a `queue` falls back to the blueprint's default `workTopic`.
+  Anything without a `queue` falls back to the blueprint's default `workTopic`. Answer `y` to `topicPerClient` to
+  name the topic per client instead (`process-work-acme`, `process-work-globex`) and run one worker deployment per
+  client with `PROCESS_WORK_CLIENT=acme ./run-workers.sh`.
 
 Schedules live in a **separate** file (`scheduleSpec`). The generator checks each one (Quartz cron, timezone,
 `ProcessCreate`, payload against `inputFields`) and the server seeds them, disabled, as database schedules

@@ -1,0 +1,230 @@
+{% comment %}
+  Animated schematic: a workflow event on a Chenile state entity. PATCH /issue/{id}/{eventID} is one polymorphic
+  operation, typed and guarded per event (StmBodyTypeSelector). StateEntityServiceImpl loads the entity; the Finito STM
+  finds the transition, runs the exit action, the transition action found by STMTransitionActionResolver (tenant prefix
+  first) and any SecondSTMTransitionActions (MultipleCommandsRegistry), then the entry action of each state entered,
+  looping through automatic states (<if>, <auto-state>) until a manual state. GenericEntryAction stores the entity and
+  calls the post-save hook. Source of truth: chenile-core/stm (STMImpl, XmlFlowReader),
+  chenile-query-workflow-blueprints/workflow-service (stmcmds), bp-wfcustom.
+{% endcomment %}
+<style>
+.wf{--wf-panel:#151515;--wf-line:#2c2c2c;--wf-text:#ececec;--wf-muted:#9b9b9b;--accent:#f89038;--a2:#ffab52;--ok:#4fd1c5;--bad:#ff6b6b}
+.wf .wf-stage{background:var(--wf-panel);border:1px solid var(--wf-line);border-radius:14px;padding:16px}
+.wf svg{display:block;width:100%;height:auto}
+@media (max-width:820px){.wf .wf-stage{overflow-x:auto}.wf .wf-stage svg{min-width:900px}}
+.wf svg text{fill:var(--wf-text)}
+.wf .ttl{font-family:var(--display);font-size:15px;font-weight:600}
+.wf .sub{font-family:var(--font);font-size:13px;fill:var(--wf-muted)!important}
+.wf .mono{font-family:var(--mono);font-size:12px;fill:var(--wf-muted)!important}
+.wf .hot{fill:#e9c9a4!important}
+.wf .grp{font-family:var(--display);font-size:14px;fill:var(--accent)!important}
+.wf .bx{fill:#1b1b1b;stroke:#3a3a3a;stroke-width:1}
+.wf .src{fill:#121212;stroke:#333;stroke-width:1}
+.wf .acc{fill:rgba(248,144,56,.08);stroke:var(--accent);stroke-width:1.2}
+.wf .svc{fill:rgba(255,171,82,.12);stroke:var(--a2);stroke-width:1.2}
+.wf .pub{fill:rgba(79,209,197,.07);stroke:var(--ok);stroke-width:1.2}
+.wf .alt{fill:rgba(144,202,249,.08);stroke:#90caf9;stroke-width:1.2}
+.wf .cn{stroke:#5a5a5a;stroke-width:1.2;fill:none}
+.wf .cn.dash{stroke-dasharray:5 4}
+.wf .wf-hit rect{stroke:var(--a2)!important;stroke-width:2.4!important}
+.wf .wf-hit text.ln{fill:#ffcc99!important}
+.wf .wf-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 12px}
+.wf button{font-family:var(--font);font-size:15px;background:#1b1b1b;color:var(--wf-text);border:1px solid #3a3a3a;border-radius:8px;padding:7px 14px;cursor:pointer}
+.wf button:hover{border-color:var(--accent)}
+.wf button:disabled{opacity:.4;cursor:default}
+.wf .wf-seg{display:inline-flex;border:1px solid #3a3a3a;border-radius:8px;overflow:hidden}
+.wf .wf-seg button{border:none;border-radius:0}
+.wf .wf-seg button.on{background:var(--accent);color:#0d0d0d}
+.wf .wf-label{font-family:var(--mono);font-size:13px;color:var(--wf-muted)}
+.wf .wf-dots{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;min-height:14px}
+.wf .wf-dots button{width:26px;height:26px;padding:0;border-radius:50%;font-family:var(--mono);font-size:11px;line-height:24px;text-align:center;color:var(--wf-muted)}
+.wf .wf-dots button.done{background:rgba(248,144,56,.18);color:#e9c9a4}
+.wf .wf-dots button.cur{background:var(--accent);color:#0d0d0d;border-color:var(--accent)}
+.wf .wf-panel{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.2fr) minmax(0,1fr);gap:14px}
+@media (max-width:900px){.wf .wf-panel{grid-template-columns:1fr}}
+.wf .wf-card{background:var(--wf-panel);border:1px solid var(--wf-line);border-radius:12px;padding:14px 16px;color:var(--wf-text)}
+.wf .wf-card h4{font-family:var(--display);font-size:14px;margin:0 0 8px;color:var(--a2);letter-spacing:.02em}
+.wf .wf-card p{font-size:15px;line-height:1.55;margin:0;color:#d8d2c8}
+.wf .wf-step-n{font-family:var(--mono);font-size:12px;color:var(--wf-muted);margin-bottom:4px}
+.wf .wf-step-t{font-family:var(--display);font-size:17px;margin:0 0 6px;color:#fff}
+.wf table.wf-h{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12.5px}
+.wf table.wf-h td{padding:3px 6px;border-bottom:1px solid #242424;vertical-align:top;word-break:break-all}
+.wf table.wf-h td:first-child{color:#e9c9a4;white-space:nowrap;word-break:normal}
+.wf table.wf-h tr.new td{background:rgba(248,144,56,.12)}
+.wf table.wf-h td .tag{font-size:11px;color:var(--a2);margin-left:6px;background:none;padding:0;border:0;border-radius:0;text-transform:none;letter-spacing:0;font-weight:400;display:inline}
+.wf pre.wf-pre{font-family:var(--mono);font-size:12.5px;line-height:1.5;background:#0f0f0f;color:#f3e9dc;border-radius:8px;padding:10px 12px;margin:0;white-space:pre-wrap;word-break:break-word}
+</style>
+<div class="wf" tabindex="-1">
+<div class="wf-stage">
+<svg id="wfs" viewBox="0 14 1280 600" role="img" aria-labelledby="wftt wfdd">
+<title id="wftt">A workflow event: one operation, the state machine decides</title>
+<desc id="wfdd">Issue I-7 is in ASSIGNED. A client sends PATCH /issue/I-7/resolve. The pipeline types the payload and checks the event's authorities. StateEntityServiceImpl loads the issue and calls the state machine. It runs the exit action, the transition action the resolver finds (a tenant's own bean first) and a second transition action from another team, then passes through two automatic states, isCritical and autoCloseCheck, to the manual state RESOLVED, where the entry action stores the issue and the post-save hook runs. Variants show a caller without the authority (403), an event not allowed in the current state (422), and a tenant with its own transition action.</desc>
+<defs><marker id="wfar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<text class="grp" x="40" y="40">The states XML · issue-states.xml   <tspan class="mono">(rounded = manual, dashed = automatic)</tspan></text>
+<g id="wf-s-opened"><rect class="bx" x="40" y="78" width="120" height="44" rx="22"/><text class="ttl" x="100" y="100" text-anchor="middle" dominant-baseline="central">OPENED</text></g><line class="cn" x1="160" y1="100" x2="196" y2="100" marker-end="url(#wfar)"/><text class="mono" x="178" y="140" text-anchor="middle">assign</text>
+<g id="wf-s-assigned"><rect class="bx" x="198" y="78" width="128" height="44" rx="22"/><text class="ttl" x="262" y="100" text-anchor="middle" dominant-baseline="central">ASSIGNED</text></g><line class="cn" x1="326" y1="100" x2="362" y2="100" marker-end="url(#wfar)"/><text class="mono" x="344" y="140" text-anchor="middle">resolve</text>
+<g id="wf-s-iscritical"><rect class="bx" x="364" y="78" width="126" height="44" rx="6" style="stroke-dasharray:5 3"/><text class="mono hot" x="427" y="92" text-anchor="middle" dominant-baseline="central">&lt;if&gt;</text><text class="ttl" x="427" y="108" text-anchor="middle" dominant-baseline="central" style="font-size:13px">isCritical</text></g><line class="cn" x1="490" y1="100" x2="526" y2="100" marker-end="url(#wfar)"/><text class="mono" x="508" y="140" text-anchor="middle">no</text>
+<g id="wf-s-autoclose"><rect class="bx" x="528" y="78" width="150" height="44" rx="6" style="stroke-dasharray:5 3"/><text class="mono hot" x="603" y="92" text-anchor="middle" dominant-baseline="central">&lt;auto-state&gt;</text><text class="ttl" x="603" y="108" text-anchor="middle" dominant-baseline="central" style="font-size:13px">autoCloseCheck</text></g><line class="cn" x1="678" y1="100" x2="714" y2="100" marker-end="url(#wfar)"/><text class="mono" x="696" y="140" text-anchor="middle">keepOpen</text>
+<g id="wf-s-resolved"><rect class="bx" x="716" y="78" width="128" height="44" rx="22"/><text class="ttl" x="780" y="100" text-anchor="middle" dominant-baseline="central">RESOLVED</text></g><line class="cn" x1="844" y1="100" x2="880" y2="100" marker-end="url(#wfar)"/><text class="mono" x="862" y="140" text-anchor="middle">close</text>
+<g id="wf-s-closed"><rect class="bx" x="882" y="78" width="116" height="44" rx="22"/><text class="ttl" x="940" y="100" text-anchor="middle" dominant-baseline="central">CLOSED</text></g>
+<g id="wf-s-review"><rect class="bx" x="1060" y="78" width="180" height="44" rx="22"/><text class="ttl" x="1150" y="100" text-anchor="middle" dominant-baseline="central">REVIEW_PENDING</text></g>
+<path class="cn" d="M427 78 L427 62 L1150 62 L1150 76" marker-end="url(#wfar)"/><text class="mono" x="1000" y="56">yes</text>
+<path class="cn" d="M603 122 L603 148 L940 148 L940 124" marker-end="url(#wfar)"/><text class="mono" x="772" y="162" text-anchor="middle">close</text>
+<text class="mono hot" x="262" y="182" text-anchor="middle" id="wf-here">I-7 is here</text>
+<g id="wf-client"><rect class="src" x="30" y="220" width="140" height="60" rx="6"/><text class="ttl" x="100" y="241" text-anchor="middle" dominant-baseline="central">Client</text><text class="mono" x="100" y="260" text-anchor="middle" dominant-baseline="central" id="wf-url">PATCH …/resolve</text></g>
+<g id="wf-hwy"><rect class="acc" x="210" y="220" width="200" height="60" rx="6"/><text class="ttl" x="310" y="241" text-anchor="middle" dominant-baseline="central">chenile-highway</text><text class="sub" x="310" y="260" text-anchor="middle" dominant-baseline="central">typing · security</text></g>
+<g id="wf-svc"><rect class="svc" x="450" y="220" width="230" height="60" rx="6"/><text class="ttl" x="565" y="241" text-anchor="middle" dominant-baseline="central">StateEntityServiceImpl</text><text class="mono" x="565" y="260" text-anchor="middle" dominant-baseline="central">processById(id, event, …)</text></g>
+<g id="wf-store"><rect class="bx" x="720" y="220" width="170" height="60" rx="6"/><text class="ttl" x="805" y="241" text-anchor="middle" dominant-baseline="central">EntityStore</text><text class="sub" x="805" y="260" text-anchor="middle" dominant-baseline="central">retrieve · store</text></g>
+<text class="mono" x="310" y="306" text-anchor="middle" id="wf-sec">needs: issue.resolve</text>
+<rect x="440" y="330" width="820" height="250" rx="12" fill="none" stroke="#f89038" stroke-opacity=".5" stroke-dasharray="7 5"/>
+<text class="grp" x="456" y="354">STM.proceed · Finito</text>
+<text class="mono" x="1244" y="354" text-anchor="end">automatic state? compute the next event and go again</text>
+<g id="wf-look"><rect class="acc" x="460" y="380" width="170" height="62" rx="6"/><text class="ttl" x="545" y="402" text-anchor="middle" dominant-baseline="central">which transition?</text><text class="mono" x="545" y="421" text-anchor="middle" dominant-baseline="central" id="wf-looks">ASSIGNED --resolve--></text></g>
+<g id="wf-exit"><rect class="bx" x="650" y="380" width="130" height="62" rx="6"/><text class="ttl" x="715" y="402" text-anchor="middle" dominant-baseline="central">exit action</text><text class="sub" x="715" y="421" text-anchor="middle" dominant-baseline="central" id="wf-exits">of the old state</text></g>
+<g id="wf-act"><rect class="acc" x="800" y="380" width="200" height="62" rx="6"/><text class="ttl" x="900" y="402" text-anchor="middle" dominant-baseline="central">transition action</text><text class="mono" x="900" y="421" text-anchor="middle" dominant-baseline="central" id="wf-acts">issueResolveAction</text></g>
+<g id="wf-entry"><rect class="acc" x="1020" y="380" width="220" height="62" rx="6"/><text class="ttl" x="1130" y="402" text-anchor="middle" dominant-baseline="central">entry action</text><text class="sub" x="1130" y="421" text-anchor="middle" dominant-baseline="central">store · SLA · post-save hook</text></g>
+<g id="wf-second"><rect class="bx" x="600" y="500" width="190" height="58" rx="6"/><text class="ttl" x="695" y="520" text-anchor="middle" dominant-baseline="central">second actions</text><text class="mono" x="695" y="539" text-anchor="middle" dominant-baseline="central">IssueMetricsAction · 1</text></g>
+<g id="wf-resolver"><rect class="alt" x="810" y="500" width="190" height="58" rx="6"/><text class="ttl" x="905" y="520" text-anchor="middle" dominant-baseline="central">component resolver</text><text class="mono" x="905" y="539" text-anchor="middle" dominant-baseline="central" id="wf-res">acme… › issue… › default</text></g>
+<g id="wf-hook"><rect class="pub" x="1020" y="500" width="220" height="58" rx="6"/><text class="ttl" x="1130" y="520" text-anchor="middle" dominant-baseline="central">post-save hook</text><text class="mono" x="1130" y="539" text-anchor="middle" dominant-baseline="central">issueRESOLVEDPostSaveHook</text></g>
+<line class="cn" x1="180" y1="250" x2="208" y2="250" marker-end="url(#wfar)"/>
+<line class="cn" x1="410" y1="250" x2="448" y2="250" marker-end="url(#wfar)"/>
+<line class="cn" x1="680" y1="250" x2="718" y2="250" marker-end="url(#wfar)"/>
+<line class="cn" x1="545" y1="280" x2="545" y2="378" marker-end="url(#wfar)"/>
+<line class="cn" x1="630" y1="411" x2="648" y2="411" marker-end="url(#wfar)"/>
+<line class="cn" x1="780" y1="411" x2="798" y2="411" marker-end="url(#wfar)"/>
+<line class="cn" x1="1000" y1="411" x2="1018" y2="411" marker-end="url(#wfar)"/>
+<path class="cn dash" d="M1130 380 L1130 364 L545 364 L545 378" marker-end="url(#wfar)"/>
+<path class="cn dash" d="M860 442 L860 498"/><path class="cn dash" d="M760 442 L760 470 L695 470 L695 498"/><path class="cn dash" d="M1130 442 L1130 498"/>
+<path class="cn dash" d="M1060 380 L1060 310 L805 310 L805 282" marker-end="url(#wfar)"/>
+<path class="cn dash" d="M1250 411 L1268 411 L1268 600 L100 600 L100 282" marker-end="url(#wfar)"/>
+<text class="mono" x="300" y="592">response: the entity and its allowed actions, or the error</text>
+<g id="wfpk"></g>
+</svg>
+</div>
+
+<div class="wf-controls">
+  <span class="wf-label">scenario</span>
+  <div class="wf-seg" id="wf-run"><button data-v="ok" class="on">resolve</button><button data-v="lacks">resolve, caller lacks issue.resolve</button><button data-v="invalid">close from ASSIGNED</button></div>
+  <span class="wf-label">tenant</span>
+  <div class="wf-seg" id="wf-tenant"><button data-v="base" class="on">globex (base beans)</button><button data-v="acme">acme (own resolve action)</button></div>
+  <span class="wf-label">view</span>
+  <div class="wf-seg" id="wf-mode"><button data-v="anim" class="on">Animate</button><button data-v="step">Step by step</button></div>
+  <span id="wf-animctl"><button id="wf-play">Play</button> <button id="wf-auto">Pause auto-play</button></span>
+  <span id="wf-stepctl" style="display:none"><button id="wf-back" aria-label="Previous step">← Back</button> <button id="wf-next" aria-label="Next step">Next →</button></span>
+</div>
+<div class="wf-dots" id="wf-dots" aria-label="Steps"></div>
+
+<div class="wf-panel">
+  <div class="wf-card"><div class="wf-step-n" id="wf-n">Step 1</div><div class="wf-step-t" id="wf-t"></div><p id="wf-d"></p></div>
+  <div class="wf-card"><h4 id="wf-hh">Exchange</h4><table class="wf-h"><tbody id="wf-h"></tbody></table></div>
+  <div class="wf-card"><h4 id="wf-ph">Payload</h4><pre class="wf-pre" id="wf-p"></pre></div>
+</div>
+</div>
+<script>
+(function(){
+const NS='http://www.w3.org/2000/svg',layer=document.getElementById('wfpk'),$=id=>document.getElementById(id);
+const C={req:'#ffab52',ok:'#4fd1c5',bad:'#ff6b6b',alt:'#90caf9'};
+const S={run:'ok',tenant:'base'};
+const CASE={ok:{ev:'resolve',acl:true},lacks:{ev:'resolve',acl:false},invalid:{ev:'close',acl:true}};
+const STATES=['opened','assigned','iscritical','autoclose','resolved','closed','review'];
+const HERE={opened:100,assigned:262,iscritical:427,autoclose:603,resolved:780,closed:940,review:1150};
+function moveTo(state){STATES.forEach(k=>{$('wf-s-'+k).querySelector('rect').setAttribute('class',k===state?'acc':'bx');});
+  $('wf-here').setAttribute('x',HERE[state]);}
+function labels(){const c=CASE[S.run],acme=S.tenant==='acme';$('wf-url').textContent='PATCH …/'+c.ev;
+  $('wf-sec').textContent='needs: issue.'+c.ev+(c.acl?'':' · caller lacks it');
+  $('wf-looks').textContent='ASSIGNED --'+c.ev+'-->';$('wf-exits').textContent='of the old state';
+  $('wf-acts').textContent=acme?'acmeIssueResolveAction':'issueResolveAction';
+  $('wf-res').textContent=acme?'acmeIssue… found':'acme… › issue… › default';moveTo('assigned');}
+function build(){
+  const c=CASE[S.run],ev=c.ev,acme=S.tenant==='acme',tenant=acme?'acme':'globex',s=[];
+  const act=acme?'acmeIssueResolveAction':'issueResolveAction',cls=acme?'AcmeResolveIssueAction':'ResolveIssueAction';
+  s.push({t:'A client raises an event',f:['wf-client','wf-s-assigned'],seg:['M170 250 L210 250'],hh:'Request',h:[['id','I-7','','path variable'],['eventID',ev,'','path variable'],['x-chenile-tenant-id',tenant]],ph:'HTTP request',
+    p:'PATCH /issue/I-7/'+ev+'\nx-chenile-tenant-id: '+tenant+'\n{"comment":"fixed in build 512"}',
+    d:'Issue I-7 is in ASSIGNED. The client does not say what the new state is; it says what happened, and the state machine decides the rest. Every event of every workflow uses this one operation.'});
+  s.push({t:'One operation, typed and guarded per event',f:['wf-hwy'],seg:['M210 250 L410 250'],hh:'Exchange',h:[['operation','processById','','the only event operation'],['bodyType','MinimalPayload','new','StmBodyTypeSelector'],['guarding authorities','issue.'+ev,'new','the event\'s acls'],['MCP tool','…_'+ev,'','one variant per event']],ph:'Why one operation',
+    p:'A method per event would put the flow in Java:\n  resolve(id, ResolvePayload)\n  close(id, ClosePayload) ...\nOne processById(id, eventID, payload) keeps it in\nthe states XML. StmBodyTypeSelector gives the\nbody its per-event type, taken from the 2nd type\nargument of the event\'s transitionTo(...).',
+    d:'Every event goes through one polymorphic operation, so a new event needs no new endpoint. The price is in the framework: StmBodyTypeSelector types the body per event, guards it with that event\'s acls and publishes one MCP tool per event.'});
+  if(!c.acl){
+    s.push({t:'403 before the workflow runs',f:['wf-client'],back:true,bad:true,seg:['M310 280 L310 600 L100 600 L100 282'],hh:'Response',h:[['status','403 Forbidden']],ph:'Response body',
+      p:'{"success":false,"code":"403",\n "description":"Forbidden"}',
+      d:'The caller lacks issue.resolve, so the request stops in the pipeline. The entity is not even loaded. Another event of the same operation may still be allowed for the same caller.'});
+    return s;
+  }
+  s.push({t:'The service loads the entity',f:['wf-svc','wf-store'],seg:['M410 250 L450 250','M450 250 L720 250'],hh:'Invocation',h:[['service','StateEntityServiceImpl'],['method','processById("I-7", "'+ev+'", payload)'],['entity','I-7 · ASSIGNED','new','EntityStore.retrieve']],ph:'One generic service',
+    p:'StateEntityServiceImpl<Issue>\n  retrieve(id)        // 404 if missing\n  stm.proceed(entity, eventID, payload)\n  store, then allowed actions',
+    d:'One generic service serves every workflow entity. It retrieves I-7 from the entity store and hands it, with the event and payload, to the state machine.'});
+  if(ev==='close'){
+    s.push({t:'No such transition from ASSIGNED',f:['wf-look','wf-s-assigned'],seg:['M545 280 L545 380'],hh:'STM',h:[['current state','ASSIGNED'],['event','close'],['transitions from ASSIGNED','resolve'],['result','invalid event','new']],ph:'What the STM checks',
+      p:'ASSIGNED allows: resolve\n"close" is not a transition of ASSIGNED\n→ STMException → 422',
+      d:'The event exists in the workflow, so typing and security passed, but it is not allowed in the state the entity is in. The state machine refuses it.'});
+    s.push({t:'422: invalid event or transition',f:['wf-client'],back:true,bad:true,seg:['M460 411 L450 411 L450 600 L100 600 L100 282'],hh:'Response',h:[['status','422'],['subError','WF-6001']],ph:'Response body',
+      p:'{"success":false,"code":"422",\n "description":"Invalid event or transition: …"}',
+      d:'Nothing was changed or stored. The allowed actions the client got with I-7 last time (only "resolve") would have told it not to offer "close".'});
+    return s;
+  }
+  s.push({t:'Is resolve allowed from ASSIGNED?',f:['wf-look'],seg:['M545 280 L545 380'],hh:'STM',h:[['current state','ASSIGNED'],['event','resolve'],['transition','ASSIGNED → isCritical','new'],['acls','issue.resolve','','the STM security strategy']],ph:'issue-states.xml',
+    p:'<manual-state id="ASSIGNED">\n  <on eventId="resolve" newStateId="isCritical"\n      meta-acls="issue.resolve"/>\n</manual-state>',
+    d:'The state machine looks up the transition for this event in the current state. It leads to isCritical, an automatic state: nobody waits there.'});
+  s.push({t:'The exit action of ASSIGNED runs',f:['wf-exit'],seg:['M630 411 L650 411'],hh:'STM',h:[['exit action','GenericExitAction']],ph:'Order of work',
+    p:'1. exit action of the old state\n2. transition action (+ second actions)\n3. set the new state\n4. entry action of the new state\n5. automatic state? compute the next\n   event and go again from 1',
+    d:'Every transition follows the same order. Each step is a component named in the states XML or found by convention, never a branch in a big switch.'});
+  s.push({t:'The resolver finds the transition action',f:['wf-resolver','wf-act'],seg:['M780 411 L800 411','M860 442 L860 500'],hh:'STMTransitionActionResolver',h:(acme?[['tries','acmeIssueResolveAction','new','x-chenile-tenant-id = acme'],['found','AcmeResolveIssueAction','new','acme\'s own bean']]:[['tries','globexIssueResolveAction','','no such bean'],['then','issueResolveAction','new','prefix + Event + Action'],['found','ResolveIssueAction','new']]).concat([['if nothing matches','issueBaseTransitionAction\'s default']]),ph:'Configuration (Java, not XML)',
+    p:'new STMTransitionActionResolver(\n    "issue", defaultAction, true,\n    "chenile-tenant-id")\n\n@Bean ResolveIssueAction issueResolveAction()\n@Bean AcmeResolveIssueAction\n    acmeIssueResolveAction()   // acme only',
+    d:acme?'The XML names no class. The resolver builds bean names from the event: first with the tenant from x-chenile-tenant-id, then without. Acme ships its own resolve action, so only acme gets it; nothing else changes.':'The XML names no class. The resolver builds bean names from the event: first with the tenant from x-chenile-tenant-id (globex has none), then the base name. The workflow stays readable by a business analyst, and a tenant or a trajectory overrides only what differs.'});
+  s.push({t:'Your logic runs, then the second actions',f:['wf-act','wf-second'],seg:['M860 500 L860 442','M760 442 L760 470 L695 470 L695 500'],hh:'In one transaction',h:[['1',cls+'.transitionTo','new','owned by the issue team'],['2','IssueMetricsAction · index 1','new','the metrics team\'s jar']],ph:'A second transition action',
+    p:'public class IssueMetricsAction extends\n    SecondSTMTransitionAction<Issue, MinimalPayload> {\n  IssueMetricsAction(MultipleCommandsRegistry<Issue,\n      MinimalPayload> registry) {\n    super(registry, 1, "resolve", "close");\n  }\n  public void transitionTo(Issue issue, ...) {\n    // update metrics for this event\n  }\n}',
+    d:'The main action runs first. Then MultipleCommandsRegistry runs every second action registered for "resolve", in index order. A second team ships its action in its own jar; it registers itself when the application starts and runs in the same transition.'});
+  s.push({t:'isCritical: an <if> decides the event',f:['wf-s-iscritical','wf-entry','wf-look'],seg:['M1000 411 L1020 411','M1130 380 L1130 364 L545 364 L545 380'],hh:'Automatic state',h:[['state','isCritical','new','entry action runs here too'],['condition','severity == \'CRITICAL\''],['value','false → "no"','new'],['next','autoCloseCheck']],ph:'issue-states.xml',
+    p:'<if id="isCritical"\n    condition="severity == \'CRITICAL\'"\n    then="yes" else="no">\n  <on eventId="yes" newStateId="REVIEW_PENDING"/>\n  <on eventId="no"  newStateId="autoCloseCheck"/>\n</if>',
+    d:'The STM enters isCritical, runs its entry action and finds it automatic, so it does not return. The <if> evaluates its condition on the entity and raises "no" itself; no Java is needed for a decision like this.',enter:'iscritical'});
+  s.push({t:'autoCloseCheck: a component decides',f:['wf-s-autoclose','wf-resolver','wf-look'],seg:['M545 380 L545 364 L1130 364 L1130 380','M1130 442 L1130 470 L905 470 L905 500'],hh:'Automatic state',h:[['state','autoCloseCheck','new'],['component','issueAutoCloseCheckAutoState','new','found by the resolver'],['returns','"keepOpen"','new'],['next','RESOLVED · manual']],ph:'issue-states.xml',
+    p:'<auto-state id="autoCloseCheck">\n  <on eventId="keepOpen" newStateId="RESOLVED"/>\n  <on eventId="close"    newStateId="CLOSED"/>\n</auto-state>\n\n// STMAutomaticStateComputation<Issue>\n// returns the next event',
+    d:'The next automatic state asks a component for the event. The resolver finds it by convention, with the same tenant and trajectory overrides. It answers "keepOpen", which leads to RESOLVED, a manual state, so the chain ends there. Automatic transitions skip the acl check.',enter:'autoclose'});
+  s.push({t:'RESOLVED: stored, then the post-save hook',f:['wf-entry','wf-hook','wf-store','wf-s-resolved'],seg:['M545 380 L545 364 L1130 364 L1130 380','M1130 442 L1130 500','M1060 380 L1060 310 L805 310 L805 282'],hh:'GenericEntryAction',h:[['currentState','RESOLVED','new'],['stateEntryTime · SLA','stamped','new'],['EntityStore.store','saved','new'],['post-save hook','issueRESOLVEDPostSaveHook','new','after the save returns']],ph:'Where the transaction ends',
+    p:'entity.setStateEntryTime(new Date());\nentityStore.store(entity);\npostSaveHook.execute(start, end, entity, map);\n\nNo transaction around the call:\n  the save has committed; the hook\'s\n  failure cannot undo it (after-effects).\nA transaction around the call:\n  the hook\'s failure rolls the save back.',
+    d:'The entry action stamps the entry time and SLA hours, stores the issue and only then calls the post-save hook for RESOLVED. Notifications and events belong here, after the save. Whether the hook sits inside the transaction depends on where you draw it.',enter:'resolved'});
+  s.push({t:'The response: new state, allowed actions',f:['wf-client'],back:true,seg:['M1240 411 L1268 411 L1268 600 L100 600 L100 282'],hh:'Response',h:[['mutatedEntity.currentState','RESOLVED'],['allowedActionsAndMetadata','close','new','acls issue.close']],ph:'Response body',
+    p:'{"success":true,"payload":{\n  "mutatedEntity":{"id":"I-7",\n    "currentState":{"stateId":"RESOLVED"}},\n  "allowedActionsAndMetadata":[\n    {"allowedAction":"close","acls":"issue.close"}]}}',
+    d:'One request moved I-7 through two automatic states to RESOLVED. The client gets the events allowed there, with their metadata; a UI builds its buttons from this list instead of hard-coding the workflow.'});
+  return s;
+}
+function rows(list){return list.map(r=>{const [k,v,c,t]=r;return '<tr class="'+(c||'')+'"><td>'+k+'</td><td>'+v+(t?'<span class="tag">'+t+'</span>':'')+'</td></tr>';}).join('');}
+let steps=[],i=-1,playing=false,auto=true,busy=false,dot=null,mode='anim',visible=false,started=false,token=0;
+function show(k){let _e='assigned';for(let q=0;q<=k;q++){if(steps[q]&&steps[q].enter)_e=steps[q].enter;}moveTo(_e);dots(k);const s=steps[k];$('wf-n').textContent='Step '+(k+1)+' of '+steps.length;
+  $('wf-t').textContent=s.t;$('wf-d').textContent=s.d;$('wf-hh').textContent=s.hh;$('wf-h').innerHTML=rows(s.h);$('wf-ph').textContent=s.ph;$('wf-p').textContent=s.p;}
+function dots(cur){const box=$('wf-dots');if(box.childElementCount!==steps.length){box.innerHTML='';steps.forEach((st,k)=>{const b=document.createElement('button');b.textContent=k+1;b.title=st.t;b.onclick=()=>{if(mode!=='step')setMode('step');jump(k);};box.appendChild(b);});}
+  [...box.children].forEach((b,k)=>{b.classList.toggle('cur',k===cur);b.classList.toggle('done',k<cur);});
+  if(mode==='step'){$('wf-back').disabled=cur<=0;$('wf-next').textContent=cur>=steps.length-1?'Start over ↺':'Next →';}}
+function color(s){return s.back?(s.bad?C.bad:C.ok):(s.alt?C.alt:C.req);}
+function ensureDot(){if(!dot){dot=document.createElementNS(NS,'circle');dot.setAttribute('r',7);layer.appendChild(dot);}}
+function place(k){ensureDot();const segs=steps[k].seg,p=document.createElementNS(NS,'path');p.setAttribute('d',segs[segs.length-1]);layer.appendChild(p);
+  const pt=p.getPointAtLength(p.getTotalLength());p.remove();dot.setAttribute('fill',color(steps[k]));dot.setAttribute('cx',pt.x);dot.setAttribute('cy',pt.y);}
+function jump(k){if(busy)return;playing=false;if(k<0)return;i=k;show(k);flash(steps[k].f);place(k);}
+function setMode(m){mode=m;playing=false;document.querySelectorAll('#wf-mode button').forEach(b=>b.classList.toggle('on',b.dataset.v===m));
+  $('wf-animctl').style.display=m==='anim'?'':'none';$('wf-stepctl').style.display=m==='step'?'':'none';
+  if(m==='step'){if(i<0){busy=false;next();}else dots(i);}else{$('wf-play').textContent='Play';}}
+function flash(ids){ids.forEach(id=>{const g=$(id);if(!g)return;g.classList.add('wf-hit');setTimeout(()=>g.classList.remove('wf-hit'),900);});}
+function travel(segs,col,cb){ensureDot();dot.setAttribute('fill',col);const run=token;
+  const ps=segs.map(d=>{const p=document.createElementNS(NS,'path');p.setAttribute('d',d);p.setAttribute('fill','none');layer.appendChild(p);return p;});
+  const L=ps.map(p=>p.getTotalLength()),T=L.reduce((a,b)=>a+b,0),V=0.3;let st=null;
+  function f(t){if(run!==token||!dot){ps.forEach(p=>p.remove());return;}if(st===null)st=t;let d=Math.min((t-st)*V,T),j=0;while(j<L.length-1&&d>L[j]){d-=L[j];j++;}
+    const pt=ps[j].getPointAtLength(Math.min(d,L[j]));dot.setAttribute('cx',pt.x);dot.setAttribute('cy',pt.y);
+    if((t-st)*V<T)requestAnimationFrame(f);else{ps.forEach(p=>p.remove());cb&&cb();}}
+  requestAnimationFrame(f);}
+function next(cb){if(busy)return;if(i>=steps.length-1){i=-1;}
+  i++;busy=true;const s=steps[i];show(i);flash(s.f);travel(s.seg,color(s),()=>{busy=false;cb&&cb();});}
+function play(){if(mode==='step')return;playing=true;$('wf-play').textContent='Playing…';
+  const go=()=>{if(!playing)return;next(()=>{if(i>=steps.length-1){playing=false;$('wf-play').textContent='Play again';if(auto)setTimeout(()=>{if(auto&&!playing&&visible){reset();play();}},3500);return;}setTimeout(go,1700);});};go();}
+function reset(){token++;busy=false;playing=false;i=-1;steps=build();$('wf-dots').innerHTML='';labels();if(dot){dot.remove();dot=null;}show(0);dots(-1);$('wf-n').textContent='Ready';$('wf-play').textContent='Play';}
+function seg(id,key){document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.toggle('on',x===b));S[key]=b.dataset.v;reset();if(mode==='step'){next();}else if(auto)play();});}
+seg('wf-run','run');seg('wf-tenant','tenant');
+$('wf-play').onclick=()=>{if(playing)return;if(i>=steps.length-1)reset();play();};
+$('wf-next').onclick=()=>{if(i>=steps.length-1){reset();}next();};
+$('wf-back').onclick=()=>{if(i>0)jump(i-1);};
+document.querySelectorAll('#wf-mode button').forEach(b=>b.onclick=()=>setMode(b.dataset.v));
+$('wfs').closest('.wf').addEventListener('keydown',e=>{if(mode!=='step')return;if(e.key==='ArrowRight'){e.preventDefault();$('wf-next').click();}if(e.key==='ArrowLeft'){e.preventDefault();$('wf-back').click();}});
+$('wf-auto').onclick=function(){auto=!auto;this.textContent=auto?'Pause auto-play':'Resume auto-play';if(!auto)playing=false;};
+if('IntersectionObserver' in window){new IntersectionObserver(es=>{visible=es[0].isIntersecting;if(visible&&auto&&!started&&mode==='anim'){started=true;play();}},{threshold:.25}).observe($('wfs'));}else{visible=true;}
+reset();
+})();
+</script>

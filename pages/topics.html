@@ -1,0 +1,48 @@
+---
+layout: default
+title: "Topics — how Chenile works, why, and how to use it"
+permalink: /topics/
+redirect_from:
+  - /how-it-works/
+summary: "Every Chenile topic, grouped into four themes. Each topic shows how it works, explains the idea behind it, and links to its developer guides and videos."
+---
+<div class="page-hero">
+  <div class="narrow">
+    <div class="kicker">Topics</div>
+    <h1>How Chenile works, why, and how to use it</h1>
+    <p class="lead">Chenile in {{ site.data.topics.size }} topics and four themes. A topic shows <strong>how it works</strong> (a step-by-step diagram), explains the <strong>concept</strong> behind it, and links to its <strong>developer guides</strong> and videos. Prefer a narrative? <a href="{{ '/concepts/' | relative_url }}">Read the story in order</a>.</p>
+  </div>
+</div>
+
+{% for th in site.data.themes %}
+<section class="{% cycle '', 'bg-soft' %}" id="{{ th.id }}">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Theme {{ forloop.index }}</span>
+      <h2>{{ th.title }}</h2>
+      <p class="lead">{{ th.blurb }}</p>
+    </div>
+    <div class="grid-3">
+      {% assign theme_topics = site.data.topics | where: "theme", th.id %}
+      {% for t in theme_topics %}
+      {% include topic-link.html topic=t %}
+      <div class="card topic-card" id="{{ t.id }}">
+        <h3><a href="{{ topic_link | relative_url }}">{{ t.title }}</a></h3>
+        <ul class="topic-faces">
+          {% if t.how_it_works %}<li><a class="face face-show" href="{{ t.how_it_works | relative_url }}">How it works</a></li>{% endif %}
+          {% for u in t.concepts %}{% assign c = site.concepts | where: "url", u | first %}
+            <li><a class="face face-why" href="{{ u | relative_url }}">Concept{% if t.concepts.size > 1 %}: {{ c.short | default: c.title }}{% endif %}</a></li>
+          {% endfor %}
+          {% for u in t.guides %}
+            <li><a class="face face-ref" href="{{ u | relative_url }}">Guide: {{ site.data.developer_docsnav.titles[u] | default: u }}</a></li>
+          {% endfor %}
+          {% for e in t.episodes %}{% assign ep = site.episodes | where: "slug", e | first %}
+            <li><a class="face face-watch" href="{{ ep.url | relative_url }}" title="{{ ep.title | escape }}">Watch episode {{ e | slice: 0, 2 | plus: 0 }}</a></li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endfor %}

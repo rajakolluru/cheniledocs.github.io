@@ -25,29 +25,16 @@ You do not write a "gateway version" and a "service version" of authorization. Y
 
 Every Chenile service has an entry in the **service registry** (`chenile-service-registry`). That entry is where operations are described and where policies are attached, through typed **extension keys** ([part 3](/concepts/03-service-policies/)). Because placement and tuning are configuration, moving a policy from the last mile to the gateway — or adding it in both places for defence in depth — is a registry change, not a refactor.
 
-```text
-gateway:                          last mile (per service):
-┌──────────────────────────┐      ┌───────────────────────────────┐
-│  Chenile auth gateway     │      │  Chenile interception pipeline │
-│  ─ authenticate (policy)  │─────▶│  ─ authenticate? (trusted)     │
-│  ─ rate-limit  (policy)   │      │  ─ authorize resource (policy) │
-│  ─ coarse authz (policy)  │      │  ─ tenancy      (policy)       │
-└──────────────────────────┘      │  ─ i18n / audit (policy)       │
-        edge                       │  ─▶ S1ServiceImpl.op1()        │
-                                   └───────────────────────────────┘
-   same interceptor contract in both boxes
-```
+The [How it works tab](/how-it-works/policies/) shows the two boxes side by side: the same interceptor contract at the edge and around each service.
 
 ## What Chenile gives you out of the box
 
 The pieces that make this work are spread across the framework's repositories, but they compose into one model:
-
-- **`chenile-core`** — the runtime substrate: the `ChenileExchange` model, the interceptor/orchestration pipeline, service and operation definitions, HTTP binding and state-machine support. This is the engine that runs policies at the last mile.
-- **`chenile-security`** — the contract-first auth framework: `auth-server`, **`gateway`**, and `resource-server` starters, plus the `security-interceptor`. This is how policies run at the edge, and how services trust the edge's decisions.
-- **`chenile-service-registry`** — the registry that binds policies to operations and carries their configuration.
-- **`chenile-proxies`** — call other Chenile services through their interface, locally or remotely, without hand-written transport, so the same policy model spans in-process and cross-process calls.
-- **`chenile-messaging`** — extends the model beyond HTTP to pub/sub (MQTT, Kafka, Azure, in-JVM) and the cloud-edge switch, so policies apply to event-driven entry points too.
-- **Chenile events** — other than HTTP, everything that starts work is an internal [Chenile event](/concepts/17-events/): a message on a topic, a schedule coming due (`chenile-scheduler`), a file landing in a folder (`chenile-filewatch`). Operations subscribe to events; the mapping from the external happening to the event is configuration.
+the core runtime runs policies at the last mile; `chenile-security` brings the auth gateway that runs them at the
+edge and lets services trust its decisions; the service registry binds policies to operations; proxies carry the
+same model across in-process and cross-process calls; and messaging and [Chenile events](/concepts/17-events/) extend
+it beyond HTTP to topics, schedules and files. The repositories and their layers are on the
+[Architecture](/architecture/) page, and the gateway and resource-server setup in the [security guide](/developer/security/).
 
 Because a policy is configuration-driven and orchestration-unaware, the *same* authorization interceptor can guard an HTTP request at the gateway, an internal proxy call at the last mile, and a message consumed from a queue.
 

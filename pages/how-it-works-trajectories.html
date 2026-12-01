@@ -1,0 +1,48 @@
+---
+layout: default
+title: "How it works — a trajectory, one header that changes beans and values along a request"
+permalink: /how-it-works/trajectories/
+summary: "How a Chenile trajectory works: one x-chenile-trajectory-id header, set by the caller or derived from a tenant, seen by every policy, swapping service beans declared by each service, layering configuration, and carried by proxies to the next deployable."
+---
+<div class="page-hero">
+  <div class="narrow">
+    {% include topic-tabs.html %}
+    <div class="kicker">How it works · Trajectories</div>
+    <h1>One header, a different path through the system</h1>
+    <p class="lead">A trajectory is a name carried in a request header. Each service declares what it does differently on that trajectory, configuration adds its own values for it, every policy can see it, and outgoing calls pass it on. Remove the header and the request takes the main path again.</p>
+  </div>
+</div>
+
+<section class="bg-ink" style="padding-top:56px">
+  <div class="wrap">
+    {% include trajectory-schematic.html %}
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="grid-3">
+      <div class="card">
+        <h3>Chosen by anything</h3>
+        <p>The caller can name the trajectory, or a pre-processor can derive it from a tenant, a region or a slice of traffic. Everything after that sees the same header.</p>
+      </div>
+      <div class="card">
+        <h3>Declared where it matters</h3>
+        <p>Services declare their own variants with <code>@ConditionalOnTrajectory</code>, configuration adds a trajectory layer, and workflows can follow it. Whatever declares nothing takes its main path.</p>
+      </div>
+      <div class="card">
+        <h3>Easy to measure, easy to end</h3>
+        <p>Policies can tag logs and metrics with the trajectory to compare it with the main path. Ending the experiment means removing a header mapping, a module and a configuration folder.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="bg-soft">
+  <div class="wrap" style="text-align:center">
+    <p style="margin:0"><a class="btn btn-ghost" href="{{ '/concepts/14-trajectories/' | relative_url }}">Why it is built this way →</a>
+      &nbsp; <a class="btn btn-ghost" href="{{ '/developer/trajectories/' | relative_url }}">Trajectories guide →</a>
+      &nbsp; <a class="btn btn-ghost" href="{{ '/concepts/08-configuration-management/' | relative_url }}">Configuration →</a>
+    </p>
+  </div>
+</section>

@@ -1,4 +1,5 @@
 ---
+section_tabs: architecture
 title: "Architecture"
 kicker: "How it fits together"
 permalink: /architecture/
@@ -39,7 +40,7 @@ This pipeline is the mechanism behind the whole policy story — interceptors *a
 
 ## The runtime model in one picture
 
-For how every transport (HTTP, proxies, MCP, brokers, schedules, file watch) reaches a service through its transport adapter and the one `ChenileEntryPoint`, see the animated schematic on [How it works](/how-it-works/). The picture below shows where policies run: at the gateway and at the last mile.
+For how every transport (HTTP, proxies, MCP, brokers, schedules, file watch) reaches a service through its transport adapter and the one `ChenileEntryPoint`, see the animated schematic on [How it works](/how-it-works/transports/). The picture below shows where policies run: at the gateway and at the last mile.
 
 <p><img src="/assets/img/chenile-architecture.svg" alt="Chenile runtime: a request flows from the client through the API gateway (authentication, rate-limiting, coarse authorization) into a service, where it becomes a ChenileExchange and runs through the interception pipeline of policies before reaching the pure business logic. The same interceptor contract runs in both the gateway and the last mile."></p>
 

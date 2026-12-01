@@ -1,7 +1,7 @@
 ---
 layout: default
 title: "How it works — one service, many transports"
-permalink: /how-it-works/
+permalink: /how-it-works/transports/
 summary: "A Chenile service is defined once. HTTP, proxies, AI agents, brokers and triggers reach it through transport adapters, and every adapter hands off to the same ChenileEntryPoint and chenile-highway."
 ---
 <div class="page-hero">
@@ -28,11 +28,11 @@ summary: "A Chenile service is defined once. HTTP, proxies, AI agents, brokers a
     <div class="grid-2">
       <div class="card">
         <h3>1 · Register a Chenile service</h3>
-        <p>A <code>@ChenileController</code> or a JSON definition describes the service once: its operations, parameters and body types. At startup it registers HTTP routes and event subscriptions. A non-REST <code>@ChenileController</code> is <strong>never invoked on a request</strong>; it is only the definition.</p>
+        <p>A <code>@ChenileController</code> or a JSON definition describes the service once: its operations, parameters and body types. At startup it registers event subscriptions, and HTTP routes for a JSON definition or a REST controller. A <code>@ChenileController</code> without <code>@RestController</code> is never invoked on a request and adds no HTTP route; it is only the definition.</p>
       </div>
       <div class="card">
         <h3>2 · Subscribe to HTTP</h3>
-        <p>A Spring <code>@RestController</code> sits <strong>in the request path</strong>: it receives the request and deflects it through <code>ControllerSupport</code>. Annotation and JSON services skip it, because <code>HttpEntryPoint</code> handles their routes directly.</p>
+        <p>A Spring <code>@RestController</code> sits <strong>in the request path</strong>: it receives the request and deflects it through <code>ControllerSupport</code>. JSON-defined services have no controller: <code>HttpEntryPoint</code> handles their routes directly.</p>
       </div>
       <div class="card">
         <h3>3 · Subscribe to a Chenile event</h3>
@@ -55,7 +55,7 @@ summary: "A Chenile service is defined once. HTTP, proxies, AI agents, brokers a
     </div>
     <div class="grid-3">
       <div class="card"><h3><code>ControllerSupport</code></h3><p>Spring <code>@RestController</code> classes call <code>process(...)</code>. <a href="{{ '/developer/runtime-internals/' | relative_url }}">Runtime internals →</a></p></div>
-      <div class="card"><h3><code>HttpEntryPoint</code></h3><p>Routes registered from annotation and JSON service definitions. <a href="{{ '/concepts/annotation-based-services/' | relative_url }}">Annotation services →</a></p></div>
+      <div class="card"><h3><code>HttpEntryPoint</code></h3><p>Routes declared in JSON service definitions, with no controller class in the path. <a href="{{ '/developer/service-definition-json/' | relative_url }}">Service definition JSON →</a></p></div>
       <div class="card"><h3><code>LocalProxyInvoker</code></h3><p>A proxy call to a service in the same deployable. A remote proxy becomes an HTTP client instead. <a href="{{ '/how-it-works/proxies/' | relative_url }}">Proxies, near and far →</a></p></div>
       <div class="card"><h3><code>ChenileMCP</code></h3><p>AI tool calls over MCP Streamable HTTP, with the caller's headers. <a href="{{ '/developer/mcp/' | relative_url }}">MCP →</a></p></div>
       <div class="card"><h3><code>EventProcessor</code></h3><p>Chenile events from brokers, schedules, file watch and triggers; one exchange per subscriber. <a href="{{ '/developer/entry-points/' | relative_url }}">Events →</a></p></div>

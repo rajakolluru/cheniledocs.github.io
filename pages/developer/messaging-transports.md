@@ -9,6 +9,32 @@ permalink: /developer/messaging-transports/
 
 [Chenile messaging](/concepts/07-messaging-abstraction/) is one interface (`ChenilePub` / `ChenileSub`) with swappable implementations. This guide covers configuring each concrete transport. In every case you depend on **`chenile-pub-sub` + one transport module**, and publish/subscribe through the same abstractions (`ChenilePub`, `@EventsSubscribedTo`).
 
+## The interface
+
+Services depend only on `chenile-pub-sub`. Publishing is `ChenilePub`, consuming is `ChenileSub`; the transport
+module you add implements both.
+
+```java
+public interface ChenilePub {
+    void publish(String topic, String payload, Map<String,Object> properties);
+    void asyncPublish(String topic, String payload, Map<String,Object> properties);
+    // publish addressed to a service operation, resolved via the service registry
+    void publishToOperation(String service, String operationName,
+                            String payload, Map<String,Object> properties);
+}
+```
+
+Consuming is another:
+
+```java
+public interface ChenileSub {
+    void messageArrived(String topic, String message, Map<String,Object> headers);
+}
+```
+
+`publishToOperation` addresses a service operation instead of a raw topic; the topic is resolved through the
+service registry.
+
 ## Choosing modules
 
 | Module | Use when |

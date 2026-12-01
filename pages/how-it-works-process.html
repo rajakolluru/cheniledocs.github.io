@@ -1,0 +1,49 @@
+---
+layout: default
+title: "How it works — a process that splits, runs in parallel and aggregates"
+permalink: /how-it-works/process-management/
+summary: "How Chenile process management runs a long job: a recorded trigger starts a tree of processes on the state machine; each state change and its next task commit together in a durable outbox, with no XA; workers in their own deployables consume per-client topics; completion chains the next process; and the operations UI shows the whole run."
+---
+<div class="page-hero">
+  <div class="narrow">
+    {% include topic-tabs.html %}
+    <div class="kicker">How it works · Process management</div>
+    <h1>Split, run in parallel, aggregate, durably</h1>
+    <p class="lead">A trigger starts a long job: a tree of processes stored in your database. Each one walks a state machine; every consequence of every step is written to a durable outbox in the same transaction; workers in their own deployables do the splitting, the work and the aggregation and report back; and when the job ends, the next one in the chain begins.</p>
+  </div>
+</div>
+
+<section class="bg-ink" style="padding-top:56px">
+  <div class="wrap">
+    {% include process-schematic.html %}
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="grid-3">
+      <div class="card">
+        <h3>Nothing is lost, and no XA</h3>
+        <p>A state change and the commands it causes (start a worker, create a child, signal the parent, announce completion) commit together in one database transaction. A dispatcher runs them later, with retries and a dead-letter state for replay, so no distributed transaction with the broker is needed.</p>
+      </div>
+      <div class="card">
+        <h3>Nothing is counted twice</h3>
+        <p>Delivery is at least once, so every effect has an idempotency key: a child counts toward its parent once, a successor starts once, a worker start is recorded once, whatever is replayed.</p>
+      </div>
+      <div class="card">
+        <h3>Workers scale apart, per client</h3>
+        <p>Workers are plain typed listeners in their own deployables, which never touch the process database; JGen generates the server and the workers separately. Topics can be named per client, so each client's workers scale on their own and no client is a noisy neighbour.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="bg-soft">
+  <div class="wrap" style="text-align:center">
+    <p style="margin:0"><a class="btn btn-ghost" href="{{ '/concepts/19-process-management/' | relative_url }}">Why it is built this way →</a>
+      &nbsp; <a class="btn btn-ghost" href="{{ '/developer/process-management/' | relative_url }}">Process management guide →</a>
+      &nbsp; <a class="btn btn-ghost" href="{{ '/developer/process-outbox/' | relative_url }}">The durable outbox →</a>
+      &nbsp; <a class="btn btn-ghost" href="{{ '/tutorials/process-deployment/' | relative_url }}">The p1 tutorial →</a>
+    </p>
+  </div>
+</section>

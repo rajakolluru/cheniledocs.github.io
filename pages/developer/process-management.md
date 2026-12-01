@@ -13,7 +13,7 @@ Some work doesn't fit a single request/response: a long-running job that fans ou
 
 ## At a glance
 
-A trigger raises a `ProcessCreate` event that creates a root `Process`. The state machine drives it by type: a **leaf** executes directly; a **non-leaf** splits into children, waits for all of them, and aggregates — until it reaches a terminal state, `PROCESSED` or `PROCESSED_WITH_ERRORS`. On completion it emits a `ProcessCompletedEvent`, from which configured **successor** processes are created, so processes compose in sequence. Everything — process state, definitions, outbox, receipts and trigger idempotency — lives in your application's own database.
+A trigger raises a `ProcessCreate` event that creates a root `Process`. The state machine drives it by type: a **leaf** executes directly; a **non-leaf** splits into children, waits for all of them, and aggregates — until it reaches a terminal state, `PROCESSED` or `PROCESSED_WITH_ERRORS`. On completion it emits a `ProcessCompletedEvent`; when the process ended `PROCESSED`, configured **successor** processes are created from it, so processes compose in sequence. A process that ended `PROCESSED_WITH_ERRORS` stops the chain. Everything — process state, definitions, outbox, receipts and trigger idempotency — lives in your application's own database.
 
 ## Modules
 
@@ -97,7 +97,7 @@ Every worker type receives the **same** `config` map (copied, never mutated). Wo
   <div class="card">
     <div class="ic">📨</div>
     <h3><code>q-based-process-starter</code></h3>
-    <p>Publishes to a Chenile <a href="/concepts/07-messaging-abstraction/">pub/sub</a> topic named in the definition, forwarding <code>x-chenile-tenant-id</code>.</p>
+    <p>Publishes to a Chenile <a href="/concepts/07-messaging-abstraction/">pub/sub</a> topic named in the definition, forwarding <code>x-chenile-tenant-id</code>. Or name the topic per client with a template, <code>work-%{x-chenile-tenant-id}</code>, so each client gets its own workers.</p>
   </div>
   <div class="card">
     <div class="ic">🗄️</div>

@@ -1,0 +1,93 @@
+---
+layout: default
+title: "How it works — one Gherkin spec, two tests"
+permalink: /how-it-works/testing/
+summary: "How one Chenile Gherkin feature file runs as a unit test over Spring MockMvc and as an integration test over REST Assured."
+---
+<div class="page-hero">
+  <div class="narrow">
+    {% include topic-tabs.html %}
+    <div class="kicker">How it works · Testing</div>
+    <h1>One Gherkin spec, a unit test and an integration test</h1>
+    <p class="lead">The same <code>.feature</code> file runs in-process against the real Chenile pipeline and against a deployed server. Swap the glue, not the spec.</p>
+  </div>
+</div>
+
+<section class="bg-ink" style="padding-top:56px">
+  <div class="wrap">
+    {% include testing-schematic.html %}
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="grid-2">
+      <div class="card">
+        <div class="ic">🧪</div>
+        <h3>Unit / component — <code>cucumber-utils</code></h3>
+        <p>Spring MockMvc stands the service up in an ephemeral in-process instance and drives it from the outside. Because the request passes through the real Chenile pipeline, it exercises the service <strong>and its interceptors</strong> — governance is under test. Fast enough for every build.</p>
+      </div>
+      <div class="card">
+        <div class="ic">🌐</div>
+        <h3>Integration — <code>it-cucumber-utils</code> · <code>chenile-bdd</code></h3>
+        <p>The identical scenarios run over REST Assured against a really deployed server, verifying the wire, packaging, config and environment. <code>it-cucumber-sec-utils</code> does the same for secured endpoints. Same spec, run against staging.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="bg-soft">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">The test harness</span>
+      <h2>Every test makes the whole call, with the policies on</h2>
+      <p class="lead">Chenile does not test a method in isolation. A test sends an HTTP request through the real pipeline, with the same interceptors the deployed service runs, and can bring up real brokers and an identity provider. The harness for all of it comes with Chenile.</p>
+    </div>
+    <div class="grid-3">
+      <div class="card">
+        <h3>Its own Chenile configuration</h3>
+        <p>A service's tests load their own Chenile properties: <code>TestService.properties</code> points <code>chenile.properties</code> at <code>TestService-chenile.properties</code>, which sets the test monolith name, the service definitions and the interceptors. With security on, it sets <code>chenile.post.processors=securityInterceptor</code>, so every test request is checked like a production one.</p>
+      </div>
+      <div class="card">
+        <h3>MockMvc, not a method call</h3>
+        <p>The request goes through Spring MVC, the Chenile entry point and every interceptor, in a Spring test context, without opening a port. Request binding, headers, security, tenancy and the <code>GenericResponse</code> envelope are all under test, which a plain JUnit test of the service class never reaches.</p>
+      </div>
+      <div class="card">
+        <h3>Real infrastructure, by inheritance</h3>
+        <p>Extend a base class and Testcontainers starts the real thing, then points the test's configuration at it:</p>
+        <ul style="margin:8px 0 0;padding-left:18px">
+          <li><code>KafkaBaseTest</code>: a Kafka broker; sets <code>spring.kafka.bootstrap-servers</code></li>
+          <li><code>MqttBaseTest</code>: a HiveMQ broker; sets <code>pubsub.mqtt.connection.ServerURIs</code></li>
+          <li><code>BaseSecurityTest</code>: a Keycloak with realms <code>tenant0</code> and <code>tenant1</code>, each with a normal and a premium user</li>
+        </ul>
+      </div>
+    </div>
+    <div class="grid-2" style="margin-top:22px">
+{% highlight text %}
+// A Kafka-backed service test: inherit the broker
+public class TestKafka extends KafkaBaseTest { … }
+
+// A secured scenario gets a real token from the container
+When I construct a REST request with authorization header
+     in realm "tenant0" for user "t0-premium" and password "t0-premium"
+And I POST a REST request to URL "/order" with payload
+"""
+{"item":"pen","qty":2}
+"""
+Then success is true
+{% endhighlight %}
+      <div class="card">
+        <h3>Where they live</h3>
+        <p><code>KafkaBaseTest</code> and <code>MqttBaseTest</code> are in <code>cucumber-mqtt-utils</code> (chenile-messaging, package <code>org.chenile.mqtt.test</code>); <code>BaseSecurityTest</code> and the security steps are in <code>cucumber-sec-utils</code> (chenile-security). JGen's process management blueprint generates server and worker tests that already extend <code>KafkaBaseTest</code>. Generated service tests use an in-memory H2 database by default; Testcontainers can run a real one too, as the JDBC query catalog's PostgreSQL tests do.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap" style="text-align:center">
+    <p style="margin:0"><a class="btn btn-ghost" href="{{ '/concepts/06-bdd-testing/' | relative_url }}">Why BDD this way →</a>
+      &nbsp; <a class="btn btn-ghost" href="{{ '/get-started/' | relative_url }}">Try it in the quickstart →</a>
+    </p>
+  </div>
+</section>

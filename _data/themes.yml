@@ -1,0 +1,13 @@
+# The four themes that group Chenile's topics, in reading order. Topics are in _data/topics.yml.
+- id: foundations
+  title: "Foundations"
+  blurb: "The service model and its policies."
+- id: runtime
+  title: "Runtime and integration"
+  blurb: "How calls and events reach a service."
+- id: data
+  title: "Data and workflows"
+  blurb: "State machines, queries and long-running processes."
+- id: platform
+  title: "Platform and tooling"
+  blurb: "Tenants, variants, configuration and code generation."

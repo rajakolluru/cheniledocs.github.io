@@ -1,28 +1,70 @@
 ---
 layout: default
 ---
-{% assign docs_sidebar = site.data.developer_docsnav %}
-{% if page.docs_section == "release-notes" %}
-  {% assign docs_sidebar = site.data.release_notes_nav %}
-{% endif %}
+{% assign dev = site.data.developer_docsnav %}
 <div class="docwrap wrap">
-  <aside class="docside" aria-label="{{ docs_sidebar.section }} navigation">
+  {% if page.docs_section == "release-notes" %}{% assign rn = site.data.release_notes_nav %}
+  <aside class="docside" aria-label="{{ rn.section }} navigation">
     <button class="docside-toggle" aria-label="Toggle section menu">☰ On this section</button>
     <nav class="docside-nav">
       <div class="docside-group">
-        <div class="docside-title">{{ docs_sidebar.section }}</div>
+        <div class="docside-title">{{ rn.section }}</div>
         <ul>
-          {% for item in docs_sidebar.items %}
+          {% for item in rn.items %}
           <li><a href="{{ item.url | relative_url }}"{% if page.url == item.url %} class="active" aria-current="page"{% endif %}>{{ item.title }}</a></li>
           {% endfor %}
         </ul>
       </div>
     </nav>
   </aside>
+  {% else %}
+  <aside class="docside" aria-label="{{ dev.section }} navigation">
+    <button class="docside-toggle" aria-label="Toggle section menu">☰ On this section</button>
+    <nav class="docside-nav">
+      <div class="docside-group">
+        <div class="docside-title">{{ dev.section }}</div>
+        <ul>
+          <li><a href="{{ dev.home.url | relative_url }}"{% if page.url == dev.home.url %} class="active" aria-current="page"{% endif %}>{{ dev.home.title }}</a></li>
+          <li><a href="{{ '/tutorials/' | relative_url }}"{% if page.url contains '/tutorials/' %} class="active" aria-current="page"{% endif %}>Tutorials</a></li>
+        </ul>
+      </div>
+      {% for th in site.data.themes %}
+      <div class="docside-group">
+        <div class="docside-title">{{ th.title }}</div>
+        <ul>
+          {% assign theme_topics = site.data.topics | where: "theme", th.id %}
+          {% for t in theme_topics %}{% for u in t.guides %}
+          <li><a href="{{ u | relative_url }}"{% if page.url == u %} class="active" aria-current="page"{% endif %}>{{ dev.titles[u] | default: u }}</a></li>
+          {% endfor %}{% endfor %}
+        </ul>
+      </div>
+      {% endfor %}
+      <div class="docside-group">
+        <div class="docside-title">Contributing</div>
+        <ul>
+          {% for u in dev.contributing %}
+          <li><a href="{{ u | relative_url }}"{% if page.url == u %} class="active" aria-current="page"{% endif %}>{{ dev.titles[u] | default: u }}</a></li>
+          {% endfor %}
+        </ul>
+      </div>
+    </nav>
+  </aside>
+  {% endif %}
   <article class="doccontent doc">
     {{ content }}
   </article>
 </div>
+{% if page.mermaid %}
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  document.querySelectorAll('pre > code.language-mermaid').forEach(function (code) {
+    var div = document.createElement('div'); div.className = 'mermaid'; div.textContent = code.textContent;
+    var pre = code.parentElement; (pre.closest('.highlighter-rouge') || pre).replaceWith(div);
+  });
+  mermaid.initialize({ startOnLoad: false, theme: 'neutral' });
+  mermaid.run();
+</script>
+{% endif %}
 <script>
 (function(){
   var t=document.querySelector('.docside-toggle'),n=document.querySelector('.docside-nav');

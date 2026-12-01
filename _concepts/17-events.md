@@ -28,45 +28,34 @@ and the payload is converted to the subscriber's input type the same way.
 
 ## Subscribing
 
-An operation subscribes to an event id, either with an annotation on the controller method:
-
-```java
-@PostMapping("/scheduled-report/generate")
-@EventsSubscribedTo("scheduledReport")
-public ResponseEntity<GenericResponse<ScheduledReportResult>> generate(
-        HttpServletRequest request, @RequestBody ScheduledReportRequest body) {
-    return process(request, body);
-}
-```
-
-or with `"eventSubscribedTo": ["scheduledReport"]` on the operation in a JSON service definition. The operation
-above keeps its HTTP door too: it runs on `POST /scheduled-report/generate` and whenever `scheduledReport` is
-raised.
-
-Several operations may subscribe to one event, and one operation may subscribe to several events. The operation
-never learns what raised the event, unless it chooses to read the [standard headers](#the-headers-every-event-carries).
+An operation declares the event ids it subscribes to, next to the HTTP route it may also have, so one operation can
+keep its HTTP door and also run whenever `scheduledReport` is raised. Several operations may subscribe to one event,
+and one operation may subscribe to several. The operation never learns what raised the event, unless it chooses to
+read the standard headers every event carries. The annotation, the JSON form and the headers are in the
+[events guide](/developer/entry-points/).
 
 ## Mapping external events onto Chenile events
 
-| External event | What maps it | Configured as |
-|---|---|---|
-| A cron schedule becomes due | [chenile-scheduler](/developer/entry-points/#schedules) | `eventId` on a schedule (JSON file, code, or the database with chenile-scheduler-db) |
-| A file lands in a watched folder | [chenile-filewatch](/developer/entry-points/#file-watch) | `eventId` on a file watch definition (defaults to the file watch id); one event per record |
-| A message arrives on a topic | [chenile-messaging](/concepts/07-messaging-abstraction/) (Kafka, MQTT, Azure, in-JVM) | `chenile.kafka.consumer.topic-bindings` maps a Kafka topic to an event id (by default the event id is the topic); `chenile.mqtt.topic-bindings` does the same for MQTT (opt-in) |
-| A trigger is posted | `POST /trigger` | the `eventId` in the request |
-| Code raises it | `TriggerService.trigger(...)` | the `eventId` on `TriggerInput` |
+| External event | What maps it onto a Chenile event |
+|---|---|
+| A cron schedule becomes due | chenile-scheduler |
+| A file lands in a watched folder | chenile-filewatch, one event per record |
+| A message arrives on a topic | [chenile-messaging](/concepts/07-messaging-abstraction/): Kafka, MQTT, Azure, in-JVM |
+| A trigger is posted | `POST /trigger` |
+| Code raises it | `TriggerService` |
 
 Because the mapping is configuration, the same subscriber can be driven by a nightly schedule in one deployment, a
-dropped file in another and a Kafka topic in a third, without a change to its code.
+dropped file in another and a Kafka topic in a third, without a change to its code. How each source is configured is
+in the [events guide](/developer/entry-points/).
 
 ## One door for internal sources: the TriggerService
 
 The scheduler, file watch and the `/trigger` endpoint all raise their events through one contract,
 `TriggerService` (module `chenile-trigger`, in chenile-core). It gives every source the same rules:
 
-- **An idempotency key per source.** A schedule uses `schedule:<id>:<scheduled fire time>`, a file record uses
-  `file:<file watch id>:<file name>:<sha256 of the file>:<record index>`. A repeated key is ignored, so a schedule
-  fired by two nodes, or a file reprocessed after a crash, raises its events once.
+- **An idempotency key per source.** Each source derives a key from what it is firing (a schedule and its fire
+  time, a file and a record). A repeated key is ignored, so a schedule fired by two nodes, or a file reprocessed
+  after a crash, raises its events once.
 - **Tenant rules.** The tenant comes from the caller's context or the source's configuration, and a caller cannot
   raise an event for another tenant.
 - **A trigger id and a status** for every accepted trigger.
@@ -83,18 +72,6 @@ the schedules, the file watches or the subscribers. See the [trigger framework](
 
 Messaging is the exception: a consumer raises its event directly, because the broker already retries and dead-letters
 failed messages (Kafka's `.DLT` topics).
-
-## The headers every event carries
-
-| Header | Set by | Value |
-|---|---|---|
-| `x-chenile-event-source` | the trigger service | `CRON`, `FILE`, `API` or `EXTERNAL` |
-| `x-chenile-trigger-id` | the trigger service | the accepted trigger's id; callers cannot choose it |
-| `x-chenile-tenant-id` | every source | the tenant |
-| `x-chenile-schedule-id`, `x-chenile-scheduled-fire-time`, `x-chenile-fire-time` | the scheduler | which schedule fired, and when |
-| `x-chenile-file-watch-id`, `x-chenile-file-name`, `x-chenile-record-index` | file watch | which file and record |
-
-A subscriber binds any of them as a `HEADER` parameter, or takes them all with a `HEADERS` parameter.
 
 ## What subscribers own
 

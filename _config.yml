@@ -17,8 +17,7 @@ email: raja@ajapros.com
 url: "https://chenile.org"
 baseurl: ""
 
-github_repo: "https://github.com/rajakolluru"
-docs_url: "https://cheniledocs.github.io"
+github_repo: "https://github.com/ajapros"
 maven_version: "2.1.37"
 
 # Build settings
@@ -60,5 +59,6 @@ exclude:
 
 plugins:
   - jekyll-feed
+  - jekyll-redirect-from
 
 youtube_channel: "https://www.youtube.com/@chenile-t1p"

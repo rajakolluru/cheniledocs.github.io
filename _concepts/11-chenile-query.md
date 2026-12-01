@@ -1,54 +1,135 @@
 ---
-title: "Chenile Query: metadata-driven search over MyBatis"
+title: "Chenile Query: CQRS with MyBatis, named queries and security built in"
 short: "Chenile Query"
 order: 11
-summary: "Describe a query's columns in JSON, pair it with a MyBatis mapper, and Chenile gives you a filter/sort/paginate/download REST endpoint — with no Java code — from the chenile-query-workflow-blueprints repo."
+summary: "Chenile separates reading from writing. Commands use JPA through Spring repositories; queries use MyBatis over views shaped for reading. A named query is a JSON definition and a select, served by one endpoint with filters, sorting, paging, per-query acls, relationship-based filters, per-tenant databases, workflow actions per row and an MCP tool, with JSON maps or DTOs as you prefer."
 ---
 
-## CQRS, the easy way
+## Commands and queries want different tools
 
-Chenile separates the *command* side (services and workflows that change state) from the *query* side (read-optimized search). **Chenile Query** — in `chenile-query-workflow-blueprints` — is the read side: a metadata-driven search framework backed by **MyBatis**.
+Chenile wants applications to follow CQRS, command query responsibility segregation, without effort. The two sides
+use different frameworks because they have different needs.
 
-The headline is what you *don't* write. To add a searchable query you configure two files and write **no Java**:
+**Commands use an ORM.** Changing state means loading an aggregate, enforcing its rules and saving it, with
+optimistic locking, cascades, auditing and every kind of persistence mapping. JPA and Hibernate do this well, and
+Spring Data repositories put a simple API on top. Chenile's services and workflows store their entities this way.
 
-1. a **MyBatis mapper** (the SQL), and
-2. a **JSON metadata** file describing the queryable columns.
+**Queries do not.** An ORM is the wrong tool for reading, for three reasons:
 
-Chenile turns that into a REST endpoint that supports filtering, `like`/`contains` matches, sorting, pagination, downloads and canned reports.
+- **Queries should not read the entity tables.** CQRS recommends reading from views, ordinary or materialised,
+  rather than from the tables the commands write. The joins are done up front, calculations and aggregations can be
+  computed beforehand, and a materialised view acts as a cache. An entity model maps tables, not views shaped for
+  one screen.
+- **Consumers need DTOs, not entities.** A screen listing accounts does not want an `Account` entity. It wants the
+  account with the customer's first and last name, the branch and the balance: fields from several entities in one
+  row.
+- **Filters cross entities.** "All accounts that belong to someone whose last name is Smith" filters on one entity
+  and returns another. In an ORM that becomes a join query written by hand anyway.
 
-## The query metadata
+So the query side uses [MyBatis](https://mybatis.org/mybatis-3/). MyBatis is a mapper, not an ORM: you write the
+SQL, against a view if you like, and it maps the result set to maps or to classes. That is exactly what the read
+side needs, and nothing more.
 
-Each column is declared once, with the capabilities it should expose:
+The [How it works tab](/how-it-works/query/) follows one query from request to rows.
+
+## A query is configuration
+
+Chenile Query, in `chenile-query-workflow-blueprints`, is a generic query framework on top of MyBatis. A *named
+query* is two pieces of configuration and no Java:
+
+- **A MyBatis select**, in a mapper file. It reads whatever view or tables you choose and uses `${orderby}` and
+  `${pagination}` where sorting and paging go.
+- **A definition**, in JSON: the query's external name, the select it runs, its acls, whether it is sortable and
+  paginated, and metadata for each column.
 
 ```json
-{
-  "id": "Student.getAll",
-  "name": "students",
+{ "id": "Account.search", "name": "accounts",
+  "acls": ["QUERY_READ"], "paginated": true, "sortable": true,
+  "workflowName": "account",
   "columnMetadata": {
-    "name":   { "name": "name",   "columnType": "Text", "filterable": true, "likeQuery": true },
-    "branch": { "name": "branch", "columnType": "Text", "filterable": true, "containsQuery": true, "sortable": true },
-    "percentage": { "name": "percentage", "columnType": "Number", "filterable": true, "sortable": true }
-  }
-}
+    "lastName": { "filterable": true, "likeQuery": true },
+    "status":   { "filterable": true, "containsQuery": true },
+    "openedOn": { "filterable": true, "betweenQuery": true, "columnType": "Date" },
+    "balance":  { "sortable": true, "columnType": "Number" } } }
 ```
 
-`filterable`, `likeQuery`, `containsQuery` and `sortable` are the switches that decide what a caller may do with each column — the framework enforces them so clients can't craft arbitrary queries.
+Every named query is served by one operation, `POST /q/{name}`, with the same request and response shapes. The
+client sends plain values; the column metadata says how each one applies. A `likeQuery` column gets `%…%`, a
+`containsQuery` column becomes an `IN` list, a `betweenQuery` column takes a from–to pair, and a filter on a column
+that is not filterable is dropped.
 
-## Try it
+Around that the framework provides what every query needs:
 
-This is the query builder in miniature. Toggle the filters and sort; watch the `SearchRequest` Chenile would build, and the rows it returns — no Java involved:
+- **Sorting and paging.** For a sortable, paginated query it fills `${orderby}` and `${pagination}`. A client can
+  sort only on columns marked `sortable`; any other sort name is rejected with a 400 before SQL runs, because sort
+  names become part of the SQL. Totals come
+  from a companion `-count` select, or, where counting is too expensive, from fetching one row more than the page
+  to learn whether there is a next page. `countOnly` returns just the count.
+- **Columns for the client.** The response carries the column metadata, so a grid can build its columns, filters and
+  sort controls from it. A column can name a `dropDownQuery` whose values come back with it.
+- **Workflow awareness.** A query that names its workflow returns, with each row, the actions allowed in that row's
+  state. A `toDoList` request narrows the rows to the states the caller can act on, ordered by the query's lateness
+  columns when it has them.
 
-<div class="jsx" data-jsx="query"></div>
+The [`mybatisQuery` blueprint](/concepts/12-jgen/) generates a query module, mapper, definition and Cucumber tests
+included. The sample query services in chenile-samples have almost no Java at all.
 
-Behind the scenes a `SearchRequest` flows through the `SearchService` to a MyBatis-backed `QueryStore`, and comes back as a paginated `SearchResponse` (`SearchPaginationInfo`, `SortCriterion`, `ResponseRow`). Downloads (`DownloadFormat`) and saved **canned reports** (`CannedReport`) come along for free.
+## Security in the query itself
 
-## No code — generated by blueprint
+Read access is where most data leaks happen, so security is part of the query framework, not an afterthought.
 
-Because a query is just configuration, the [`mybatisQuery` blueprint](/concepts/12-jgen/) generates the whole module for you: a project with the mapper and metadata folders (by convention, `…query.service.mapper`) that depends on `chenile-query-controller`. The `student-query-service` and `order-query-service` projects in **chenile-samples** are complete working examples — open them and note that `src/main/java` is essentially empty.
+**Each query has its own acls.** One operation serves every query, but each named query is published as a variant
+of it with its own authorities, read from the tenant's definition of that query. With security on, a caller without
+`QUERY_READ` for `accounts` gets a 403 before any SQL runs.
+
+**Relationship- and attribute-based rules join the domain data.** ReBAC (relationship-based access, such as "I can
+see my reportees' accounts") and ABAC (attribute-based access, such as region or classification) are hard to bolt
+onto query results afterwards. Chenile keeps the security tables in the same consolidated database as the domain
+tables, so a select can simply join them. A server-side interceptor puts the caller's context into the request's
+system filters. The user filter that ships with Chenile Query, registered as a post-processor
+(`chenile.post.processors=queryUserFilterInterceptor`), adds `authIds`: the caller plus everyone who reports to them,
+found by a query of its own. The select joins its access table on that list. System filters are set only on the server: they are never read
+from a client's JSON, and neither the client's filters nor its custom variables can replace them. The rule is written once, in SQL, next to the
+data it protects, and paging and counting stay correct because the filtering happens in the database.
+
+## DTOs are optional
+
+Many consumers of queries never touch Java. A data grid reads JSON, and so does an AI agent. For them a Java DTO
+for the filters and another for the rows would only be ceremony. So the request is a JSON map of filters, and each
+row comes back as a map shaped by the select.
+
+When a Java caller does want types, nothing is lost: point the select's `resultType` or a `resultMap` at a DTO, and
+MyBatis maps the rows to it.
+
+## Every query is also a tool for agents
+
+The optional `query-mcp` module serves the same queries at `/mcp/q/{name}` and publishes each named query as its own
+MCP tool, `querySearch_accounts` and so on. Its input schema is built from the definition: the filters the query
+accepts, whether it pages and sorts, and its description. The agent is guarded by the same per-query acls, and the
+same relationship filters, as any other caller.
 
 ## Built for many tenants
 
-The query side is tenant-aware out of the box. A `QueryTenantResolver` resolves the current tenant, and `QueryDatasourcesProperties` lets each tenant read from its **own** query datasource — so the same endpoint serves every customer while each sees only its own rows. That's the thread we pick up in [part 13](/concepts/13-multi-tenant-saas/).
+The query side is multi-tenant out of the box:
 
-<div class="callout"><div class="t">Where to look</div>
-Model &amp; service: <code>QueryMetadata</code>, <code>ColumnMetadata</code>, <code>SearchRequest</code>/<code>SearchResponse</code>, <code>SearchService</code>, <code>QueryStore</code> in <code>query-api</code> / <code>chenile-query-service</code>; the endpoint in <code>chenile-query-controller</code>. Samples: <code>student-query-service</code>, <code>order-query-service</code>.</div>
+- **A database per tenant.** Queries run through a routing datasource that picks the database from the request's
+  `x-chenile-tenant-id`. A request without a tenant is refused, unless a default tenant is configured.
+- **A definition per tenant, when needed.** A tenant can have its own definition of a query, with other columns or
+  acls, under the same name. Every other tenant keeps the base definition.
+- **Definitions in a database.** Besides classpath files, definitions and mappers can be loaded from a JDBC catalog,
+  with a base scope and tenant scopes, so they can be managed in a database instead of shipped in the jar.
+
+That is the thread picked up in [part 13](/concepts/13-multi-tenant-saas/).
+
+## Try it
+
+The query builder in miniature. Toggle the filters and sort; watch the `SearchRequest` a client would send, and the
+rows it returns:
+
+<div class="jsx" data-jsx="query"></div>
+
+## Where to go next
+
+- [How it works: a named query](/how-it-works/query/), animated.
+- [The query guide](/developer/query-catalog/): definition files, the JDBC catalog, tenants and configuration.
+- [The mybatisQuery blueprint](/developer/jgen-blueprints/).

@@ -52,7 +52,7 @@ Polymorphic implementations usually take polymorphic inputs, so Chenile lets the
 - **`SubclassBodyTypeSelector`** picks a subclass from a top-level `"type"` discriminator registered in `SubclassRegistry`. An unknown or unparseable discriminator is a 400 (`PAYLOAD_CANNOT_BE_PARSED`).
 - **`StmBodyTypeSelector`** gives each workflow event its own payload type: it reads the second parameter of the resolved action's `transitionTo(...)`, or the event's `bodyType` metadata.
 
-The [typed process work listeners](/developer/process-deployment-tutorial/) show the pairing at its clearest: a `ServiceSelector` picks the worker bean from the message's `processType` and `workerType` headers, and a body-type selector reads that worker's generic type so the payload arrives as the worker's own class.
+The [typed process work listeners](/tutorials/process-deployment/) show the pairing at its clearest: a `ServiceSelector` picks the worker bean from the message's `processType` and `workerType` headers, and a body-type selector reads that worker's generic type so the payload arrives as the worker's own class.
 
 ## Choosing the interceptors
 

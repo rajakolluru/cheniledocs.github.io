@@ -79,4 +79,42 @@ Chenile customizes the Spring controller so that a service is *declared* to the 
 
 That seam is the whole point. Because business logic lives in the implementation and the framework owns the seam around it, **horizontal requirements never have to be written inside the service.** They become policies.
 
+## Three ways to write the definition, and how pure each one is
+
+The definition can be written in three places. All three produce the same service definition inside Chenile; they
+differ in how strictly they keep the definition apart from the request flow.
+
+**A JSON service definition.** The operations, their URLs and parameters are data in a JSON file, checked against the
+implementation at startup. There is no controller class at all: an HTTP request lands on Chenile's own entry point,
+which builds the exchange and runs the pipeline. Nothing you wrote sits between the caller and the policies.
+
+**`@ChenileController` on its own.** The definition is a Java class, but a class that is never executed. Chenile reads
+its annotations at startup to learn the operations, and every call goes to the implementation bean the controller
+names. The controller's methods are there only to carry the signatures: their bodies return a placeholder to keep the
+compiler happy and contain no logic. This is the purest form in Java. It adds no HTTP routes either, so such a service
+is reached through proxies, events, messaging and workflows; it is transport-neutral by construction.
+
+```java
+@ChenileController(value = "orderService", serviceName = "_orderService_")
+public class OrderController {
+    @ChenileOperation
+    public Order save(@ChenileBody Order order) {
+        return order;   // never called: it only declares the operation
+    }
+}
+```
+
+**`@ChenileController` together with `@RestController`.** The same class now does two jobs: it defines the service, and
+it is the first point of entry for a REST call. A request over HTTP enters the controller method, which hands it to
+Chenile with `process(...)`; a call through a proxy, an event or a message does not pass through it. That is a
+compromise of Chenile's own principle, because the definition now takes part in the request flow. It was made on
+purpose: the alternative is to write a Chenile controller and a REST controller with almost identical structure for
+every service, which duplicates the contract in two classes that must never drift apart.
+
+The trade-off is worth stating plainly, because it shows what Chenile values. Separation of concerns is the default
+and the ideal; where it would cost a second copy of the same contract, Chenile accepts a controller that declares
+*and* receives, and keeps everything else (the business logic, the policies) out of it. The controller still holds no
+logic: whichever form you choose, the code between the caller and the implementation is configuration and policies,
+never business rules.
+
 That is where the story goes next.

@@ -63,7 +63,7 @@
 <g id="s-t2"><rect class="src" x="30" y="800" width="180" height="40" rx="6"/><text class="ttl" x="120" y="820" text-anchor="middle" dominant-baseline="central">Ext HTTP trigger</text></g>
 
 <g id="b-rc"><rect class="acc" x="260" y="52" width="220" height="56" rx="6"/><text class="ttl" x="370" y="72" text-anchor="middle" dominant-baseline="central">@RestController</text><text class="sub" x="370" y="92" text-anchor="middle" dominant-baseline="central">Spring · in the request path</text></g>
-<g id="b-cc"><rect class="ghost" x="260" y="222" width="220" height="60" rx="6"/><text class="ttl" x="370" y="243" text-anchor="middle" dominant-baseline="central" style="fill:#bdbdbd">@ChenileController</text><text class="sub" x="370" y="264" text-anchor="middle" dominant-baseline="central">definition only · not in path</text></g>
+<g id="b-cc"><rect class="ghost" x="260" y="222" width="220" height="60" rx="6"/><text class="ttl" x="370" y="243" text-anchor="middle" dominant-baseline="central" style="fill:#bdbdbd">@ChenileController</text><text class="sub" x="370" y="264" text-anchor="middle" dominant-baseline="central">definition only · no HTTP route</text></g>
 <text class="mono" x="370" y="180" text-anchor="middle">Spring MVC route</text>
 <text class="mono" x="370" y="301" text-anchor="middle">registers routes at startup</text>
 <text class="mono" x="370" y="322" text-anchor="middle">local</text>
@@ -76,7 +76,7 @@
 <rect x="520" y="14" width="240" height="600" rx="10" fill="none" stroke="var(--accent)" stroke-opacity=".45" stroke-dasharray="6 5"/>
 <text class="grp" x="640" y="36" text-anchor="middle">Chenile transport adapters</text>
 <g id="b-cs"><rect class="bx" x="540" y="52" width="200" height="56" rx="6"/><text class="ttl" x="640" y="72" text-anchor="middle" dominant-baseline="central">ControllerSupport</text><text class="mono" x="640" y="92" text-anchor="middle" dominant-baseline="central">process(...)</text></g>
-<g id="b-hep"><rect class="bx" x="540" y="162" width="200" height="56" rx="6"/><text class="ttl" x="640" y="182" text-anchor="middle" dominant-baseline="central">HttpEntryPoint</text><text class="sub" x="640" y="202" text-anchor="middle" dominant-baseline="central">annotation and JSON routes</text></g>
+<g id="b-hep"><rect class="bx" x="540" y="162" width="200" height="56" rx="6"/><text class="ttl" x="640" y="182" text-anchor="middle" dominant-baseline="central">HttpEntryPoint</text><text class="sub" x="640" y="202" text-anchor="middle" dominant-baseline="central">JSON-defined routes</text></g>
 <g id="b-lpi"><rect class="bx" x="540" y="302" width="200" height="56" rx="6"/><text class="ttl" x="640" y="322" text-anchor="middle" dominant-baseline="central">LocalProxyInvoker</text><text class="sub" x="640" y="342" text-anchor="middle" dominant-baseline="central">Chenile proxy · local</text></g>
 <g id="b-mcp"><rect class="bx" x="540" y="382" width="200" height="56" rx="6"/><text class="ttl" x="640" y="402" text-anchor="middle" dominant-baseline="central">ChenileMCP</text><text class="sub" x="640" y="422" text-anchor="middle" dominant-baseline="central">tool callback</text></g>
 <g id="b-pse"><rect class="bx" x="540" y="460" width="200" height="56" rx="6"/><text class="ttl" x="640" y="480" text-anchor="middle" dominant-baseline="central">PubSubEntryPoint</text><text class="sub" x="640" y="500" text-anchor="middle" dominant-baseline="central">@ChenilePubSub invocation</text></g>
@@ -130,7 +130,7 @@
 <div class="controls">
   <span class="label">Send</span>
   <button onclick="txFire('rest')"><span class="dot" style="background:var(--http)"></span>REST call</button>
-  <button onclick="txFire('anno')"><span class="dot" style="background:var(--http)"></span>Annotation route</button>
+  <button onclick="txFire('anno')"><span class="dot" style="background:var(--http)"></span>JSON route</button>
   <button onclick="txFire('pub')"><span class="dot" style="background:var(--pub)"></span>Broker event</button>
   <button onclick="txFire('psb')"><span class="dot" style="background:var(--pub)"></span>Broker invocation</button>
   <button onclick="txFire('trg')"><span class="dot" style="background:var(--trg)"></span>Trigger</button>
@@ -187,8 +187,7 @@ function trigger(i,key){
 function fire(k){
   if(k==='rest'){const c=dot(C.http),svc=httpN++%2;st('REST call: the Spring @RestController handles it and deflects through ControllerSupport to ChenileEntryPoint.');
     travel(c,['M210 80 L258 80',['M260 80 L480 80','b-rc'],'M480 80 L538 80',['M540 80 L740 80','b-cs'],'M740 80 L808 80'],()=>core(c,80,svc));}
-  else if(k==='anno'){const c=dot(C.http),svc=httpN++%2;st('Annotation route: HttpEntryPoint takes the request directly. The @ChenileController class is never invoked.');
-    $('b-cc').classList.add('dim');setTimeout(()=>$('b-cc').classList.remove('dim'),1400);
+  else if(k==='anno'){const c=dot(C.http),svc=httpN++%2;st('JSON route: an operation defined in a JSON service definition. HttpEntryPoint takes the request directly; there is no controller class.');
     travel(c,['M210 190 L538 190',['M540 190 L740 190','b-hep'],'M740 190 L808 190'],()=>core(c,190,svc));}
   else if(k==='pub'){const i=pubN++%4,y=[498,544,590,636][i],n=['Kafka','Azure Event Hub','MQTT','JVM pub-sub'][i],c=dot(C.pub);flash('s-p'+i);
     st(n+' message: the consumer hands it to EventProcessor, which creates one exchange for each subscriber.');
@@ -220,7 +219,7 @@ window.txFire=fire;
 // Every box explains itself: a short note, the page that covers it and, where it exists, its Javadoc.
 const JD='https://javadoc.chenile.org/org/chenile/';
 const INFO={
-  'http':['HTTP client','Any caller over HTTP. The request lands on a Spring @RestController or on a route registered from a Chenile service definition.','/how-it-works/'],
+  'http':['HTTP client','Any caller over HTTP. The request lands on a Spring @RestController or on a route registered from a Chenile service definition.','/how-it-works/transports/'],
   's-px':['Chenile proxy','Call another Chenile service through its interface. A local service is invoked in-VM; a remote one becomes an HTTP call.','/concepts/09-registry-and-proxies/',JD+'proxy/builder/ProxyBuilder.html'],
   's-ai':['AI agent (MCP)','An agent calls Chenile operations as MCP tools, and every tool call runs through the same interceptor chain.','/developer/mcp/',JD+'mcp/model/ChenileMCP.html'],
   'broker':['Message broker','Kafka, Azure Event Hubs, MQTT or the in-JVM pub-sub. A message on a topic raises a Chenile event, or invokes one @ChenilePubSub operation.','/developer/messaging-transports/',JD+'pubsub/ChenilePub.html'],
@@ -228,11 +227,11 @@ const INFO={
   's-t1':['File watcher','A file landing in a watched folder raises one Chenile event per record.','/developer/entry-points/#file-watch',JD+'filewatch/handler/FileProcessor.html'],
   's-t2':['External HTTP trigger','POST /trigger raises a named event, accepted durably when process management is present.','/developer/trigger-framework/',JD+'trigger/EventTriggerService.html'],
   'b-rc':['@RestController','A Spring controller in the request path. It hands the call to ControllerSupport.process(...).','/developer/runtime-internals/',JD+'http/handler/ControllerSupport.html'],
-  'b-cc':['@ChenileController','Only a definition: it registers the routes at startup and is never in the request path.','/concepts/annotation-based-services/',JD+'http/annotation/ChenileController.html'],
+  'b-cc':['@ChenileController','Without @RestController it is only a definition: read at startup, never in the request path, and it adds no HTTP routes. Such a service is reached through proxies, events and messaging.','/developer/annotation-based-services/',JD+'http/annotation/ChenileController.html'],
   'b-pub':['Pub-sub consumers','chenile-messaging consumers, one per transport, behind one ChenilePub / ChenileSub interface.','/concepts/07-messaging-abstraction/',JD+'pubsub/ChenilePub.html'],
   'b-ts':['TriggerService','The one door for internal event sources. Direct by default; durable, with an outbox, under process management.','/developer/trigger-framework/',JD+'trigger/TriggerService.html'],
   'b-cs':['ControllerSupport','Base class of Chenile REST controllers: process(...) builds the exchange and calls the entry point.','/developer/runtime-internals/',JD+'http/handler/ControllerSupport.html'],
-  'b-hep':['HttpEntryPoint','Serves routes registered from annotation and JSON service definitions, with no controller class in the path.','/concepts/annotation-based-services/',JD+'http/handler/HttpEntryPoint.html'],
+  'b-hep':['HttpEntryPoint','Serves the routes declared in JSON service definitions, with no controller class in the path.','/developer/service-definition-json/',JD+'http/handler/HttpEntryPoint.html'],
   'b-lpi':['LocalProxyInvoker','Turns a local proxy call into a ChenileExchange and calls the entry point directly. No HTTP hop.','/concepts/09-registry-and-proxies/',JD+'proxy/invoker/LocalProxyInvoker.html'],
   'b-mcp':['ChenileMCP','Exposes operations as MCP tools; each tool call becomes a ChenileExchange.','/developer/mcp/',JD+'mcp/model/ChenileMCP.html'],
   'b-pse':['PubSubEntryPoint','A topic that names one service operation invokes just that operation.','/developer/messaging-transports/',JD+'pubsub/entry/PubSubEntryPoint.html'],

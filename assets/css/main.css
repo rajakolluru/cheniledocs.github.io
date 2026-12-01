@@ -113,6 +113,16 @@ p { margin: 0 0 1rem; }
 }
 .nav-drop:hover .nav-drop-menu { display: block; }
 .nav-drop-menu a { display: block; }
+/* Topics mega menu: one column per theme */
+.nav-inner { position: relative; }
+.nav-mega { position: static; }
+.nav-mega .nav-drop-menu { top: 58px; right: 0; left: auto; width: min(920px, 100%); padding: 18px 18px 12px; }
+.nav-mega .nav-drop-menu::before { content: ""; position: absolute; top: -16px; left: 0; right: 0; height: 16px; }
+.nav-mega-cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px 18px; }
+.nav-mega-title { font-size: .72rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--rose-deep); padding: 4px 12px 6px; }
+.nav-mega-cols a { font-size: .9rem; font-weight: 500; padding: 6px 12px; }
+.nav-mega-foot { display: flex; justify-content: space-between; border-top: 1px solid var(--line); margin-top: 10px; padding-top: 8px; }
+.nav-mega-foot a { display: inline-block; font-size: .88rem; }
 .nav-toggle { display: none; margin-left: auto; background: none; border: 0; font-size: 1.6rem; cursor: pointer; color: var(--ink); }
 
 /* ---------- Hero ---------- */
@@ -169,8 +179,8 @@ section { padding: 88px 0; }
 .story a { font-weight: 650; }
 
 /* ---------- Feature / card grids ---------- */
-.grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 22px; }
-.grid-2 { display: grid; grid-template-columns: repeat(2,1fr); gap: 22px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 22px; }
+.grid-2 { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 22px; }
 .card {
   background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius);
   padding: 26px; box-shadow: var(--shadow-sm); transition: box-shadow .2s, transform .2s;
@@ -236,7 +246,7 @@ pre code { background: none; color: inherit; padding: 0; }
 /* ---------- Footer ---------- */
 .footer { background: var(--ink); color: #b3a99a; padding: 56px 0 34px; }
 .footer a { color: #d8cfc0; }
-.footer-grid { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 28px; }
+.footer-grid { display: grid; grid-template-columns: 1.6fr repeat(4, 1fr); gap: 28px; }
 .footer h4 { color: #fff; font-size: .95rem; margin: 0 0 14px; letter-spacing: .02em; }
 .footer ul { list-style: none; margin: 0; padding: 0; }
 .footer li { margin-bottom: 9px; font-size: .93rem; }
@@ -269,6 +279,26 @@ pre code { background: none; color: inherit; padding: 0; }
 .pager a { font-weight: 650; }
 .toc-mini { background: var(--soft); border: 1px solid var(--line); border-radius: 12px; padding: 18px 22px; margin-bottom: 30px; }
 .toc-mini strong { display: block; margin-bottom: 8px; font-size: .85rem; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.toc-mini .toc-current { font-weight: 700; color: var(--ink); }
+.toc-mini .toc-theme { margin: 10px 0 4px; font-size: .72rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--rose-deep); }
+/* Homepage: the four themes under "Find your way in" */
+.themes-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 26px; margin-top: 44px; padding-top: 34px; border-top: 1px solid var(--line); }
+.themes-strip h3 { font-size: 1.02rem; margin: 0 0 6px; }
+.themes-strip h3 a { color: var(--ink); }
+.themes-strip p { color: var(--muted); font-size: .9rem; margin: 0 0 10px; }
+.themes-strip ul { list-style: none; margin: 0; padding: 0; }
+.themes-strip li a { display: block; font-size: .92rem; padding: 3px 0; }
+@media (max-width: 960px) { .themes-strip { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 680px) { .themes-strip { grid-template-columns: 1fr; } }
+.doc-source { color: var(--muted); font-size: .86rem; margin-top: -6px; }
+.doc .mermaid { margin: 18px 0; text-align: center; }
+/* Topic cards on /topics/ */
+.topic-card h3 a { color: var(--ink); }
+.topic-faces { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 6px; }
+.topic-faces .face { display: inline-block; font-size: .86rem; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--slate); }
+.topic-faces .face:hover { text-decoration: none; border-color: var(--rose-deep); color: var(--ink); }
+.topic-faces .face-show { background: var(--rose-deep); border-color: var(--rose-deep); color: #fff; font-weight: 700; }
+.topic-faces .face-show:hover { color: #fff; }
 
 /* ---------- Documentation sections ---------- */
 .docwrap { display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 44px; align-items: start; padding-top: 48px; padding-bottom: 80px; }
@@ -318,6 +348,10 @@ pre code { background: none; color: inherit; padding: 0; }
   .nav-links.open { display: flex; }
   .nav-links a { padding: 12px; }
   .nav-drop-menu { position: static; display: block; box-shadow: none; border: 0; padding: 0 0 0 14px; }
+  .nav-mega .nav-drop-menu { width: auto; padding: 0 0 0 14px; }
+  .nav-mega-foot { flex-direction: column; }
+  .nav-mega .nav-drop-menu::before { display: none; }
+  .nav-mega-cols { grid-template-columns: 1fr; }
   .nav-toggle { display: block; }
   .stats, .grid-3, .repo-grid { grid-template-columns: 1fr; }
   .story { grid-template-columns: 44px 1fr; gap: 16px; padding: 22px; }
@@ -477,14 +511,6 @@ pre code { background: none; color: inherit; padding: 0; }
 @media (max-width:980px){.chenaile-grid{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:760px){.chenaile{padding:36px 0 40px}.chenaile-inner{grid-template-columns:1fr;gap:20px;text-align:center}.chenaile-logo{max-width:300px;margin:0 auto}.chenaile-lead{margin:0 auto}.chenaile-grid{grid-template-columns:1fr;margin-top:28px}}
 @media (prefers-reduced-motion:reduce){.chenaile-tag{animation:none}}
-/* ChenAIle announcement bar (every page) */
-.announce{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;background:var(--grad);color:var(--ink);padding:9px 16px;font-size:.95rem;text-align:center;line-height:1.3}
-.announce:hover{text-decoration:none;filter:brightness(1.05)}
-.announce strong{font-family:var(--display);font-weight:800;font-size:1.02rem}
-.announce .ai-hl{color:#fff}
-.announce-pill{background:var(--ink);color:var(--orange);font-family:var(--mono);font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;padding:3px 9px;border-radius:999px;font-weight:700}
-.announce-go{font-weight:700;text-decoration:underline;text-underline-offset:3px}
-@media (max-width:760px){.announce-long{display:none}}
 .chenaile-card p a{color:var(--orange-light)}
 /* "AI" highlight in every ChenAIle spelling */
 .ai-hl{color:var(--orange)}
@@ -500,4 +526,3 @@ pre code { background: none; color: inherit; padding: 0; }
 
 /* ChenAIle icon */
 .nav-ico{width:22px;height:22px;vertical-align:-6px;margin-right:6px}
-.announce-ico{width:28px;height:28px;background:var(--ink);border-radius:50%;padding:2px}

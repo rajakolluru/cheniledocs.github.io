@@ -1,0 +1,100 @@
+---
+layout: default
+title: "How it works — one policy, the gateway and the last mile"
+permalink: /how-it-works/policies/
+summary: "How Chenile runs the same interceptor-based service policies at the API gateway and at the last mile inside each service."
+---
+<div class="page-hero">
+  <div class="narrow">
+    {% include topic-tabs.html %}
+    <div class="kicker">How it works · Service policies</div>
+    <h1>One policy model, two places to run it</h1>
+    <p class="lead">Security, logging, tenancy and the other horizontal concerns are written once as interceptors. The same contract runs at the API gateway and inside each service, and the service registry decides where each policy applies.</p>
+  </div>
+</div>
+
+<section class="bg-ink" style="padding-top:56px">
+  <div class="wrap">
+    {% include policies-schematic.html %}
+  </div>
+</section>
+
+<section class="bg-ink" style="padding-top:0">
+  <div class="wrap">
+    <div class="grid-2">
+      <div class="card" style="background:var(--ink-2);border-color:rgba(255,255,255,.12)">
+        <div class="ic">🛡️</div>
+        <h3 style="color:#fff">At the API gateway</h3>
+        <p style="color:#cabfb0">Terminate authentication, coarse authorization, rate-limiting and request normalization at the edge — so bad traffic never reaches your services. Chenile ships an auth gateway and resource-server starters in <code style="background:rgba(255,255,255,.1);color:#ffc98a">chenile-security</code>.</p>
+      </div>
+      <div class="card" style="background:var(--ink-2);border-color:rgba(255,255,255,.12)">
+        <div class="ic">🎯</div>
+        <h3 style="color:#fff">At the last mile</h3>
+        <p style="color:#cabfb0">Fine-grained authorization, multi-tenancy, i18n, idempotency and business-aware logging run inside each service's interception pipeline — where the domain context actually exists. Same interceptor contract, different deployment.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Adding a policy</span>
+      <h2>New policy data needs no framework change</h2>
+      <p class="lead">A policy is two things: the data that configures it, and the interceptor that enforces it. Chenile already knows how to carry the data. Write an annotation for it, mark that annotation with <code>@ChenileAnnotation</code>, and Chenile records it for every operation or service that uses it. <code>@SecurityConfig</code> works exactly this way.</p>
+    </div>
+    <div class="grid-2">
+      <div>
+{% highlight java %}
+// 1. The policy's data: any annotation, marked @ChenileAnnotation
+@Retention(RetentionPolicy.RUNTIME)
+@Target({ElementType.METHOD, ElementType.TYPE})
+@ChenileAnnotation
+public @interface AuditTrail {
+    String category();
+}
+
+// 2. Use it on an operation (or on the controller, for every operation)
+@PostMapping("/order/{id}/approve")
+@AuditTrail(category = "orders")
+@InterceptedBy("auditTrailInterceptor")
+public ResponseEntity<GenericResponse<Order>> approve(…) { … }
+
+// 3. The interceptor reads it from the exchange
+public class AuditTrailInterceptor extends BaseChenileInterceptor {
+    @Override
+    protected void doPostProcessing(ChenileExchange exchange) {
+        AuditTrail audit = getExtensionByAnnotation(AuditTrail.class, exchange);
+        if (audit == null) return;      // this operation is not audited
+        // record audit.category(), the user and the outcome
+    }
+}
+{% endhighlight %}
+      </div>
+      <div>
+        <div class="card">
+          <h3>What Chenile does with it</h3>
+          <p>At startup, Chenile scans each controller and each operation for annotations whose type carries <code>@ChenileAnnotation</code>, and stores them in the service and operation definitions it keeps in <code>ChenileConfiguration</code>, its registry of everything the deployable serves. Each one is kept twice: as the annotation itself, and as a map of its attributes under the annotation's simple name.</p>
+        </div>
+        <div class="card" style="margin-top:18px">
+          <h3>How an interceptor finds it</h3>
+          <p><code>exchange.getExtensionByAnnotation(AuditTrail.class)</code> (or the same helper on <code>BaseChenileInterceptor</code>) returns the operation's annotation, falling back to the one on the controller, so an operation can override a service-wide setting. No change to chenile-core, no registration code, no new model class.</p>
+        </div>
+        <div class="card" style="margin-top:18px">
+          <h3>Then decide where it runs</h3>
+          <p>Attach the interceptor to an operation with <code>@InterceptedBy</code> (or <code>interceptorComponentNames</code> on a service or operation in a JSON service definition), or to every service in the deployable with <code>chenile.pre.processors</code> / <code>chenile.post.processors</code>. Where an operation has no annotation, the interceptor returns early, as in the example.</p>
+          <p style="margin-top:10px;color:var(--muted)">Policies that must act before traffic reaches the service, such as rate limits, belong at the edge instead; publishing their data to the service registry for that is planned.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="bg-soft">
+  <div class="wrap" style="text-align:center">
+    <p style="margin:0"><a class="btn btn-ghost" href="{{ '/concepts/03-service-policies/' | relative_url }}">Why policies →</a>
+      &nbsp; <a class="btn btn-ghost" href="{{ '/concepts/04-policy-placement/' | relative_url }}">Where policies live →</a>
+      &nbsp; <a class="btn btn-ghost" href="{{ '/developer/security/' | relative_url }}">Security guide →</a>
+    </p>
+  </div>
+</section>

@@ -8,24 +8,32 @@ summary: "From a plain question about microservices to a concrete way of governi
   <div class="narrow">
     <div class="kicker">Why Chenile</div>
     <h1>The Chenile story</h1>
-    <p class="lead">The website and the YouTube series share one narrative arc. Read it end to end, or jump to any chapter.</p>
+    <p class="lead">The website and the YouTube series share one narrative arc, told in four themes. Read it end to end, or jump to any chapter. Looking for one subject? See <a href="{{ '/topics/' | relative_url }}">all topics</a>.</p>
   </div>
 </div>
-<section>
+{% include story.html %}
+{% for th in site.data.themes %}
+<section class="{% cycle '', 'bg-soft' %}" id="{{ th.id }}">
   <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Theme {{ forloop.index }}</span>
+      <h2>{{ th.title }}</h2>
+      <p class="lead">{{ th.blurb }}</p>
+    </div>
     <div class="rail">
-      {% assign chapters = site.concepts | sort: "order" %}
-      {% for c in chapters %}
-      {% include topic-url.html concept_url=c.url %}
+      {% for u in story %}{% if story_themes[forloop.index0] == th.id %}
+      {% assign c = site.concepts | where: "url", u | first %}
+      {% include topic-url.html concept_url=u %}
       <a class="story" href="{{ topic_url | relative_url }}">
-        <div class="step">{{ c.order }}</div>
+        <div class="step">{{ forloop.index }}</div>
         <div>
           <h3>{{ c.title }}</h3>
           <p>{{ c.summary }}</p>
-          <span>Read part {{ c.order }} →</span>
+          <span>{% if topic_url != u %}See how it works →{% else %}Read it →{% endif %}</span>
         </div>
       </a>
-      {% endfor %}
+      {% endif %}{% endfor %}
     </div>
   </div>
 </section>
+{% endfor %}

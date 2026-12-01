@@ -12,7 +12,7 @@ permalink: /
     <p class="lead">Chenile lets you write plain-Java services that hold nothing but business logic — then apply security, logging, tenancy, i18n and retries as reusable <em>service policies</em>, consistently at the API gateway <em>and</em> the last mile.</p>
     <div class="hero-actions">
       <a class="btn btn-primary" href="{{ '/get-started/' | relative_url }}">Get started →</a>
-      <a class="btn btn-light" href="{{ '/how-it-works/' | relative_url }}">See how it works</a>
+      <a class="btn btn-light" href="{{ '/how-it-works/transports/' | relative_url }}">See how it works</a>
       <a class="btn btn-light" href="{{ '/video-series/' | relative_url }}">▶ Watch the series</a>
     </div>
     <div class="hero-note">org.chenile · v{{ site.maven_version }} · 11 repositories, one release train</div>
@@ -45,132 +45,45 @@ permalink: /
     </div>
     {% include transports-schematic.html %}
     <p style="text-align:center;margin-top:30px">
-      <a class="btn btn-light" href="{{ '/how-it-works/' | relative_url }}">Walk through every adapter →</a>
+      <a class="btn btn-light" href="{{ '/how-it-works/transports/' | relative_url }}">Walk through every adapter →</a>
     </p>
   </div>
 </section>
 
-<!-- ===================== DEFINITION vs IMPLEMENTATION SPLIT ===================== -->
-<section>
+<!-- ===================== WAYS IN ===================== -->
+<section class="bg-soft" id="ways-in">
   <div class="wrap">
     <div class="section-head">
-      <span class="eyebrow">The core move</span>
-      <h2>Business logic in one module. Everything else, out.</h2>
-    </div>
-    <div class="split">
-      <div class="panel good">
-        <h3>✅ <code>s1-api</code> — the definition</h3>
-        <p style="color:var(--slate)">What consumers depend on. Pure contract.</p>
-        <ul>
-          <li>The service <strong>interface</strong> (<code>S1Service</code>)</li>
-          <li>The <strong>model</strong> objects</li>
-          <li>No implementation, no transport, no Spring</li>
-          <li>Packaged as a library — never deployed alone</li>
-        </ul>
-      </div>
-      <div class="panel">
-        <h3>⚙️ <code>s1-service</code> — the implementation</h3>
-        <p style="color:var(--slate)">What nobody depends on. Swappable.</p>
-        <ul>
-          <li>A plain <strong>POJO</strong> implementing the interface</li>
-          <li>A health checker for deep readiness probes</li>
-          <li>Wired through a Chenile controller</li>
-          <li>Horizontal concerns handled by <strong>policies</strong>, not code</li>
-        </ul>
-      </div>
-    </div>
-    <div style="margin-top:26px">
-{% highlight java %}
-// The whole service. Business logic and nothing else —
-// no auth, no logging, no tenancy checks tangled in here.
-public class S1ServiceImpl implements S1Service {
-    @Override
-    public S1Entity op1(S1Entity s1Entity) {
-        s1Entity.id = "S1ServiceImpl";
-        return s1Entity;               // policies run around this, not inside it
-    }
-}
-{% endhighlight %}
-    </div>
-  </div>
-</section>
-
-<!-- ===================== POLICY PLACEMENT ===================== -->
-<section class="bg-ink">
-  <div class="wrap">
-    <div class="section-head">
-      <span class="eyebrow" style="background:rgba(255,255,255,.12);color:#ffc98a">Write once, run in two places</span>
-      <h2>One policy model — the gateway and the last mile</h2>
-      <p class="lead">Chenile's interceptor abstraction is the same whether it runs at the edge or beside the service. The service registry decides where each policy applies.</p>
-    </div>
-    <div style="background:#fff;border-radius:18px;padding:22px;margin-bottom:34px;box-shadow:var(--shadow-lg)">
-      <img src="{{ '/assets/img/chenile-architecture.svg' | relative_url }}" alt="Chenile runtime diagram: a request flows through the API gateway into a service, becomes a ChenileExchange, and runs through the interception pipeline of policies before reaching pure business logic — the same interceptor contract at the gateway and the last mile." style="width:100%;height:auto;display:block">
-    </div>
-    <div class="grid-2">
-      <div class="card" style="background:var(--ink-2);border-color:rgba(255,255,255,.12)">
-        <div class="ic">🛡️</div>
-        <h3 style="color:#fff">At the API gateway</h3>
-        <p style="color:#cabfb0">Terminate authentication, coarse authorization, rate-limiting and request normalization at the edge — so bad traffic never reaches your services. Chenile ships an auth gateway and resource-server starters in <code style="background:rgba(255,255,255,.1);color:#ffc98a">chenile-security</code>.</p>
-      </div>
-      <div class="card" style="background:var(--ink-2);border-color:rgba(255,255,255,.12)">
-        <div class="ic">🎯</div>
-        <h3 style="color:#fff">At the last mile</h3>
-        <p style="color:#cabfb0">Fine-grained authorization, multi-tenancy, i18n, idempotency and business-aware logging run inside each service's interception pipeline — where the domain context actually exists. Same interceptor contract, different deployment.</p>
-      </div>
-    </div>
-    <p style="text-align:center;margin-top:34px">
-      <a class="btn btn-light" href="{{ '/concepts/04-policy-placement/' | relative_url }}">See how placement works →</a>
-    </p>
-  </div>
-</section>
-
-<!-- ===================== BDD TESTING ===================== -->
-<section>
-  <div class="wrap">
-    <div class="section-head">
-      <span class="eyebrow">Testing, the same way</span>
-      <h2>One Gherkin spec. A unit test <em>and</em> an integration test.</h2>
-      <p class="lead">Chenile ships the same step vocabulary in two libraries — so a single <code>.feature</code> file runs in-process over Spring MockMvc and against a live server over REST Assured.</p>
-    </div>
-    <div style="background:var(--soft);border-radius:18px;padding:22px;margin-bottom:30px;box-shadow:var(--shadow-sm)">
-      <img src="{{ '/assets/img/chenile-bdd-reuse.svg' | relative_url }}" alt="One Gherkin feature file branches to a unit test using cucumber-utils over Spring MockMvc and an integration test using it-cucumber-utils over REST Assured. Swap the glue, not the spec." style="width:100%;height:auto;display:block">
-    </div>
-    <div class="grid-2">
-      <div class="card">
-        <div class="ic">🧪</div>
-        <h3>Unit / component — <code>cucumber-utils</code></h3>
-        <p>Spring MockMvc stands the service up in an ephemeral in-process instance and drives it from the outside. Because the request passes through the real Chenile pipeline, it exercises the service <strong>and its interceptors</strong> — governance is under test. Fast enough for every build.</p>
-      </div>
-      <div class="card">
-        <div class="ic">🌐</div>
-        <h3>Integration — <code>it-cucumber-utils</code> · <code>chenile-bdd</code></h3>
-        <p>The identical scenarios run over REST Assured against a really deployed server, verifying the wire, packaging, config and environment. <code>it-cucumber-sec-utils</code> does the same for secured endpoints. Same spec, run against staging.</p>
-      </div>
-    </div>
-    <p style="text-align:center;margin-top:34px"><a class="btn btn-ghost" href="{{ '/concepts/06-bdd-testing/' | relative_url }}">How BDD reuse works →</a></p>
-  </div>
-</section>
-
-<!-- ===================== GO DEEPER ===================== -->
-<section class="bg-soft">
-  <div class="wrap">
-    <div class="section-head">
-      <span class="eyebrow">Go deeper</span>
-      <h2>Read it, see it, watch it</h2>
+      <span class="eyebrow">Find your way in</span>
+      <h2>Build one, see how it works, or look it up</h2>
     </div>
     <div class="grid-3">
-      <a class="card" href="{{ '/concepts/' | relative_url }}" style="text-decoration:none;color:inherit">
-        <h3>The Chenile story</h3>
-        <p>{{ site.concepts | size }} short chapters, from why microservices to polymorphism and events. Read end to end or jump in anywhere.</p>
+      <a class="card" href="{{ '/get-started/' | relative_url }}" style="text-decoration:none;color:inherit">
+        <h3>Quickstart</h3>
+        <p>Generate an <code>api</code> + <code>service</code> pair with jgen, run it, and call it. Minutes, not days.</p>
       </a>
-      <a class="card" href="{{ '/architecture/' | relative_url }}" style="text-decoration:none;color:inherit">
-        <h3>Architecture and repositories</h3>
-        <p>The layers, the {{ site.data.repos.size }} repositories on one release train, and the code measured from source.</p>
+      <a class="card" href="{{ '/topics/' | relative_url }}" style="text-decoration:none;color:inherit">
+        <h3>Topics</h3>
+        <p>{{ site.data.topics.size }} topics in four themes. Each shows how it works step by step, then explains the idea behind it.</p>
       </a>
-      <a class="card" href="{{ '/video-series/' | relative_url }}" style="text-decoration:none;color:inherit">
-        <h3>The video series</h3>
-        <p>Narrated episodes that follow the same arc as the story, a few minutes each.</p>
+      <a class="card" href="{{ '/developer-docs/' | relative_url }}" style="text-decoration:none;color:inherit">
+        <h3>Developer guides</h3>
+        <p>The reference: annotations, configuration and code, grouped by the same four themes.</p>
       </a>
+    </div>
+    <div class="themes-strip">
+      {% for th in site.data.themes %}
+      <div class="themes-strip-col">
+        <h3><a href="{{ '/topics/' | relative_url }}#{{ th.id }}">{{ th.title }}</a></h3>
+        <p>{{ th.blurb }}</p>
+        <ul>
+          {% assign theme_topics = site.data.topics | where: "theme", th.id %}
+          {% for t in theme_topics %}{% include topic-link.html topic=t %}
+          <li><a href="{{ topic_link | relative_url }}">{{ t.title }}</a></li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endfor %}
     </div>
   </div>
 </section>
@@ -203,7 +116,7 @@ public class S1ServiceImpl implements S1Service {
       <p>Scaffold an <code style="background:rgba(255,255,255,.18);color:#fff">api</code> + <code style="background:rgba(255,255,255,.18);color:#fff">service</code> pair, get a deployable monolith, and start attaching policies.</p>
       <div class="hero-actions">
         <a class="btn btn-ghost" href="{{ '/get-started/' | relative_url }}">Read the quickstart</a>
-        <a class="btn btn-light" href="{{ site.docs_url }}">Full documentation</a>
+        <a class="btn btn-light" href="{{ '/developer-docs/' | relative_url }}">Developer guides</a>
       </div>
     </div>
   </div>

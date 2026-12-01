@@ -1,0 +1,48 @@
+---
+layout: default
+title: "How it works — a named query, from JSON request to rows with allowed actions"
+permalink: /how-it-works/query/
+summary: "How a Chenile named query runs: one /q operation guarded per query, relationship-based filters added on the server, filters shaped by column metadata, sorting and paging, the tenant's database, a MyBatis select on a view joined with security tables, and rows as JSON maps with the actions allowed in their workflow state."
+---
+<div class="page-hero">
+  <div class="narrow">
+    {% include topic-tabs.html %}
+    <div class="kicker">How it works · Chenile Query</div>
+    <h1>A query is configuration, and the read side stays separate</h1>
+    <p class="lead">Commands write through JPA. Queries read through MyBatis, from views shaped for reading. A named query is a JSON definition and a select: post JSON to <code>/q/{name}</code> and get back rows, paging and the actions allowed on each row, already filtered by who you are.</p>
+  </div>
+</div>
+
+<section class="bg-ink" style="padding-top:56px">
+  <div class="wrap">
+    {% include query-schematic.html %}
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="grid-3">
+      <div class="card">
+        <h3>Read from views, not entities</h3>
+        <p>The select reads a view where joins and calculations are done up front, so a filter on a customer's last name or a computed balance costs nothing extra. The entity tables stay the commands' business.</p>
+      </div>
+      <div class="card">
+        <h3>Security in the query</h3>
+        <p>Each query carries its own acls, per tenant. Relationship filters, such as the caller and their reportees, are added on the server and joined against security tables kept in the same database.</p>
+      </div>
+      <div class="card">
+        <h3>JSON in, JSON out</h3>
+        <p>A grid or an AI agent sends filters as JSON and gets rows as maps; no Java DTO is required on either side. Java callers can still map rows to DTOs, and each query is also an MCP tool.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="bg-soft">
+  <div class="wrap" style="text-align:center">
+    <p style="margin:0"><a class="btn btn-ghost" href="{{ '/concepts/11-chenile-query/' | relative_url }}">Why it is built this way →</a>
+      &nbsp; <a class="btn btn-ghost" href="{{ '/developer/query-catalog/' | relative_url }}">Query guide →</a>
+      &nbsp; <a class="btn btn-ghost" href="{{ '/developer/jgen-blueprints/' | relative_url }}">The mybatisQuery blueprint →</a>
+    </p>
+  </div>
+</section>

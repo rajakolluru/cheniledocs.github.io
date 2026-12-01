@@ -1,0 +1,49 @@
+---
+layout: default
+title: "How it works — a workflow event, from request to new state"
+permalink: /how-it-works/workflows/
+summary: "How a Chenile workflow handles an event: one PATCH operation for every event, typed and guarded per event; transition actions found by name, with tenant overrides and second actions from other teams; automatic states chained to a manual state; the entity stored and the post-save hook run; the allowed actions returned."
+---
+<div class="page-hero">
+  <div class="narrow">
+    {% include topic-tabs.html %}
+    <div class="kicker">How it works · Workflows</div>
+    <h1>One operation, and the state machine decides</h1>
+    <p class="lead">A workflow entity changes only through events. Every event of every workflow goes through the same <code>PATCH /{entity}/{id}/{event}</code>; the states XML says which events are allowed where, what each one needs and which code runs, and the response tells the client what it can do next.</p>
+  </div>
+</div>
+
+<section class="bg-ink" style="padding-top:56px">
+  <div class="wrap">
+    {% include workflow-schematic.html %}
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="grid-3">
+      <div class="card">
+        <h3>The flow is data</h3>
+        <p>States, events, allowed transitions, their acls and their metadata live in the states XML. Adding an event is a line in the XML and, if it needs logic, one transition action; the controller and the service do not change.</p>
+      </div>
+      <div class="card">
+        <h3>Code is found by name</h3>
+        <p>The XML names no classes. The transition action for an event is the bean named after the workflow and the event (<code>issueResolveAction</code>); automatic states and post-save hooks are found the same way, and a tenant's own bean wins over the base one.</p>
+      </div>
+      <div class="card">
+        <h3>The client is told what is next</h3>
+        <p>Every response carries <code>allowedActionsAndMetadata</code>: the events allowed from the new state, already filtered by security, with each transition's metadata. User interfaces build their buttons from it.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="bg-soft">
+  <div class="wrap" style="text-align:center">
+    <p style="margin:0"><a class="btn btn-ghost" href="{{ '/concepts/18-workflows/' | relative_url }}">Why it is built this way →</a>
+      &nbsp; <a class="btn btn-ghost" href="{{ '/developer/stm/' | relative_url }}">The STM module →</a>
+      &nbsp; <a class="btn btn-ghost" href="{{ '/developer/workflow-internals/' | relative_url }}">Workflow service internals →</a>
+      &nbsp; <a class="btn btn-ghost" href="https://thefinito.org">Finito, the state machine ↗</a>
+    </p>
+  </div>
+</section>

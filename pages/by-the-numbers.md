@@ -1,4 +1,5 @@
 ---
+section_tabs: architecture
 title: "Chenile by the numbers"
 kicker: "Code, tests &amp; documentation"
 permalink: /by-the-numbers/

@@ -105,6 +105,28 @@ RestAssured.port    = targetPort;
 
 Point the integration runner's glue at `org.chenile.cucumber.rest` from `it-cucumber-utils`, deploy the service (locally, in a container, or to staging), and your existing scenarios now validate the live system end to end. `chenile-bdd` also ships `it-cucumber-sec-utils` for the same treatment of secured endpoints.
 
+## Test the call, not the method
+
+A classic JUnit test calls a method and checks what it returns. In Chenile that would test the least interesting
+part: the business logic is a plain class, and everything that can go wrong around it (binding the HTTP request,
+the headers, security, tenancy, validation, the error envelope) lives in the policies. So Chenile favours tests that
+make the **whole HTTP invocation**, through the real pipeline, with the policies switched on just as they are in
+production.
+
+That only works if setting it up is cheap, and the BDD approach is where Chenile puts that test harness:
+
+- **A test-specific Chenile configuration.** A service's tests load their own Chenile properties, so the test
+  pipeline runs the same interceptors (security included) as the deployed one.
+- **MockMvc instead of a method call.** The request goes through Spring MVC and the Chenile entry point without
+  opening a port, so it is fast enough for every build.
+- **Real infrastructure in containers.** Base test classes start real brokers and identity providers with
+  Testcontainers: a test that extends one of them gets a Kafka broker, an MQTT broker or a Keycloak with ready-made
+  tenants and users.
+- **One standard Gherkin vocabulary** across all of it, so a scenario written once runs in process and, later,
+  against a deployed server.
+
+The [How it works tab](/how-it-works/testing/) shows a scenario running both ways and lists the harness.
+
 ## Why this matters
 
 <div class="split" style="margin:1.6em 0">

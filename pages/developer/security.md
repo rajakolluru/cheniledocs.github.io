@@ -14,7 +14,7 @@ Security in Chenile has two tracks, kept in separate directories in `chenile-sec
 
 ## Where security runs
 
-Security is a [service policy](/concepts/03-service-policies/), so it runs as an interceptor in the pipeline — and, per [policy placement](/concepts/04-policy-placement/), at both ends: coarse authentication at the **gateway**, fine-grained authorization at the **last mile**. The two frameworks below are the concrete implementations of that idea.
+Security is a [service policy](/concepts/03-service-policies/) ([How it works](/how-it-works/policies/) shows the model running), so it runs as an interceptor in the pipeline — and, per [policy placement](/concepts/04-policy-placement/), at both ends: coarse authentication at the **gateway**, fine-grained authorization at the **last mile**. The two frameworks below are the concrete implementations of that idea.
 
 ## Legacy security
 

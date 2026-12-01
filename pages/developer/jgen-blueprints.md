@@ -15,6 +15,10 @@ and schedule APIs require Chenile 2.1.36 or later. See the
 [JGen releases](https://jgen.chenile.org/releases/). Version labels below identify
 when a feature was introduced or its minimum runtime.
 
+The current development versions of `chenile-service`, `wfservice` and `wfcustom` require
+**Chenile 2.1.37** for the polymorphic contract APIs. Their `sinceVersion` gate rejects
+older targets before writing files; the released JGen 2.5.2 distribution still targets 2.1.36.
+
 [JGen](/concepts/12-jgen/) is Chenile's Java code generator (repository `rajakolluru/chenile-gen`). A **blueprint** is a template tree plus a `META-INF/blueprint.json` that declares its prompts; the engine copies the tree, renders Mustache templates, renames placeholder paths (`__service__`, `__Service__`, `__application__`, …), applies conditional folders (`%%jpa=true%%`), invokes other blueprints through aggregation markers (`{% raw %}%{{minimonolith role=server}}{% endraw %}`), and runs the blueprint's init hook. Every blueprint also accepts an optional parent POM and extra dependencies. See [engine features](#engine-features) below and [writing blueprints](/concepts/15-blueprints/).
 
 ```sh
@@ -54,7 +58,7 @@ Defaults such as package (`com.mycompany.myorg`), version and output folder come
 Prompts: `service`, `serviceVersion`, `destFolder`, `security` (n), `jpa` (y), `cloudSwitchEnabled` (n), `enableMCP` (n). Produces `<svc>-api` (model + interface) and `<svc>-service` (controller, implementation, configuration, health checker, error codes, BDD tests, `scripts/curl-scripts.sh`). Endpoints: `POST /<svc>`, `GET /<svc>/{id}`, `POST /<svc>/op1`.
 
 ### <a id="headless"></a>`chenile-headless-service` <span class="pill">2.1.31</span>
-Prompts: `service`, `serviceVersion`, `destFolder`, `registerInServiceRegistry` (y). Generates a [transport-neutral](/concepts/annotation-based-services/) service — a plain Spring bean with `@ChenileController`, `@ChenileOperation` and `@ChenileBody`, no HTTP routes — reachable in-process, from events or from serverless hosts.
+Prompts: `service`, `serviceVersion`, `destFolder`, `registerInServiceRegistry` (y). Generates a [transport-neutral](/developer/annotation-based-services/) service — a plain Spring bean with `@ChenileController`, `@ChenileOperation` and `@ChenileBody`, no HTTP routes — reachable in-process, from events or from serverless hosts.
 
 ### <a id="wfservice"></a>`wfservice`
 Prompts: `service`, `serviceVersion`, `destFolder`, `activity` (mandatory/optional activities), `enablement` (config-based enable/disable of states and transitions), `jpa`, `cloudSwitchEnabled`, `security`, `enableMCP`. Generates an `OPENED → ASSIGNED → RESOLVED → CLOSED` workflow, its STM XML, actions, entity store, `POST /<svc>`, `GET /<svc>/{id}`, `PATCH /<svc>/{id}/{eventID}` and the `/<svc>/info/*` introspection endpoints (state diagram, allowed actions, JSON, test cases).
@@ -96,7 +100,7 @@ Takes a complete, prepared process definition set and **expands it into per-defi
 ### <a id="process-management"></a>`chenile-process-management` <span class="pill">2.1.32</span>
 Generates the whole **[server + worker deployment](/developer/process-management/)** — not a single app — by **composing** `minimonolith` and `chenile-process-worker-set`. From native `processMap` definitions it emits a process **server**, a headless **worker**, **per-definition worker JARs** and an **optional service registry**, decoupled over **Kafka**.
 
-Prompts: `application`, `applicationVersion`, `destFolder`, `processSpec` (native `processMap` file), `scheduleSpec` (optional, **separate** schedules), `definitionSource` (`json` | `database`), `registryMode` (`create` | `existing` + `existingRegistryUrl`), `registryPlacement` (`server` recommended | `separate`), `serverDeploymentUrl` / `workerDeploymentUrl` / `registryDeploymentUrl` (`:8000/:8001/:8002`), `transport` (`kafka`), `workTopic` (`<application>-work`, fills any definition lacking `config.queue`), plus `super_pom` / `dependencies`.
+Prompts: `application`, `applicationVersion`, `destFolder`, `processSpec` (native `processMap` file), `scheduleSpec` (optional, **separate** schedules), `definitionSource` (`json` | `database`), `registryMode` (`create` | `existing` + `existingRegistryUrl`), `registryPlacement` (`server` recommended | `separate`), `serverDeploymentUrl` / `workerDeploymentUrl` / `registryDeploymentUrl` (`:8000/:8001/:8002`), `transport` (`kafka`), `workTopic` (`<application>-work`, fills any definition lacking `config.queue`), `topicPerClient` (`n`; `y` publishes to `<workTopic>-<tenant id>` and runs one worker deployment per client), plus `super_pom` / `dependencies`.
 
 The process spec keeps the runtime's **native shape** (not the old `processes[]` array):
 
@@ -141,7 +145,96 @@ Prompts: `interceptorName`, `interceptorVersion`, `destFolder`. Scaffolds a [ser
 Prompts: `app`, `appVersion`, `entity`, `destFolder`, `security`. An integration-test project using `it-cucumber-utils` from `chenile-bdd` — the same Gherkin [run over REST Assured](/concepts/06-bdd-testing/).
 
 ### <a id="jgen-blueprint"></a>`jgen-blueprint`
-Prompts: `blueprintName`, `destFolder`, `security`, `jpa`, `cloudSwitchEnabled`. Generates a new blueprint module — JGen generating JGen. See [writing blueprints](/concepts/15-blueprints/).
+Prompts: `blueprintName`, `destFolder`, `security`, `jpa`, `cloudSwitchEnabled`. Generates a new blueprint module — JGen generating JGen. See [Authoring a blueprint](#authoring-a-blueprint).
+
+## <a id="authoring-a-blueprint"></a>Authoring a blueprint
+
+A blueprint is a `bp-<name>` Maven module with a JSON contract (`META-INF/blueprint.json`), an optional Java init
+hook and a template tree; jgen finds every `META-INF/blueprint.json` on its classpath. Why you would write one is in
+[Writing blueprints](/concepts/15-blueprints/).
+
+{% raw %}
+### 1 · The JSON contract
+
+```json
+{
+  "name": "chenile-service",
+  "description": "Generates a Chenile Service",
+  "templateFolder": "service-template",
+  "initHook": "org.chenile.jgen.blueprint.service.InitServiceBlueprint",
+  "inputFields": [
+    { "name": "service", "type": "STRING",  "description": "Name of Service", "defaultValue": "${defaultServiceName}" },
+    { "name": "jpa",     "type": "BOOLEAN", "description": "Enable JPA",       "defaultValue": "y" },
+    { "name": "security","type": "BOOLEAN", "description": "Enable Security",  "defaultValue": "n" }
+  ]
+}
+```
+
+- **`inputFields`** drive the interactive prompts and the sample file that `jgen -g <name>` emits. Types are `STRING`, `BOOLEAN` (entered as `y`/`n`, normalized to `"true"` when enabled), and `FILE` (must point to an existing file).
+- **`defaultValue`** may reference config placeholders like `${defaultServiceName}` or `${defaultVersion}`, resolved from the chosen config before prompting.
+- **`templateFolder`** names the template directory under `src/main/resources`.
+- **`initHook`** is the fully-qualified class name of an optional hook.
+
+### 2 · The init hook
+
+The JSON is declarative; the hook is imperative. It implements `InitHook` and configures a `BlueprintConfig` — most commonly by setting a **`postInputCaptureHook`** that derives extra variables after the user's answers are captured:
+
+```java
+public class InitServiceBlueprint implements InitHook {
+  @Override
+  public void init(BlueprintConfig cfg) {
+    cfg.postInputCaptureHook = (Map<String,Object> map) -> {
+      String service = (String) map.get("service");
+      map.put("Service", CapUtils.capitalizeFirst(service));  // now templates can use {{Service}}
+    };
+  }
+}
+```
+
+`BlueprintConfig` also exposes a `postProcessHook` (run after files are generated) and the blueprint's `name`, `description`, `templateFolder` and `inputFields`. Simple blueprints just capitalize a name; advanced ones do real work — **`bp-wfcustom`** parses a workflow STM XML file and injects state/transition and test-case data into the map; **`bp-batch`** reads a batch-definition JSON and computes parent/child process metadata — all before a single template is rendered.
+
+### 3 · The template tree
+
+The template folder is an ordinary directory that jgen copies and renders:
+
+```text
+service-template/
+└── __service__/                     ← folder name is a placeholder
+    ├── Makefile.mustache            ← ".mustache" files are rendered
+    ├── pom.xml.mustache
+    ├── __service__-api/ …           ← nested placeholders
+    └── __service__-service/ …
+```
+
+Three rules cover almost everything:
+
+- **Placeholder paths** — `__service__`, `__com__`, `__company__`, `__org__` in file and folder names are replaced with the resolved values, so packages and module names come out right.
+- **`.mustache` contents** — any `{{variable}}` inside a `.mustache` file is substituted; the `.mustache` suffix is dropped on output.
+- **Conditionals** — `{{#security}}…{{/security}}` / `{{#jpa}}…{{/jpa}}` toggle blocks of content, and marker folders such as `%%gitInit=true%%` toggle whole subtrees and post-actions (like initializing a git repo).
+
+### Scaffold one with `jgen-blueprint`
+
+The fastest way to author one is the recursive **`jgen-blueprint`** blueprint, which scaffolds a complete `bp-*` module for you:
+
+```bash
+jgen
+# choose:  jgen-blueprint
+# blueprintName:  awesomething
+```
+
+That generates `bp-awesomething/` with a ready `blueprint.json`, an `InitAwesomethingBlueprint` hook, and a starter template folder. From there:
+
+<div class="callout key">
+  <div class="t">Four steps to a working blueprint</div>
+  <strong>1.</strong> Edit <code>blueprint.json</code> — declare your <code>inputFields</code> and description.
+  <strong>2.</strong> Build your template tree — add files, use <code>__placeholders__</code> in paths and <code>{{vars}}</code> / <code>{{#flags}}</code> inside <code>.mustache</code> files.
+  <strong>3.</strong> (Optional) enrich the map in your <code>InitHook</code> — derive names or parse an input <code>FILE</code>.
+  <strong>4.</strong> Build the module and put its jar on jgen's classpath — it now appears in the menu and via <code>jgen -g awesomething</code>.
+</div>
+{% endraw %}
+
+<div class="callout"><div class="t">Where the engine lives</div>
+Engine &amp; model: <code>jgen-base</code> (<code>BlueprintConfig</code>, <code>InitHook</code>, the classpath registry and file pipeline). CLI: <code>jgen-cli</code> (<code>GenMain</code>, <code>InputCapture</code>). Blueprints: the <code>bp-*</code> modules in <code>chenile-gen/jgen</code>. Emit a sample input for any blueprint with <code>jgen -g &lt;name&gt; -o input.json</code>.</div>
 
 ## <a id="engine-features"></a>Engine features <span class="pill">2.1.32</span>
 
