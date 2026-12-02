@@ -62,8 +62,8 @@ You implement the contracts — `TenantRegistry`, `ExternalProviderService`, `Mf
 
 ### How a secured request flows
 
-1. The **gateway** validates the JWT, resolves the **tenant** into the request context, and relays trusted claims to backend services as headers.
-2. Backend **resource-servers** trust those headers and enforce fine-grained, resource-aware authorization at the last mile.
+1. The **gateway** validates the JWT, resolves the **tenant** from the token's realm, removes any copies of the relay headers the caller sent, and relays trusted claims to backend services as headers. The defaults are `x-tenant-id`, `x-chenile-tenant-id`, `x-user-id` and `x-acls` (`chenile.security.gateway.relay.headers`).
+2. Backend **resource-servers** verify the token themselves and enforce fine-grained, resource-aware authorization at the last mile. The resource-server starter's `RequestSecurityContextFilter` builds the `RequestSecurityContext` for every authenticated request and refuses it with **403** when `x-chenile-tenant-id` or `x-tenant-id` names a different tenant from the token's, so a header cannot borrow another tenant even on a call that bypasses the gateway. The platform tenant (`chenile.security.tenancy.platform-tenant`, default `platform`) may act for any tenant. {% include available-since.html version="2.1.37" %}
 3. The **auth-server** (if you use it) issues and refreshes tokens, handles provider callbacks (e.g. Google) and MFA challenge/verify, and exposes `/api/service/me`.
 
 Because the tenant lands in the same `ContextContainer` Chenile uses everywhere, [multi-tenant routing](/concepts/13-multi-tenant-saas/) of data and config follows automatically from an authenticated request.
