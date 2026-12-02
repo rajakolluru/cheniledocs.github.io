@@ -24,7 +24,7 @@ summary: "How much code, tests and documentation make up the 11 Chenile reposito
 Lines are **non-blank, non-comment** Java lines; Javadoc is counted separately. Tests are everything under `src/test`. Front-end lines cover the React consoles (Admin UI, process dashboard, PlantUML viewer).
 
 <div class="table-scroll" role="region" tabindex="0" aria-label="Repository code measurements">
-<table class="num-table">
+<table class="num-table repo-metrics">
   <thead><tr><th>Repository</th><th class="n">Modules</th><th class="n">Java files</th><th class="n">Production lines</th><th class="n">Test lines</th><th class="n">Javadoc lines</th><th class="n">Gherkin features</th><th class="n">Front-end lines</th><th class="n">Commits</th></tr></thead>
   <tbody>
   {% for r in c.repos %}
