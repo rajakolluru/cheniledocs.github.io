@@ -1,0 +1,199 @@
+{% comment %}
+  Animated schematic: the chenile-highway interceptor chain (chenile-core/src/main/resources/org/chenile/core/chenile-core.xml).
+  Every entry point builds a ChenileExchange and runs ChenileEntryPoint. Interceptors extend BaseChenileInterceptor:
+  pre-processing, then the rest of the chain inside try/catch, then post-processing in finally, so the XML is a nested
+  call stack. Variants: a protected x-p- header (403, E507), a body the JSON transformer cannot read (400, E516), and a
+  service that throws its own ErrorNumException.
+{% endcomment %}
+<style>
+.pp{--pp-panel:#151515;--pp-line:#2c2c2c;--pp-text:#ececec;--pp-muted:#9b9b9b;--accent:#f89038;--a2:#ffab52;--ok:#4fd1c5;--bad:#ff6b6b}
+.pp .pp-stage{background:var(--pp-panel);border:1px solid var(--pp-line);border-radius:14px;padding:16px}
+.pp svg{display:block;width:100%;height:auto}
+@media (max-width:820px){.pp .pp-stage{overflow-x:auto}.pp .pp-stage svg{min-width:900px}}
+.pp svg text{fill:var(--pp-text)}
+.pp .ttl{font-family:var(--display);font-size:15px;font-weight:600}
+.pp .sub{font-family:var(--font);font-size:13px;fill:var(--pp-muted)!important}
+.pp .mono{font-family:var(--mono);font-size:12px;fill:var(--pp-muted)!important}
+.pp .hot{fill:#e9c9a4!important}
+.pp .grp{font-family:var(--display);font-size:14px;fill:var(--accent)!important}
+.pp .bx{fill:#1b1b1b;stroke:#3a3a3a;stroke-width:1}
+.pp .src{fill:#121212;stroke:#333;stroke-width:1}
+.pp .acc{fill:rgba(248,144,56,.08);stroke:var(--accent);stroke-width:1.2}
+.pp .svc{fill:rgba(255,171,82,.12);stroke:var(--a2);stroke-width:1.2}
+.pp .pub{fill:rgba(79,209,197,.07);stroke:var(--ok);stroke-width:1.2}
+.pp .alt{fill:rgba(144,202,249,.08);stroke:#90caf9;stroke-width:1.2}
+.pp .cn{stroke:#5a5a5a;stroke-width:1.2;fill:none}
+.pp .cn.dash{stroke-dasharray:5 4}
+.pp .pp-hit rect{stroke:var(--a2)!important;stroke-width:2.4!important}
+.pp .pp-hit text.ln{fill:#ffcc99!important}
+.pp .pp-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 12px}
+.pp button{font-family:var(--font);font-size:15px;background:#1b1b1b;color:var(--pp-text);border:1px solid #3a3a3a;border-radius:8px;padding:7px 14px;cursor:pointer}
+.pp button:hover{border-color:var(--accent)}
+.pp button:disabled{opacity:.4;cursor:default}
+.pp .pp-seg{display:inline-flex;border:1px solid #3a3a3a;border-radius:8px;overflow:hidden}
+.pp .pp-seg button{border:none;border-radius:0}
+.pp .pp-seg button.on{background:var(--accent);color:#0d0d0d}
+.pp .pp-label{font-family:var(--mono);font-size:13px;color:var(--pp-muted)}
+.pp .pp-dots{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;min-height:14px}
+.pp .pp-dots button{width:26px;height:26px;padding:0;border-radius:50%;font-family:var(--mono);font-size:11px;line-height:24px;text-align:center;color:var(--pp-muted)}
+.pp .pp-dots button.done{background:rgba(248,144,56,.18);color:#e9c9a4}
+.pp .pp-dots button.cur{background:var(--accent);color:#0d0d0d;border-color:var(--accent)}
+.pp .pp-panel{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.2fr) minmax(0,1fr);gap:14px}
+@media (max-width:900px){.pp .pp-panel{grid-template-columns:1fr}}
+.pp .pp-card{background:var(--pp-panel);border:1px solid var(--pp-line);border-radius:12px;padding:14px 16px;color:var(--pp-text)}
+.pp .pp-card h4{font-family:var(--display);font-size:14px;margin:0 0 8px;color:var(--a2);letter-spacing:.02em}
+.pp .pp-card p{font-size:15px;line-height:1.55;margin:0;color:#d8d2c8}
+.pp .pp-step-n{font-family:var(--mono);font-size:12px;color:var(--pp-muted);margin-bottom:4px}
+.pp .pp-step-t{font-family:var(--display);font-size:17px;margin:0 0 6px;color:#fff}
+.pp table.pp-h{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12.5px}
+.pp table.pp-h td{padding:3px 6px;border-bottom:1px solid #242424;vertical-align:top;word-break:break-all}
+.pp table.pp-h td:first-child{color:#e9c9a4;white-space:nowrap;word-break:normal}
+.pp table.pp-h tr.new td{background:rgba(248,144,56,.12)}
+.pp table.pp-h td .tag{font-size:11px;color:var(--a2);margin-left:6px;background:none;padding:0;border:0;border-radius:0;text-transform:none;letter-spacing:0;font-weight:400;display:inline}
+.pp pre.pp-pre{font-family:var(--mono);font-size:12.5px;line-height:1.5;background:#0f0f0f;color:#f3e9dc;border-radius:8px;padding:10px 12px;margin:0;white-space:pre-wrap;word-break:break-word}
+</style>
+<div class="pp" tabindex="-1">
+<div class="pp-stage">
+<svg id="pps" viewBox="0 10 1280 590" role="img" aria-labelledby="pptt ppdd">
+<title id="pptt">The Chenile pipeline: one exchange through the interceptor chain</title>
+<desc id="ppdd">A request or an event becomes a ChenileExchange and goes down the chenile-highway chain: headers are checked and copied to the context, deployable-wide pre-processors run, the body gets its type, the implementation is chosen, operation and service interceptors run, and the service invoker calls a plain Java method. On the way back the exception handler translates messages and the response builder wraps the result in a GenericResponse. Variants show a protected header, an unreadable body and a service error.</desc>
+<defs><marker id="ppar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<text class="grp" x="330" y="30">chenile-highway (chenile-core.xml)</text>
+<g id="pp-caller"><rect class="src" x="30" y="50" width="250" height="64" rx="6"/><text class="ttl" x="155" y="73" text-anchor="middle" dominant-baseline="central">POST /order</text><text class="mono" x="155" y="92" text-anchor="middle" dominant-baseline="central" id="pp-caller-s">HTTP · JSON body</text></g>
+<g id="pp-entry"><rect class="svc" x="30" y="190" width="250" height="64" rx="6"/><text class="ttl" x="155" y="213" text-anchor="middle" dominant-baseline="central">ChenileEntryPoint</text><text class="mono" x="155" y="232" text-anchor="middle" dominant-baseline="central" id="pp-entry-s">built by HttpEntryPoint</text></g>
+<line class="cn" x1="155" y1="114" x2="155" y2="188" marker-end="url(#ppar)"/>
+<path class="cn" d="M280 222 L295 222 L295 55 L328 55" marker-end="url(#ppar)"/>
+<g id="pp-log"><rect class="bx" x="330" y="40" width="380" height="30" rx="6"/><text class="ttl" x="520" y="55" text-anchor="middle" dominant-baseline="central">log-output</text></g><text class="mono" x="728" y="55" dominant-baseline="central">a LogRecord; @ExternalApi calls are published</text><line class="cn" x1="520" y1="70" x2="520" y2="77" marker-end="url(#ppar)"/><g id="pp-grb"><rect class="bx" x="330" y="78" width="380" height="30" rx="6"/><text class="ttl" x="520" y="93" text-anchor="middle" dominant-baseline="central">generic-response-builder</text></g><text class="mono" x="728" y="93" dominant-baseline="central">wraps the result in a GenericResponse, on the way back</text><line class="cn" x1="520" y1="108" x2="520" y2="115" marker-end="url(#ppar)"/><g id="pp-exh"><rect class="bx" x="330" y="116" width="380" height="30" rx="6"/><text class="ttl" x="520" y="131" text-anchor="middle" dominant-baseline="central">exception-handler</text></g><text class="mono" x="728" y="131" dominant-baseline="central">chenile.exception.handler · translates message codes</text><line class="cn" x1="520" y1="146" x2="520" y2="153" marker-end="url(#ppar)"/><g id="pp-vch"><rect class="acc" x="330" y="154" width="380" height="30" rx="6"/><text class="ttl" x="520" y="169" text-anchor="middle" dominant-baseline="central">validate-copy-headers</text></g><text class="mono" x="728" y="169" dominant-baseline="central">request id · x- headers → context · x-p- → 403</text><line class="cn" x1="520" y1="184" x2="520" y2="191" marker-end="url(#ppar)"/><g id="pp-pre"><rect class="bx" x="330" y="192" width="380" height="30" rx="6"/><text class="ttl" x="520" y="207" text-anchor="middle" dominant-baseline="central">pre-processors</text></g><text class="mono" x="728" y="207" dominant-baseline="central">chenile.pre.processors · every service in the deployable</text><line class="cn" x1="520" y1="222" x2="520" y2="229" marker-end="url(#ppar)"/><g id="pp-tcs"><rect class="bx" x="330" y="230" width="380" height="30" rx="6"/><text class="ttl" x="520" y="245" text-anchor="middle" dominant-baseline="central">transformation-class-selector</text></g><text class="mono" x="728" y="245" dominant-baseline="central">body type: the input class, or a body type selector</text><line class="cn" x1="520" y1="260" x2="520" y2="267" marker-end="url(#ppar)"/><g id="pp-trf"><rect class="acc" x="330" y="268" width="380" height="30" rx="6"/><text class="ttl" x="520" y="283" text-anchor="middle" dominant-baseline="central">transformers</text></g><text class="mono" x="728" y="283" dominant-baseline="central">chenile.transformers · JSON by default</text><line class="cn" x1="520" y1="298" x2="520" y2="305" marker-end="url(#ppar)"/><g id="pp-csr"><rect class="acc" x="330" y="306" width="380" height="30" rx="6"/><text class="ttl" x="520" y="321" text-anchor="middle" dominant-baseline="central">construct-service-reference</text></g><text class="mono" x="728" y="321" dominant-baseline="central">mock › trajectory › service selector › default bean</text><line class="cn" x1="520" y1="336" x2="520" y2="343" marker-end="url(#ppar)"/><g id="pp-pst"><rect class="bx" x="330" y="344" width="380" height="30" rx="6"/><text class="ttl" x="520" y="359" text-anchor="middle" dominant-baseline="central">post-processors</text></g><text class="mono" x="728" y="359" dominant-baseline="central">chenile.post.processors</text><line class="cn" x1="520" y1="374" x2="520" y2="381" marker-end="url(#ppar)"/><g id="pp-ops"><rect class="bx" x="330" y="382" width="380" height="30" rx="6"/><text class="ttl" x="520" y="397" text-anchor="middle" dominant-baseline="central">operation interceptors</text></g><text class="mono" x="728" y="397" dominant-baseline="central">@InterceptedBy on the operation</text><line class="cn" x1="520" y1="412" x2="520" y2="419" marker-end="url(#ppar)"/><g id="pp-svs"><rect class="bx" x="330" y="420" width="380" height="30" rx="6"/><text class="ttl" x="520" y="435" text-anchor="middle" dominant-baseline="central">service interceptors</text></g><text class="mono" x="728" y="435" dominant-baseline="central">@InterceptedBy on the service</text><line class="cn" x1="520" y1="450" x2="520" y2="457" marker-end="url(#ppar)"/><g id="pp-inv"><rect class="acc" x="330" y="458" width="380" height="30" rx="6"/><text class="ttl" x="520" y="473" text-anchor="middle" dominant-baseline="central">service-invoker</text></g><text class="mono" x="728" y="473" dominant-baseline="central">binds BODY, HEADER, HEADERS, MULTI_PART</text>
+<g id="pp-svc"><rect class="pub" x="900" y="520" width="340" height="64" rx="6"/><text class="ttl" x="1070" y="543" text-anchor="middle" dominant-baseline="central">OrderServiceImpl</text><text class="mono" x="1070" y="562" text-anchor="middle" dominant-baseline="central">save(Order order)</text></g>
+<path class="cn" d="M520 488 L520 552 L898 552" marker-end="url(#ppar)"/>
+<path class="cn dash" d="M330 473 L310 473 L310 55 L328 55" marker-end="url(#ppar)"/>
+<text class="mono" x="40" y="300">the way back (dashed): each</text>
+<text class="mono" x="40" y="318">interceptor's post-processing,</text>
+<text class="mono" x="40" y="336">innermost first</text>
+<path class="cn dash" d="M310 55 L300 55 L300 150 L220 150 L220 116" marker-end="url(#ppar)"/>
+<text class="mono" x="900" y="508">a plain class: no HTTP, no headers, no policies</text>
+<g id="pppk"></g>
+</svg>
+</div>
+
+<div class="pp-controls">
+  <span class="pp-label">scenario</span>
+  <div class="pp-seg" id="pp-run"><button data-v="ok" class="on">succeeds</button><button data-v="bad">unreadable body</button><button data-v="hdr">protected header</button><button data-v="err">service error</button></div>
+  <span class="pp-label">entry</span>
+  <div class="pp-seg" id="pp-entry"><button data-v="http" class="on">HTTP</button><button data-v="event">event</button></div>
+  <span class="pp-label">view</span>
+  <div class="pp-seg" id="pp-mode"><button data-v="anim" class="on">Animate</button><button data-v="step">Step by step</button></div>
+  <span id="pp-animctl"><button id="pp-play">Play</button> <button id="pp-auto">Pause auto-play</button></span>
+  <span id="pp-stepctl" style="display:none"><button id="pp-back" aria-label="Previous step">← Back</button> <button id="pp-next" aria-label="Next step">Next →</button></span>
+</div>
+<div class="pp-dots" id="pp-dots" aria-label="Steps"></div>
+
+<div class="pp-panel">
+  <div class="pp-card"><div class="pp-step-n" id="pp-n">Step 1</div><div class="pp-step-t" id="pp-t"></div><p id="pp-d"></p></div>
+  <div class="pp-card"><h4 id="pp-hh">Exchange</h4><table class="pp-h"><tbody id="pp-h"></tbody></table></div>
+  <div class="pp-card"><h4 id="pp-ph">Payload</h4><pre class="pp-pre" id="pp-p"></pre></div>
+</div>
+</div>
+<script>
+(function(){
+const NS='http://www.w3.org/2000/svg',layer=document.getElementById('pppk'),$=id=>document.getElementById(id);
+const C={req:'#ffab52',ok:'#4fd1c5',bad:'#ff6b6b',alt:'#90caf9'};
+const S={run:'ok',entry:'http'};
+const R=['log', 'grb', 'exh', 'vch', 'pre', 'tcs', 'trf', 'csr', 'pst', 'ops', 'svs', 'inv'];
+function rc(k){return 40+k*38+15;}
+function down(a,b){return 'M520 '+rc(a)+' L520 '+rc(b);}
+function up(a,b){return 'M330 '+rc(a)+' L310 '+rc(a)+' L310 '+rc(b);}
+const SEG={call:'M155 114 L155 190',in:'M280 222 L295 222 L295 55 L330 55 L520 55',svc:'M520 473 L520 552 L900 552',home:'M310 55 L300 55 L300 150 L220 150 L220 114'};
+function ids(a){return a.map(x=>'pp-'+x);}
+function labels(){
+  const ev=S.entry==='event';
+  $('pp-caller-s').textContent=ev?'from a Kafka topic':'HTTP · JSON body';
+  document.querySelector('#pp-caller text.ttl').textContent=ev?'orderPlaced event':'POST /order';
+  $('pp-entry-s').textContent=ev?'EventProcessor.handleEvent':'built by HttpEntryPoint';
+}
+function build(){
+  const run=S.run,ev=S.entry==='event',s=[];
+  const hdrs=ev?'x-chenile-tenant-id: acme\nx-chenile-event-source: EXTERNAL':'x-chenile-tenant-id: acme\nAuthorization: Bearer …';
+  s.push({t:'The call becomes an exchange',f:ids(['caller','entry']),seg:[SEG.call],hh:'ChenileExchange',h:[['service','orderService'],['operation','save'],['headers',ev?'x-chenile-tenant-id, x-chenile-event-source':'x-chenile-tenant-id, Authorization'+(run==='hdr'?', x-p-user':'')],['body',run==='bad'?'{"qty":"two"} (a string)':'{"item":"book","qty":2} (a string)','new']],ph:ev?'EventProcessor.handleEvent':'The request',
+    p:ev?'// for every operation subscribed to the event\nChenileExchange exchange = new ChenileExchange();\nexchange.setServiceDefinition(subscriber.serviceDefinition);\nexchange.setOperationDefinition(subscriber.operationDefinition);\nexchange.getHeaders().putAll(headers);\nexchange.setBody(eventPayload);\nchenileEntryPoint.execute(exchange);':'POST /order\n'+hdrs+(run==='hdr'?'\nx-p-user: admin':'')+'\n\n'+(run==='bad'?'{ "item": "book", "qty": "two" }':'{ "item": "book", "qty": 2 }'),
+    d:ev?'An event arrives from a topic. EventProcessor finds every operation subscribed to it and builds one exchange for each. From here on, an event and an HTTP call take exactly the same path.':'Spring MVC routes the request to Chenile. The HTTP layer copies the headers and path variables into a ChenileExchange, the one object every interceptor reads and writes. The body is still a string.'});
+  s.push({t:'Into the chain: the outer interceptors wait',f:ids(['log','grb','exh']),seg:[SEG.in,down(0,2)],hh:'How the chain nests',h:[['log-output','pre: nothing'],['generic-response-builder','pre: nothing'],['exception-handler','pre: nothing'],['their work','in post-processing, on the way back','new']],ph:'BaseChenileInterceptor.execute',
+    p:'doPreProcessing(exchange);\ntry {\n    doContinue(exchange);     // the rest of the chain\n} catch (Throwable e) {\n    exchange.setException(e); // stop going deeper\n} finally {\n    doPostProcessing(exchange);\n}',
+    d:'Each interceptor calls the rest of the chain from inside its own execute, so the XML is a nested call stack. The first three do nothing on the way in: they are there to act on the way out, and to catch any exception thrown deeper down.'});
+  s.push({t:'Headers are checked and copied',f:ids(['vch']),seg:[down(2,3)],bad:run==='hdr',hh:'validate-copy-headers',h:run==='hdr'?[['x-request-id','generated','new'],['x-p-user','protected header from outside','new'],['result','ErrorNumException 403 · 507','new']]:[['x-request-id','generated if missing','new'],['x-chenile-tenant-id','→ ContextContainer','new'],['x-p-…','none: allowed'],['context','snapshot, restored after the call']],ph:'ValidateCopyHeaders',
+    p:'for (String name : exchange.getHeaders().keySet()) {\n  if (name.toLowerCase().startsWith("x-p-"))\n    throw new ErrorNumException(403,\n        ILLEGAL_HEADER.getSubError(), …);  // 507\n  else if (name.toLowerCase().startsWith("x-"))\n    contextContainer.put(name, …);\n}',
+    d:run==='hdr'?'x-p- headers are protected: only the server may set them, for example after it has verified who the caller is. One arriving from outside is rejected with 403 before any business code is reached.':'Every request gets a request id. Every x- header (tenant, trajectory, user) is copied into the ContextContainer, so any code in this request can read it without passing it around. x-p- headers are reserved for the server.'});
+  if(run==='hdr') return back(s,3,'403','507','Illegal header x-p-user');
+  s.push({t:'Deployable-wide pre-processors',f:ids(['pre']),seg:[down(3,4)],hh:'pre-processors-interpolation',h:[['configured in','chenile.pre.processors'],['runs for','every operation of every service here'],['before','the body is typed and the bean chosen'],['example','regionToTrajectoryConverter','','sets the trajectory from the region']],ph:'chenile.properties',
+    p:'chenile.pre.processors=regionToTrajectoryConverter\nchenile.post.processors=\n\n# Interpolations expand at run time into the\n# beans listed here. An empty list adds nothing.',
+    d:'An interpolation is a placeholder in the chain that expands into the beans named in configuration. Pre-processors run before anything is known about the body or the implementation, so they can still change both: a trajectory set here chooses the implementation two steps later.'});
+  s.push({t:'The body gets its type',f:ids(['tcs','trf']),seg:[down(4,6)],bad:run==='bad',hh:'transformation-class-selector · transformers',h:run==='bad'?[['body type','Order','','the operation\'s input'],['jsonTransformer','"two" is not an int','new'],['result','BadRequestException 400 · 516','new']]:[['body type','Order','new','the operation\'s input class'],['selector','none','','or @BodyTypeSelector picks a subclass'],['jsonTransformer','string → Order','new'],['body','Order{item=book, qty=2}','new']],ph:'Picking the type',
+    p:'// the operation\'s input class by default;\n// a body type selector can pick another, e.g.\n//  SubclassBodyTypeSelector   "type" field\n//  StmBodyTypeSelector        workflow event\n\nchenile.transformers=jsonTransformer   # default',
+    d:run==='bad'?'The JSON transformer cannot turn "two" into a number, so it throws a BadRequestException. The enclosing interceptor catches it and stores it on the exchange; nothing deeper runs.':'The type is chosen first, then the string is turned into that type. A selector can choose per request, which is how one URL accepts different payloads for different workflow events or subclasses.'});
+  if(run==='bad') return back(s,6,'400','516','Type of payload passed does not match the operation for orderService.save. Error = …');
+  s.push({t:'The implementation is chosen',f:ids(['csr']),seg:[down(6,7)],hh:'construct-service-reference',h:[['x-chenile-mock-mode','not set','','1 · mock bean'],['x-chenile-trajectory-id','not set','','2 · trajectory override'],['serviceSelector','none','','3 · picks a bean per request'],['bean','_orderService_','new','4 · the default']],ph:'Precedence',
+    p:'mock mode        → the service\'s mock bean\ntrajectory       → @ConditionalOnTrajectory bean\nservice selector → bean it names (or null)\notherwise        → the configured service bean',
+    d:'Only now is the implementation picked, from data in the request. The same operation can run a mock, an experimental variant for one trajectory, or a bean chosen by a selector, with no change to the caller.'});
+  s.push({t:'Post, operation and service interceptors',f:ids(['pst','ops','svs']),seg:[down(7,10)],hh:'Policies close to the service',h:[['post-processors','chenile.post.processors'],['operation','@InterceptedBy("orderValidator")','new','this operation only'],['service','security, if configured','','all operations of the service'],['they see','typed body, chosen bean, context']],ph:'OrderController',
+    p:'@ChenileController(value = "orderService",\n    serviceName = "_orderService_")\npublic class OrderController\n        extends ControllerSupport {\n  @PostMapping("/order")\n  @InterceptedBy("orderValidator")\n  public ResponseEntity<GenericResponse<Order>>\n      save(HttpServletRequest r,\n           @ChenileParamType(Order.class)\n           @RequestBody String order) {\n    return process("save", r, order);\n  }\n}',
+    d:'The last interceptors are the ones attached to this deployable, this operation and this service. By now they see a typed body and the chosen bean, so a validator or an authorization check can look at real fields.'});
+  s.push({t:'The pure method runs',f:ids(['inv','svc']),seg:[down(10,11),SEG.svc],bad:run==='err',hh:'service-invoker',h:run==='err'?[['method','save(Order)'],['throws','NotFoundException(1001, "SKU-9")','new'],['result','stored on the exchange','new']]:[['parameters','BODY → Order','','HEADER, HEADERS, MULTI_PART too'],['method','OrderServiceImpl.save(Order)','new'],['returns','Order{id=ORD-1, …}','new']],ph:'OrderServiceImpl',
+    p:run==='err'?'public Order save(Order order) {\n  if (!catalog.exists(order.item))\n    throw new NotFoundException(1001,\n        new Object[]{ order.item });\n  …\n}':'public Order save(Order order) {\n  order.id = idGenerator.next();\n  return repository.save(order);\n}\n\n// no HttpServletRequest, no headers,\n// no tenant checks, no try/catch',
+    d:run==='err'?'The business code throws an ErrorNumException subclass with its own code. It is caught on the way back and stored on the exchange like any other error.':'The service invoker matches the operation\'s parameters to the method and calls it. The method is plain Java: everything around it happened in the interceptors.'});
+  if(run==='err') return back(s,11,'404','1001','Item SKU-9 not found');
+  return back(s,11);
+}
+function back(s,from,code,sub,msg){
+  const bad=!!code;
+  s.push({t:bad?'On the way back: the message is translated':'On the way back: post-processing',f:ids(['exh']),back:true,bad:bad,seg:[up(from,2)],hh:'exception-handler',h:bad?[['exception','ErrorNumException '+code+' · '+sub],['message key','E'+sub],['locale','Accept-Language'],['description',msg,'new']]:[['exception','none'],['warnings','none to translate'],['interceptors passed','each ran its post-processing']],ph:'messages.properties',
+    p:bad?(sub==='1001'?'# the service\'s own bundle\nE1001=Item {0} not found':sub==='507'?'# chenile-core\nE507=Illegal header {0}':'# chenile-core\nE516=Type of payload passed does not match\n     the operation for {0}.{1}. Error = {2}'):'# Errors and warnings carry a code, not text.\n# ChenileExceptionHandler looks up "E" + code\n# in the MessageSource for the caller\'s locale.',
+    d:bad?'Errors and warnings carry a number, not text. On the way back the exception handler looks the number up in the message bundles for the caller\'s locale, so every service reports errors the same way, in the caller\'s language.':'Control unwinds through the same interceptors in reverse. Each one\'s post-processing runs, so cross-cutting work on results needs no code in the service.'});
+  s.push({t:'The result is wrapped',f:ids(['grb']),back:true,bad:bad,seg:[up(2,1)],hh:'generic-response-builder',h:bad?[['success','false','new'],['code',code,'new','HTTP status too'],['subErrorCode',sub],['errors[0].description',msg]]:[['success','true','new'],['code','200','new','the operation\'s success status'],['warnings','none','','would use the warning status'],['ResponseHeadersAware','headers copied, if the result has any']],ph:'GenericResponse',
+    p:bad?'{\n  "success": false,\n  "code": '+code+',\n  "subErrorCode": "'+sub+'",\n  "description": "'+msg+'",\n  "severity": "ERROR",\n  "errors": [ { "code": "'+code+'", "subErrorCode": "'+sub+'", … } ]\n}':'{\n  "success": true,\n  "code": 200,\n  "payload": { "id": "ORD-1", "item": "book", "qty": 2 }\n}',
+    d:bad?'The response builder turns the exception into the standard envelope with success false, and sets the HTTP status from the error. A UI or another service reads every Chenile failure the same way.':'The response builder wraps whatever the method returned in a GenericResponse with success true and the operation\'s success status. The method never builds a response itself.'});
+  const ev=S.entry==='event';
+  s.push({t:ev?'Logged; the exchange returns to EventProcessor':'Logged and returned',f:ids(['log','caller']),back:true,bad:bad,seg:[up(1,0),SEG.home],hh:'log-output',h:[['LogWriter','if the exchange has one'],[ev?'returned to':'HTTP status',ev?'EventProcessor.handleEvent (list of exchanges)':(bad?code:'200'),'new'],['context','restored to the caller\'s','','by validate-copy-headers']],ph:'Same path, every entry point',
+    p:'HTTP, events, schedules, file watch,\nproxies and MCP tools all build an exchange\nand run this chain. A policy written once\nas an interceptor applies to all of them.',
+    d:ev?'The outermost interceptor runs last. For an event nobody waits for a body: the finished exchange, with its response or error, goes back to EventProcessor.':'The outermost interceptor runs last and the response goes back to the caller as JSON with the status set on the exchange.'});
+  return s;
+}
+function rows(list){return list.map(r=>{const [k,v,c,t]=r;return '<tr class="'+(c||'')+'"><td>'+k+'</td><td>'+v+(t?'<span class="tag">'+t+'</span>':'')+'</td></tr>';}).join('');}
+let steps=[],i=-1,playing=false,auto=true,busy=false,dot=null,mode='anim',visible=false,started=false,token=0;
+function show(k){dots(k);const s=steps[k];$('pp-n').textContent='Step '+(k+1)+' of '+steps.length;
+  $('pp-t').textContent=s.t;$('pp-d').textContent=s.d;$('pp-hh').textContent=s.hh;$('pp-h').innerHTML=rows(s.h);$('pp-ph').textContent=s.ph;$('pp-p').textContent=s.p;}
+function dots(cur){const box=$('pp-dots');if(box.childElementCount!==steps.length){box.innerHTML='';steps.forEach((st,k)=>{const b=document.createElement('button');b.textContent=k+1;b.title=st.t;b.onclick=()=>{if(mode!=='step')setMode('step');jump(k);};box.appendChild(b);});}
+  [...box.children].forEach((b,k)=>{b.classList.toggle('cur',k===cur);b.classList.toggle('done',k<cur);});
+  if(mode==='step'){$('pp-back').disabled=cur<=0;$('pp-next').textContent=cur>=steps.length-1?'Start over ↺':'Next →';}}
+function color(s){return s.back?(s.bad?C.bad:C.ok):(s.alt?C.alt:C.req);}
+function ensureDot(){if(!dot){dot=document.createElementNS(NS,'circle');dot.setAttribute('r',7);layer.appendChild(dot);}}
+function place(k){ensureDot();const segs=steps[k].seg,p=document.createElementNS(NS,'path');p.setAttribute('d',segs[segs.length-1]);layer.appendChild(p);
+  const pt=p.getPointAtLength(p.getTotalLength());p.remove();dot.setAttribute('fill',color(steps[k]));dot.setAttribute('cx',pt.x);dot.setAttribute('cy',pt.y);}
+function jump(k){if(busy)return;playing=false;if(k<0)return;i=k;show(k);flash(steps[k].f);place(k);}
+function setMode(m){mode=m;playing=false;document.querySelectorAll('#pp-mode button').forEach(b=>b.classList.toggle('on',b.dataset.v===m));
+  $('pp-animctl').style.display=m==='anim'?'':'none';$('pp-stepctl').style.display=m==='step'?'':'none';
+  if(m==='step'){if(i<0){busy=false;next();}else dots(i);}else{$('pp-play').textContent='Play';}}
+function flash(ids){ids.forEach(id=>{const g=$(id);if(!g)return;g.classList.add('pp-hit');setTimeout(()=>g.classList.remove('pp-hit'),900);});}
+function travel(segs,col,cb){ensureDot();dot.setAttribute('fill',col);const run=token;
+  const ps=segs.map(d=>{const p=document.createElementNS(NS,'path');p.setAttribute('d',d);p.setAttribute('fill','none');layer.appendChild(p);return p;});
+  const L=ps.map(p=>p.getTotalLength()),T=L.reduce((a,b)=>a+b,0),V=0.3;let st=null;
+  function f(t){if(run!==token||!dot){ps.forEach(p=>p.remove());return;}if(st===null)st=t;let d=Math.min((t-st)*V,T),j=0;while(j<L.length-1&&d>L[j]){d-=L[j];j++;}
+    const pt=ps[j].getPointAtLength(Math.min(d,L[j]));dot.setAttribute('cx',pt.x);dot.setAttribute('cy',pt.y);
+    if((t-st)*V<T)requestAnimationFrame(f);else{ps.forEach(p=>p.remove());cb&&cb();}}
+  requestAnimationFrame(f);}
+function next(cb){if(busy)return;if(i>=steps.length-1){i=-1;}
+  i++;busy=true;const s=steps[i];show(i);flash(s.f);travel(s.seg,color(s),()=>{busy=false;cb&&cb();});}
+function play(){if(mode==='step')return;playing=true;$('pp-play').textContent='Playing…';
+  const go=()=>{if(!playing)return;next(()=>{if(i>=steps.length-1){playing=false;$('pp-play').textContent='Play again';if(auto)setTimeout(()=>{if(auto&&!playing&&visible){reset();play();}},3500);return;}setTimeout(go,1700);});};go();}
+function reset(){token++;busy=false;playing=false;i=-1;steps=build();$('pp-dots').innerHTML='';labels();if(dot){dot.remove();dot=null;}show(0);dots(-1);$('pp-n').textContent='Ready';$('pp-play').textContent='Play';}
+function seg(id,key){document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.toggle('on',x===b));S[key]=b.dataset.v;reset();if(mode==='step'){next();}else if(auto)play();});}
+seg('pp-run','run');seg('pp-entry','entry');
+$('pp-play').onclick=()=>{if(playing)return;if(i>=steps.length-1)reset();play();};
+$('pp-next').onclick=()=>{if(i>=steps.length-1){reset();}next();};
+$('pp-back').onclick=()=>{if(i>0)jump(i-1);};
+document.querySelectorAll('#pp-mode button').forEach(b=>b.onclick=()=>setMode(b.dataset.v));
+$('pps').closest('.pp').addEventListener('keydown',e=>{if(mode!=='step')return;if(e.key==='ArrowRight'){e.preventDefault();$('pp-next').click();}if(e.key==='ArrowLeft'){e.preventDefault();$('pp-back').click();}});
+$('pp-auto').onclick=function(){auto=!auto;this.textContent=auto?'Pause auto-play':'Resume auto-play';if(!auto)playing=false;};
+if('IntersectionObserver' in window){new IntersectionObserver(es=>{visible=es[0].isIntersecting;if(visible&&auto&&!started&&mode==='anim'){started=true;play();}},{threshold:.25}).observe($('pps'));}else{visible=true;}
+reset();
+})();
+</script>

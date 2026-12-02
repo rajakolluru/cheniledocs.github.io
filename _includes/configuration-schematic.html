@@ -1,0 +1,202 @@
+{% comment %}
+  Animated schematic: cconfig (chenile-config, cconfig-db). CconfigClientImpl reads the tenant (custom attribute) and the
+  trajectory from ContextContainer, looks up MemoryCache (module, custom attribute, trajectory; TTL chenile.config.cache-duration,
+  default PT5M) and on a miss runs cconfig-orch.xml: JSON (layered classpath, deep merge), DB rows (tenant/trajectory in
+  __GLOBAL__ or the request's, optional path), properties (layered), message bundles, environment (<tenant>_<module>_<key>).
+{% endcomment %}
+<style>
+.cf{--cf-panel:#151515;--cf-line:#2c2c2c;--cf-text:#ececec;--cf-muted:#9b9b9b;--accent:#f89038;--a2:#ffab52;--ok:#4fd1c5;--bad:#ff6b6b}
+.cf .cf-stage{background:var(--cf-panel);border:1px solid var(--cf-line);border-radius:14px;padding:16px}
+.cf svg{display:block;width:100%;height:auto}
+@media (max-width:820px){.cf .cf-stage{overflow-x:auto}.cf .cf-stage svg{min-width:900px}}
+.cf svg text{fill:var(--cf-text)}
+.cf .ttl{font-family:var(--display);font-size:15px;font-weight:600}
+.cf .sub{font-family:var(--font);font-size:13px;fill:var(--cf-muted)!important}
+.cf .mono{font-family:var(--mono);font-size:12px;fill:var(--cf-muted)!important}
+.cf .hot{fill:#e9c9a4!important}
+.cf .grp{font-family:var(--display);font-size:14px;fill:var(--accent)!important}
+.cf .bx{fill:#1b1b1b;stroke:#3a3a3a;stroke-width:1}
+.cf .src{fill:#121212;stroke:#333;stroke-width:1}
+.cf .acc{fill:rgba(248,144,56,.08);stroke:var(--accent);stroke-width:1.2}
+.cf .svc{fill:rgba(255,171,82,.12);stroke:var(--a2);stroke-width:1.2}
+.cf .pub{fill:rgba(79,209,197,.07);stroke:var(--ok);stroke-width:1.2}
+.cf .alt{fill:rgba(144,202,249,.08);stroke:#90caf9;stroke-width:1.2}
+.cf .cn{stroke:#5a5a5a;stroke-width:1.2;fill:none}
+.cf .cn.dash{stroke-dasharray:5 4}
+.cf .cf-hit rect{stroke:var(--a2)!important;stroke-width:2.4!important}
+.cf .cf-hit text.ln{fill:#ffcc99!important}
+.cf .cf-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 12px}
+.cf button{font-family:var(--font);font-size:15px;background:#1b1b1b;color:var(--cf-text);border:1px solid #3a3a3a;border-radius:8px;padding:7px 14px;cursor:pointer}
+.cf button:hover{border-color:var(--accent)}
+.cf button:disabled{opacity:.4;cursor:default}
+.cf .cf-seg{display:inline-flex;border:1px solid #3a3a3a;border-radius:8px;overflow:hidden}
+.cf .cf-seg button{border:none;border-radius:0}
+.cf .cf-seg button.on{background:var(--accent);color:#0d0d0d}
+.cf .cf-label{font-family:var(--mono);font-size:13px;color:var(--cf-muted)}
+.cf .cf-dots{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;min-height:14px}
+.cf .cf-dots button{width:26px;height:26px;padding:0;border-radius:50%;font-family:var(--mono);font-size:11px;line-height:24px;text-align:center;color:var(--cf-muted)}
+.cf .cf-dots button.done{background:rgba(248,144,56,.18);color:#e9c9a4}
+.cf .cf-dots button.cur{background:var(--accent);color:#0d0d0d;border-color:var(--accent)}
+.cf .cf-panel{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.2fr) minmax(0,1fr);gap:14px}
+@media (max-width:900px){.cf .cf-panel{grid-template-columns:1fr}}
+.cf .cf-card{background:var(--cf-panel);border:1px solid var(--cf-line);border-radius:12px;padding:14px 16px;color:var(--cf-text)}
+.cf .cf-card h4{font-family:var(--display);font-size:14px;margin:0 0 8px;color:var(--a2);letter-spacing:.02em}
+.cf .cf-card p{font-size:15px;line-height:1.55;margin:0;color:#d8d2c8}
+.cf .cf-step-n{font-family:var(--mono);font-size:12px;color:var(--cf-muted);margin-bottom:4px}
+.cf .cf-step-t{font-family:var(--display);font-size:17px;margin:0 0 6px;color:#fff}
+.cf table.cf-h{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12.5px}
+.cf table.cf-h td{padding:3px 6px;border-bottom:1px solid #242424;vertical-align:top;word-break:break-all}
+.cf table.cf-h td:first-child{color:#e9c9a4;white-space:nowrap;word-break:normal}
+.cf table.cf-h tr.new td{background:rgba(248,144,56,.12)}
+.cf table.cf-h td .tag{font-size:11px;color:var(--a2);margin-left:6px;background:none;padding:0;border:0;border-radius:0;text-transform:none;letter-spacing:0;font-weight:400;display:inline}
+.cf pre.cf-pre{font-family:var(--mono);font-size:12.5px;line-height:1.5;background:#0f0f0f;color:#f3e9dc;border-radius:8px;padding:10px 12px;margin:0;white-space:pre-wrap;word-break:break-word}
+</style>
+<div class="cf" tabindex="-1">
+<div class="cf-stage">
+<svg id="cfs" viewBox="0 10 1280 440" role="img" aria-labelledby="cftt cfdd">
+<title id="cftt">cconfig: one value, shaped by tenant and trajectory</title>
+<desc id="cfdd">A service asks cconfig for a key of a module. The client takes the tenant and trajectory from the request context and checks a cache keyed by module, tenant and trajectory. On a miss it runs five retrievers in order: layered classpath JSON deep-merged from base, tenant, trajectory and tenant-trajectory folders; database rows that replace a key or one path inside it; layered properties files; message bundles; and environment variables. The merged result is cached and returned.</desc>
+<defs><marker id="cfar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g id="cf-caller"><rect class="svc" x="30" y="50" width="260" height="64" rx="6"/><text class="ttl" x="160" y="73" text-anchor="middle" dominant-baseline="central">PricingService</text><text class="mono" x="160" y="92" text-anchor="middle" dominant-baseline="central">value("pricing", "discount")</text></g>
+<g id="cf-ctx"><rect class="bx" x="30" y="190" width="260" height="64" rx="6"/><text class="ttl" x="160" y="213" text-anchor="middle" dominant-baseline="central">ContextContainer</text><text class="mono" x="160" y="232" text-anchor="middle" dominant-baseline="central" id="cf-ctx-s">tenant acme · trajectory exp1</text></g>
+<g id="cf-client"><rect class="acc" x="340" y="50" width="260" height="64" rx="6"/><text class="ttl" x="470" y="73" text-anchor="middle" dominant-baseline="central">CconfigClient</text><text class="mono" x="470" y="92" text-anchor="middle" dominant-baseline="central">merges every source</text></g>
+<g id="cf-cache"><rect class="bx" x="340" y="190" width="260" height="64" rx="6"/><text class="ttl" x="470" y="213" text-anchor="middle" dominant-baseline="central">MemoryCache · 5 min</text><text class="mono" x="470" y="232" text-anchor="middle" dominant-baseline="central" id="cf-cache-s">pricing | acme | exp1</text></g>
+<text class="grp" x="660" y="40">cconfig-orch.xml: later sources win</text>
+<g id="cf-json"><rect class="acc" x="660" y="50" width="300" height="60" rx="6"/><text class="ttl" x="810" y="71" text-anchor="middle" dominant-baseline="central">JSON files</text><text class="mono" x="810" y="90" text-anchor="middle" dominant-baseline="central">json-based-cconfig-retriever</text></g><line class="cn" x1="810" y1="110" x2="810" y2="130" marker-end="url(#cfar)"/><g id="cf-db"><rect class="acc" x="660" y="132" width="300" height="60" rx="6"/><text class="ttl" x="810" y="153" text-anchor="middle" dominant-baseline="central">database rows</text><text class="mono" x="810" y="172" text-anchor="middle" dominant-baseline="central">db-based-cconfig-retriever</text></g><line class="cn" x1="810" y1="192" x2="810" y2="212" marker-end="url(#cfar)"/><g id="cf-props"><rect class="bx" x="660" y="214" width="300" height="60" rx="6"/><text class="ttl" x="810" y="235" text-anchor="middle" dominant-baseline="central">properties files</text><text class="mono" x="810" y="254" text-anchor="middle" dominant-baseline="central">properties-based-cconfig-retriever</text></g><line class="cn" x1="810" y1="274" x2="810" y2="294" marker-end="url(#cfar)"/><g id="cf-msg"><rect class="bx" x="660" y="296" width="300" height="60" rx="6"/><text class="ttl" x="810" y="317" text-anchor="middle" dominant-baseline="central">message bundles</text><text class="mono" x="810" y="336" text-anchor="middle" dominant-baseline="central">message-bundle-config-retriever</text></g><line class="cn" x1="810" y1="356" x2="810" y2="376" marker-end="url(#cfar)"/><g id="cf-env"><rect class="bx" x="660" y="378" width="300" height="60" rx="6"/><text class="ttl" x="810" y="399" text-anchor="middle" dominant-baseline="central">environment</text><text class="mono" x="810" y="418" text-anchor="middle" dominant-baseline="central">env-based-cconfig-retriever</text></g>
+<g id="cf-cp"><rect class="bx" x="1000" y="50" width="260" height="136" rx="8"/>
+<text class="ttl" x="1130" y="72" text-anchor="middle" dominant-baseline="central">classpath · org/chenile/config</text>
+<text class="mono" x="1014" y="100" id="cf-l1">1 pricing.json</text>
+<text class="mono" x="1014" y="122" id="cf-l2">2 acme/pricing.json</text>
+<text class="mono" x="1014" y="144" id="cf-l3">3 exp1/pricing.json</text>
+<text class="mono" x="1014" y="166" id="cf-l4">4 acme/exp1/pricing.json</text></g>
+<g id="cf-tbl"><rect class="bx" x="1000" y="206" width="260" height="96" rx="8"/>
+<text class="ttl" x="1130" y="228" text-anchor="middle" dominant-baseline="central">table cconfig</text>
+<text class="mono" x="1014" y="256">pricing · discount · cap = 150</text>
+<text class="mono" x="1014" y="278" id="cf-row">acme · __GLOBAL__ trajectory</text></g>
+<g id="cf-envs"><rect class="bx" x="1000" y="378" width="260" height="60" rx="6"/><text class="ttl" x="1130" y="399" text-anchor="middle" dominant-baseline="central">environment</text><text class="mono" x="1130" y="418" text-anchor="middle" dominant-baseline="central" id="cf-envs-s">acme_pricing_discount</text></g>
+<line class="cn" x1="290" y1="82" x2="338" y2="82" marker-end="url(#cfar)"/>
+<line class="cn dash" x1="160" y1="190" x2="160" y2="116" marker-end="url(#cfar)"/>
+<line class="cn" x1="470" y1="114" x2="470" y2="188" marker-end="url(#cfar)"/>
+<path class="cn" d="M600 222 L630 222 L630 80 L658 80" marker-end="url(#cfar)"/>
+<line class="cn dash" x1="998" y1="100" x2="962" y2="80" marker-end="url(#cfar)"/>
+<line class="cn dash" x1="998" y1="250" x2="962" y2="162" marker-end="url(#cfar)"/>
+<line class="cn dash" x1="998" y1="408" x2="962" y2="408" marker-end="url(#cfar)"/>
+<path class="cn dash" d="M660 408 L320 408 L320 300 L200 300 L200 116" marker-end="url(#cfar)"/>
+<text class="mono" x="330" y="430">result cached by module + tenant + trajectory</text>
+<g id="cfpk"></g>
+</svg>
+</div>
+
+<div class="cf-controls">
+  <span class="cf-label">request</span>
+  <div class="cf-seg" id="cf-who"><button data-v="exp" class="on">tenant acme + trajectory exp1</button><button data-v="acme">tenant acme</button><button data-v="base">no tenant</button></div>
+  <span class="cf-label">cache</span>
+  <div class="cf-seg" id="cf-cache"><button data-v="miss" class="on">first call</button><button data-v="hit">within 5 minutes</button></div>
+  <span class="cf-label">view</span>
+  <div class="cf-seg" id="cf-mode"><button data-v="anim" class="on">Animate</button><button data-v="step">Step by step</button></div>
+  <span id="cf-animctl"><button id="cf-play">Play</button> <button id="cf-auto">Pause auto-play</button></span>
+  <span id="cf-stepctl" style="display:none"><button id="cf-back" aria-label="Previous step">← Back</button> <button id="cf-next" aria-label="Next step">Next →</button></span>
+</div>
+<div class="cf-dots" id="cf-dots" aria-label="Steps"></div>
+
+<div class="cf-panel">
+  <div class="cf-card"><div class="cf-step-n" id="cf-n">Step 1</div><div class="cf-step-t" id="cf-t"></div><p id="cf-d"></p></div>
+  <div class="cf-card"><h4 id="cf-hh">Exchange</h4><table class="cf-h"><tbody id="cf-h"></tbody></table></div>
+  <div class="cf-card"><h4 id="cf-ph">Payload</h4><pre class="cf-pre" id="cf-p"></pre></div>
+</div>
+</div>
+<script>
+(function(){
+const NS='http://www.w3.org/2000/svg',layer=document.getElementById('cfpk'),$=id=>document.getElementById(id);
+const C={req:'#ffab52',ok:'#4fd1c5',bad:'#ff6b6b',alt:'#90caf9'};
+const S={who:'exp',cache:'miss'};
+function hot(id,on){$(id).classList.toggle('hot',on);}
+function labels(){
+  const t=S.who!=='base',x=S.who==='exp';
+  $('cf-ctx-s').textContent=t?('tenant acme'+(x?' · trajectory exp1':' · no trajectory')):'no tenant · no trajectory';
+  $('cf-cache-s').textContent='pricing | '+(t?'acme':'null')+' | '+(x?'exp1':'null');
+  $('cf-envs-s').textContent=(t?'acme':'null')+'_pricing_discount';
+  ['l1','l2','l3','l4'].forEach(l=>hot('cf-'+l,false));
+}
+function layers(){
+  const t=S.who!=='base',x=S.who==='exp';
+  hot('cf-l1',true);hot('cf-l2',t);hot('cf-l4',x);
+}
+function build(){
+  const who=S.who,t=who!=='base',x=who==='exp',hit=S.cache==='hit',s=[];
+  const tenant=t?'acme':'(none)',traj=x?'exp1':'(none)';
+  const rate=x?10:(t?8:5),cap=t?150:100;
+  const result='{\n  "discount": { "rate": '+rate+', "cap": '+cap+' }\n}';
+  s.push({t:'A service asks for a value',f:['cf-caller','cf-client'],seg:['M290 82 L340 82'],hh:'CconfigClient.value',h:[['module','pricing','','pricing.json, pricing.properties, …'],['key','discount'],['typed read','value(module, key, Discount.class)','','also available']],ph:'PricingService',
+    p:'Map<String,Object> v =\n    cconfigClient.value("pricing", "discount");\n\n// or typed:\nDiscount d = cconfigClient.value(\n    "pricing", "discount", Discount.class);',
+    d:'Configuration belongs to a module, here pricing. The code asks for a key and never says which tenant or experiment it is serving: that comes from the request.'});
+  s.push({t:'The request decides which layers apply',f:['cf-ctx','cf-caller'],seg:['M160 190 L160 114'],hh:'From the context',h:[['custom attribute','x-chenile-tenant-id = '+tenant,t?'new':''],['trajectory','x-chenile-trajectory-id = '+traj,x?'new':''],['copied by','validate-copy-headers, at the start of the request']],ph:'CconfigClientImpl',
+    p:'protected String customizationAttribute() {\n  return ContextContainer.CONTEXT_CONTAINER\n      .getHeader("chenile-tenant-id");\n}\nprotected String trajectoryId() {\n  return ContextContainer.CONTEXT_CONTAINER\n      .getHeader("chenile-trajectory-id");\n}\n// getHeader adds the x- prefix',
+    d:'The client reads the tenant (the custom attribute) and the trajectory from the request context. The same call in another tenant\'s request, or in an experiment, resolves differently.'});
+  s.push({t:hit?'Found in the cache':'Not cached yet: build it',f:['cf-cache'],seg:['M470 114 L470 190'],hh:'MemoryCache',h:[['key','pricing | '+(t?'acme':'null')+' | '+(x?'exp1':'null')],['result',hit?'hit, younger than 5 minutes':'miss','new'],['TTL','chenile.config.cache-duration = PT5M']],ph:'Cache key',
+    p:'new ConfigCacheKey(module,\n                   customAttribute,\n                   trajectoryId)\n\n// one entry per module, tenant and\n// trajectory: the same module can resolve\n// differently for each',
+    d:hit?'This module was resolved for the same tenant and trajectory less than five minutes ago, so the merged map is returned as it is.':'Each module is resolved once per tenant and trajectory, then cached. On a miss the client runs the cconfig orchestration, a chain of five retrievers.'});
+  if(hit){
+    s.push({t:'Returned',f:['cf-caller'],back:true,seg:['M470 190 L470 114 L320 114 L320 82 L290 82'],hh:'Result',h:[['discount',JSON.stringify({rate:rate,cap:cap}),'new'],['stale for at most','5 minutes','','after a database change']],ph:'What the service gets',p:result,
+      d:'A row saved through POST /cconfig is not pushed to the cache: it shows up when the entry expires. Pick the TTL with that in mind.'});
+    return s;
+  }
+  s.push({t:'Classpath JSON, layer on layer',f:['cf-json','cf-cp'],seg:['M600 222 L630 222 L630 80 L660 80'],ui:layers,hh:'json-based-cconfig-retriever',h:[['1 pricing.json','{"discount":{"rate":5,"cap":100}}','new'],['2 acme/pricing.json',t?'{"discount":{"rate":8}}':'skipped: no tenant',t?'new':''],['3 exp1/pricing.json',x?'not present':'skipped'],['4 acme/exp1/pricing.json',x?'{"discount":{"rate":10}}':'skipped',x?'new':''],['deep merge','rate '+rate+', cap 100','new']],ph:'Merge rules',
+    p:'objects  → merged key by key\nscalars  → the higher layer replaces\narrays   → the higher layer replaces\n\nso a tenant file overrides only what\ndiffers, not the whole module',
+    d:'Every layer that exists is read, lowest first, and deep-merged. A tenant file needs to hold only what differs for that tenant, and a trajectory under the tenant folder wins over everything else on the classpath.'});
+  s.push({t:'Database rows override paths',f:['cf-db','cf-tbl'],seg:['M810 110 L810 132'],hh:'db-based-cconfig-retriever',h:[['query','module pricing, tenant in (__GLOBAL__, '+(t?'acme':'null')+'), trajectory in (__GLOBAL__, '+(x?'exp1':'null')+')'],['row discount · path cap','= 150, tenant acme',t?'new':'',t?'matches':'not this tenant'],['after','rate '+rate+', cap '+cap,'new']],ph:'A row changes one path',
+    p:'POST /cconfig\n{ "moduleName": "pricing",\n  "keyName":    "discount",\n  "path":       "cap",\n  "avalue":     "150",\n  "customAttribute": "acme" }\n\n# no path → replaces the whole key\n# a JSON value → stored as an object',
+    d:'The cconfig table changes values at run time without a deployment. A row can replace a whole key or set one path inside it, such as fields.field1.range[1]; a row with a tenant applies only to that tenant.'});
+  s.push({t:'Properties files, also layered',f:['cf-props','cf-cp'],seg:['M810 192 L810 214'],hh:'properties-based-cconfig-retriever',h:[['files','pricing.properties in the same four layers'],['found','none in this example'],['format','pricing.discount.cap=150']],ph:'pricing.properties',
+    p:'# <module>.<key>[.<path>]=<value>\npricing.discount.rate=7\npricing.currency=INR\n\n# chenile.config.properties.path\n# defaults to chenile.config.path',
+    d:'A properties file can hold the same overrides as database rows, in the same four layers. It runs after the database, so a property in a file wins over a row for the same key.'});
+  s.push({t:'Message bundles add translated values',f:['cf-msg'],seg:['M810 274 L810 296'],hh:'message-bundle-config-retriever',h:[['bundles','messages*.properties'],['keys','pricing.<key>, per locale'],['adds','a map of locale → text','','only where missing']],ph:'messages_fr.properties',
+    p:'pricing.label=Remise\n\n# value("pricing", "label") →\n# { "default": "Discount", "fr": "Remise" }',
+    d:'Text that differs by language can live in the usual message bundles under the module\'s prefix. The retriever adds them as a map from locale to text, without overwriting values set earlier.'});
+  s.push({t:'Environment variables have the last word',f:['cf-env','cf-envs'],seg:['M810 356 L810 378'],hh:'env-based-cconfig-retriever',h:[['looks up',(t?'acme':'null')+'_pricing_discount','','tenant_module_key'],['set?','no','','an operator\'s emergency switch'],['final','rate '+rate+', cap '+cap,'new']],ph:'Last resort',
+    p:'# for every key already resolved:\nenvironment.getProperty(\n    "%s_%s_%s".formatted(\n        customAttribute, module, key))\n\n# a value replaces the whole key',
+    d:'Finally, any key can be replaced for one tenant from the environment, which is handy in an incident. Nothing is set here, so the merged value stands.'});
+  s.push({t:'Cached and returned',f:['cf-caller','cf-cache'],back:true,seg:['M660 408 L320 408 L320 300 L200 300 L200 114'],hh:'Result',h:[['discount',JSON.stringify({rate:rate,cap:cap}),'new'],['cached for','5 minutes, per module + tenant + trajectory'],['other tenants','resolve their own layers']],ph:'What the service gets',p:result,
+    d:t?'The service gets values shaped for this tenant'+(x?' and this experiment':'')+', and never had to know either. The merged map is cached, so the next request in the same tenant and trajectory skips the chain.':'Without a tenant or trajectory only the base layers apply. The service code is the same in every case: the request decides.'});
+  return s;
+}
+function rows(list){return list.map(r=>{const [k,v,c,t]=r;return '<tr class="'+(c||'')+'"><td>'+k+'</td><td>'+v+(t?'<span class="tag">'+t+'</span>':'')+'</td></tr>';}).join('');}
+let steps=[],i=-1,playing=false,auto=true,busy=false,dot=null,mode='anim',visible=false,started=false,token=0;
+function show(k){labels();for(let q=0;q<=k;q++){if(steps[q]&&steps[q].ui)steps[q].ui();}dots(k);const s=steps[k];$('cf-n').textContent='Step '+(k+1)+' of '+steps.length;
+  $('cf-t').textContent=s.t;$('cf-d').textContent=s.d;$('cf-hh').textContent=s.hh;$('cf-h').innerHTML=rows(s.h);$('cf-ph').textContent=s.ph;$('cf-p').textContent=s.p;}
+function dots(cur){const box=$('cf-dots');if(box.childElementCount!==steps.length){box.innerHTML='';steps.forEach((st,k)=>{const b=document.createElement('button');b.textContent=k+1;b.title=st.t;b.onclick=()=>{if(mode!=='step')setMode('step');jump(k);};box.appendChild(b);});}
+  [...box.children].forEach((b,k)=>{b.classList.toggle('cur',k===cur);b.classList.toggle('done',k<cur);});
+  if(mode==='step'){$('cf-back').disabled=cur<=0;$('cf-next').textContent=cur>=steps.length-1?'Start over ↺':'Next →';}}
+function color(s){return s.back?(s.bad?C.bad:C.ok):(s.alt?C.alt:C.req);}
+function ensureDot(){if(!dot){dot=document.createElementNS(NS,'circle');dot.setAttribute('r',7);layer.appendChild(dot);}}
+function place(k){ensureDot();const segs=steps[k].seg,p=document.createElementNS(NS,'path');p.setAttribute('d',segs[segs.length-1]);layer.appendChild(p);
+  const pt=p.getPointAtLength(p.getTotalLength());p.remove();dot.setAttribute('fill',color(steps[k]));dot.setAttribute('cx',pt.x);dot.setAttribute('cy',pt.y);}
+function jump(k){if(busy)return;playing=false;if(k<0)return;i=k;show(k);flash(steps[k].f);place(k);}
+function setMode(m){mode=m;playing=false;document.querySelectorAll('#cf-mode button').forEach(b=>b.classList.toggle('on',b.dataset.v===m));
+  $('cf-animctl').style.display=m==='anim'?'':'none';$('cf-stepctl').style.display=m==='step'?'':'none';
+  if(m==='step'){if(i<0){busy=false;next();}else dots(i);}else{$('cf-play').textContent='Play';}}
+function flash(ids){ids.forEach(id=>{const g=$(id);if(!g)return;g.classList.add('cf-hit');setTimeout(()=>g.classList.remove('cf-hit'),900);});}
+function travel(segs,col,cb){ensureDot();dot.setAttribute('fill',col);const run=token;
+  const ps=segs.map(d=>{const p=document.createElementNS(NS,'path');p.setAttribute('d',d);p.setAttribute('fill','none');layer.appendChild(p);return p;});
+  const L=ps.map(p=>p.getTotalLength()),T=L.reduce((a,b)=>a+b,0),V=0.3;let st=null;
+  function f(t){if(run!==token||!dot){ps.forEach(p=>p.remove());return;}if(st===null)st=t;let d=Math.min((t-st)*V,T),j=0;while(j<L.length-1&&d>L[j]){d-=L[j];j++;}
+    const pt=ps[j].getPointAtLength(Math.min(d,L[j]));dot.setAttribute('cx',pt.x);dot.setAttribute('cy',pt.y);
+    if((t-st)*V<T)requestAnimationFrame(f);else{ps.forEach(p=>p.remove());cb&&cb();}}
+  requestAnimationFrame(f);}
+function next(cb){if(busy)return;if(i>=steps.length-1){i=-1;}
+  i++;busy=true;const s=steps[i];show(i);flash(s.f);travel(s.seg,color(s),()=>{busy=false;cb&&cb();});}
+function play(){if(mode==='step')return;playing=true;$('cf-play').textContent='Playing…';
+  const go=()=>{if(!playing)return;next(()=>{if(i>=steps.length-1){playing=false;$('cf-play').textContent='Play again';if(auto)setTimeout(()=>{if(auto&&!playing&&visible){reset();play();}},3500);return;}setTimeout(go,1700);});};go();}
+function reset(){token++;busy=false;playing=false;i=-1;steps=build();$('cf-dots').innerHTML='';labels();if(dot){dot.remove();dot=null;}show(0);dots(-1);$('cf-n').textContent='Ready';$('cf-play').textContent='Play';}
+function seg(id,key){document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.toggle('on',x===b));S[key]=b.dataset.v;reset();if(mode==='step'){next();}else if(auto)play();});}
+seg('cf-who','who');seg('cf-cache','cache');
+$('cf-play').onclick=()=>{if(playing)return;if(i>=steps.length-1)reset();play();};
+$('cf-next').onclick=()=>{if(i>=steps.length-1){reset();}next();};
+$('cf-back').onclick=()=>{if(i>0)jump(i-1);};
+document.querySelectorAll('#cf-mode button').forEach(b=>b.onclick=()=>setMode(b.dataset.v));
+$('cfs').closest('.cf').addEventListener('keydown',e=>{if(mode!=='step')return;if(e.key==='ArrowRight'){e.preventDefault();$('cf-next').click();}if(e.key==='ArrowLeft'){e.preventDefault();$('cf-back').click();}});
+$('cf-auto').onclick=function(){auto=!auto;this.textContent=auto?'Pause auto-play':'Resume auto-play';if(!auto)playing=false;};
+if('IntersectionObserver' in window){new IntersectionObserver(es=>{visible=es[0].isIntersecting;if(visible&&auto&&!started&&mode==='anim'){started=true;play();}},{threshold:.25}).observe($('cfs'));}else{visible=true;}
+reset();
+})();
+</script>

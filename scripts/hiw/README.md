@@ -13,8 +13,21 @@ include, `_includes/<name>-schematic.html`, which a page embeds with `{% include
 | `query.py` | `query-schematic.html` | `qy` | `run`, `tenant` |
 | `trajectory.py` | `trajectory-schematic.html` | `tj` | `src` |
 | `outbox.py` | `outbox-schematic.html` | `ob` | `run` |
+| `pipeline.py` | `pipeline-schematic.html` | `pp` | `run`, `entry` |
+| `configuration.py` | `configuration-schematic.html` | `cf` | `who`, `cache` |
+| `multitenancy.py` | `multitenancy-schematic.html` | `mt` | `tenant`, `path` |
+| `messaging.py` | `messaging-schematic.html` | `ms` | `route`, `run` |
+| `mcp.py` | `mcp-schematic.html` | `mc` | `tool`, `run` |
+| `persistence.py` | `persistence-schematic.html` | `ps` | `id`, `run` |
+| `jgen.py` | `jgen-schematic.html` | `jg` | `bp`, `inp` |
+| `operations.py` | `operations-schematic.html` | `op` | `show`, `health` |
 
 The transports, proxies and polymorphism schematics were hand-written and have no generator.
+
+`mkpage.py` writes a starting `pages/how-to/<topic>.html` (hero, schematic, three cards, links); edit the page after.
+
+Two traps: a toggle key must not be `mode` (the view switch already uses `<prefix>-mode`), and a schematic that shows
+`{{…}}` text (Mustache templates, for example) must wrap its body in `{% raw %}` as `jgen.py` does, or Liquid eats it.
 
 ## Regenerate one schematic
 

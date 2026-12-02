@@ -1,0 +1,48 @@
+---
+layout: default
+title: "How it works — the pipeline: one exchange through the interceptor chain"
+permalink: /how-it-works/pipeline/
+summary: "How a Chenile request or event becomes a ChenileExchange and runs the chenile-highway interceptor chain: header checks, pre-processors, body typing, implementation choice, operation and service interceptors, the service invoker, then message translation and the GenericResponse on the way back."
+---
+<div class="page-hero">
+  <div class="narrow">
+    {% include topic-tabs.html %}
+    <div class="kicker">How it works · The pipeline</div>
+    <h1>One path for every call, with the policies around it</h1>
+    <p class="lead">An HTTP request, an event, a schedule or an AI tool call all become the same object, a ChenileExchange, and travel the same chain of interceptors to a plain Java method and back. That chain is where every policy lives, so the business code stays free of them.</p>
+  </div>
+</div>
+
+<section class="bg-ink" style="padding-top:56px">
+  <div class="wrap">
+    {% include pipeline-schematic.html %}
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="grid-3">
+      <div class="card">
+        <h3>A nested call stack</h3>
+        <p>Each interceptor calls the rest of the chain inside its own try and finally. Work on the way in happens before the call; work on results happens after it, innermost first.</p>
+      </div>
+      <div class="card">
+        <h3>Decided late, from data</h3>
+        <p>The body type and the implementation are chosen per request, after headers and pre-processors have run, so a header can switch a variant without the caller knowing.</p>
+      </div>
+      <div class="card">
+        <h3>One envelope, one language</h3>
+        <p>Errors carry codes. On the way back they are translated for the caller's locale and wrapped in the same GenericResponse as every success.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="bg-soft">
+  <div class="wrap" style="text-align:center">
+    <p style="margin:0"><a class="btn btn-ghost" href="{{ '/concepts/10-owiz/' | relative_url }}">Why it is built this way →</a>
+      &nbsp; <a class="btn btn-ghost" href="{{ '/developer/runtime-internals/' | relative_url }}">Runtime internals →</a>
+      &nbsp; <a class="btn btn-ghost" href="{{ '/developer/interceptor-chain/' | relative_url }}">Interceptor chain →</a>
+    </p>
+  </div>
+</section>

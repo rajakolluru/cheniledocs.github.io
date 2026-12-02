@@ -1,0 +1,48 @@
+---
+layout: default
+title: "How it works — JGen: from a blueprint and a few answers to a buildable project"
+permalink: /how-it-works/jgen/
+summary: "How JGen generates a Chenile project: blueprints declare their inputs, JGen validates them, runs the blueprint hook, renders the template folder, applies path tags such as placeholders and conditional folders, expands included blueprints, and records the run so the project can be regenerated."
+---
+<div class="page-hero">
+  <div class="narrow">
+    {% include topic-tabs.html %}
+    <div class="kicker">How it works · Code generation (JGen)</div>
+    <h1>A blueprint, a few answers, a project that builds</h1>
+    <p class="lead">A blueprint is a template folder with a declared set of inputs. JGen asks for them, validates them, and turns the folder into a project shaped by the answers: tests, configuration and build files included. Bigger blueprints are assembled from smaller ones.</p>
+  </div>
+</div>
+
+<section class="bg-ink" style="padding-top:56px">
+  <div class="wrap">
+    {% include jgen-schematic.html %}
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="grid-3">
+      <div class="card">
+        <h3>Validated before written</h3>
+        <p>Inputs are checked against declared rules, and a blueprint newer than your Chenile version is refused, before a single file exists.</p>
+      </div>
+      <div class="card">
+        <h3>One tree, many shapes</h3>
+        <p>Placeholders in names, conditional folders and file lists let one template folder produce exactly the variant the inputs describe.</p>
+      </div>
+      <div class="card">
+        <h3>Built from blueprints</h3>
+        <p>A folder named {% raw %}%{{blueprint}}{% endraw %} runs another blueprint in its place. The process deployment blueprint is mostly two minimonoliths and a set of workers, composed.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="bg-soft">
+  <div class="wrap" style="text-align:center">
+    <p style="margin:0"><a class="btn btn-ghost" href="{{ '/concepts/12-jgen/' | relative_url }}">Why it is built this way →</a>
+      &nbsp; <a class="btn btn-ghost" href="{{ '/concepts/15-blueprints/' | relative_url }}">Blueprints →</a>
+      &nbsp; <a class="btn btn-ghost" href="{{ '/developer/jgen-blueprints/' | relative_url }}">Blueprint reference →</a>
+    </p>
+  </div>
+</section>

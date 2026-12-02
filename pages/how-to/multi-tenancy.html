@@ -1,0 +1,48 @@
+---
+layout: default
+title: "How it works — multi-tenancy: one deployment, every tenant isolated"
+permalink: /how-it-works/multi-tenancy/
+summary: "How Chenile isolates tenants: the tenant header chooses the identity realm that must have signed the token, the tenant is copied into the request context once, and configuration, workflow behaviour, JPA writes, queries and background outbox work all route on it."
+---
+<div class="page-hero">
+  <div class="narrow">
+    {% include topic-tabs.html %}
+    <div class="kicker">How it works · Multi-tenancy</div>
+    <h1>Resolve the tenant once; everything else routes on it</h1>
+    <p class="lead">One deployment serves many customers. The tenant is checked against the caller's token and put in the request context, and from there configuration, behaviour, writes, reads and background work each route themselves. Business code never mentions the tenant.</p>
+  </div>
+</div>
+
+<section class="bg-ink" style="padding-top:56px">
+  <div class="wrap">
+    {% include multitenancy-schematic.html %}
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="grid-3">
+      <div class="card">
+        <h3>The header must match the token</h3>
+        <p>The tenant header picks the identity realm whose keys verify the token, so a user cannot claim another tenant by changing a header.</p>
+      </div>
+      <div class="card">
+        <h3>Database per tenant, no routing code</h3>
+        <p>One DataSource routes every connection to the tenant's pool, and queries have their own tenant routing. An unknown tenant fails instead of landing in someone else's database.</p>
+      </div>
+      <div class="card">
+        <h3>Bespoke without branches</h3>
+        <p>A tenant's configuration is a layer over the defaults, and a tenant's behaviour is a bean with its prefix. No if statements on the tenant.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="bg-soft">
+  <div class="wrap" style="text-align:center">
+    <p style="margin:0"><a class="btn btn-ghost" href="{{ '/concepts/13-multi-tenant-saas/' | relative_url }}">Why it is built this way →</a>
+      &nbsp; <a class="btn btn-ghost" href="{{ '/how-it-works/configuration/' | relative_url }}">Configuration →</a>
+      &nbsp; <a class="btn btn-ghost" href="{{ '/how-it-works/query/' | relative_url }}">Chenile Query →</a>
+    </p>
+  </div>
+</section>

@@ -1,0 +1,48 @@
+---
+layout: default
+title: "How it works — persistence: entities that fill in their own audit fields"
+permalink: /how-it-works/persistence/
+summary: "How Chenile persistence works: entities extend a jpa-utils base class whose JPA callbacks stamp ids, audit fields, the tenant and the test flag from the request context; ids come from the request id, a named strategy bean or the database; the routing DataSource picks the tenant database; the version column prevents lost updates."
+---
+<div class="page-hero">
+  <div class="narrow">
+    {% include topic-tabs.html %}
+    <div class="kicker">How it works · Persistence</div>
+    <h1>Declare the business fields; the base class does the rest</h1>
+    <p class="lead">An entity extends a Chenile base class and holds only business fields. Before every insert and update the base class fills in who changed it, when, for which tenant and whether it is test data, gives it an id, and guards it with a version column.</p>
+  </div>
+</div>
+
+<section class="bg-ink" style="padding-top:56px">
+  <div class="wrap">
+    {% include persistence-schematic.html %}
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="grid-3">
+      <div class="card">
+        <h3>Audit by default</h3>
+        <p>Created and modified times, the user and the tenant come from the request context in a JPA callback, so no service writes them and none forgets them.</p>
+      </div>
+      <div class="card">
+        <h3>Ids your way</h3>
+        <p>String ids built from the request id, so a replayed request makes the same ids; numeric ids from a strategy bean you name; or ids the database assigns.</p>
+      </div>
+      <div class="card">
+        <h3>No lost updates</h3>
+        <p>Every entity carries a version. Of two concurrent updates the first wins and the second fails, instead of silently overwriting it.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="bg-soft">
+  <div class="wrap" style="text-align:center">
+    <p style="margin:0"><a class="btn btn-ghost" href="{{ '/developer/jpa-numeric-ids/' | relative_url }}">Numeric JPA ids →</a>
+      &nbsp; <a class="btn btn-ghost" href="{{ '/how-it-works/multi-tenancy/' | relative_url }}">Multi-tenancy →</a>
+      &nbsp; <a class="btn btn-ghost" href="{{ '/how-it-works/workflows/' | relative_url }}">Workflows →</a>
+    </p>
+  </div>
+</section>

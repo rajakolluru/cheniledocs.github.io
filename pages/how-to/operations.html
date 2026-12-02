@@ -1,0 +1,48 @@
+---
+layout: default
+title: "How it works — operations: inspect a running system, audit what crosses the boundary"
+permalink: /how-it-works/operations/
+summary: "How Chenile supports operations: built-in info endpoints list services and operations, show each service definition and run each service's health checker; the admin console reads them from the same JVM; external API logging records and publishes calls that cross a third-party boundary."
+---
+<div class="page-hero">
+  <div class="narrow">
+    {% include topic-tabs.html %}
+    <div class="kicker">How it works · Operations</div>
+    <h1>See what is running; record what crosses the boundary</h1>
+    <p class="lead">Every deployable can describe itself: its services and operations, how each is wired, and whether each is healthy. A console in the same JVM shows it all. Traffic with third parties is recorded by the pipeline and published for audit.</p>
+  </div>
+</div>
+
+<section class="bg-ink" style="padding-top:56px">
+  <div class="wrap">
+    {% include operations-schematic.html %}
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="grid-3">
+      <div class="card">
+        <h3>Self-describing</h3>
+        <p>The info endpoints are generated from the same definitions the pipeline runs on, so what you see is what is deployed, not what the documentation says.</p>
+      </div>
+      <div class="card">
+        <h3>Health per service</h3>
+        <p>Each service names its own health checker and reports on what it depends on, so a problem points to a service, not just a process.</p>
+      </div>
+      <div class="card">
+        <h3>Audit without code</h3>
+        <p>Mark an operation @ExternalApi, or call partners through ChenileExternalClient, and the request and response are masked, capped and published to a topic.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="bg-soft">
+  <div class="wrap" style="text-align:center">
+    <p style="margin:0"><a class="btn btn-ghost" href="{{ '/developer/admin-ui/' | relative_url }}">Admin UI guide →</a>
+      &nbsp; <a class="btn btn-ghost" href="{{ '/developer/external-api-logging/' | relative_url }}">External API logging →</a>
+      &nbsp; <a class="btn btn-ghost" href="{{ '/how-it-works/pipeline/' | relative_url }}">The pipeline →</a>
+    </p>
+  </div>
+</section>

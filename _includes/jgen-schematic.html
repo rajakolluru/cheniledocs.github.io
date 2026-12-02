@@ -1,0 +1,187 @@
+{% comment %}
+  Animated schematic: JGen (chenile-gen/jgen). Blueprints are discovered from META-INF/blueprint.json; inputs come from prompts
+  or -f; jgen-base/src/main/resources/org/chenile/jgen/template/processors.xml merges config, validates (sinceVersion, field rules),
+  runs init hooks (Java or GraalJS), copies and renders templates (Mustache, Pebble), applies path tags (filelist, __placeholder__,
+  _DoT_, %%key=value%%), expands %{{blueprint attrs}} with childBlueprintInputs, post hooks, writes .jgen/generation.json, inits Git.
+{% endcomment %}{% raw %}
+<style>
+.jg{--jg-panel:#151515;--jg-line:#2c2c2c;--jg-text:#ececec;--jg-muted:#9b9b9b;--accent:#f89038;--a2:#ffab52;--ok:#4fd1c5;--bad:#ff6b6b}
+.jg .jg-stage{background:var(--jg-panel);border:1px solid var(--jg-line);border-radius:14px;padding:16px}
+.jg svg{display:block;width:100%;height:auto}
+@media (max-width:820px){.jg .jg-stage{overflow-x:auto}.jg .jg-stage svg{min-width:900px}}
+.jg svg text{fill:var(--jg-text)}
+.jg .ttl{font-family:var(--display);font-size:15px;font-weight:600}
+.jg .sub{font-family:var(--font);font-size:13px;fill:var(--jg-muted)!important}
+.jg .mono{font-family:var(--mono);font-size:12px;fill:var(--jg-muted)!important}
+.jg .hot{fill:#e9c9a4!important}
+.jg .grp{font-family:var(--display);font-size:14px;fill:var(--accent)!important}
+.jg .bx{fill:#1b1b1b;stroke:#3a3a3a;stroke-width:1}
+.jg .src{fill:#121212;stroke:#333;stroke-width:1}
+.jg .acc{fill:rgba(248,144,56,.08);stroke:var(--accent);stroke-width:1.2}
+.jg .svc{fill:rgba(255,171,82,.12);stroke:var(--a2);stroke-width:1.2}
+.jg .pub{fill:rgba(79,209,197,.07);stroke:var(--ok);stroke-width:1.2}
+.jg .alt{fill:rgba(144,202,249,.08);stroke:#90caf9;stroke-width:1.2}
+.jg .cn{stroke:#5a5a5a;stroke-width:1.2;fill:none}
+.jg .cn.dash{stroke-dasharray:5 4}
+.jg .jg-hit rect{stroke:var(--a2)!important;stroke-width:2.4!important}
+.jg .jg-hit text.ln{fill:#ffcc99!important}
+.jg .jg-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 12px}
+.jg button{font-family:var(--font);font-size:15px;background:#1b1b1b;color:var(--jg-text);border:1px solid #3a3a3a;border-radius:8px;padding:7px 14px;cursor:pointer}
+.jg button:hover{border-color:var(--accent)}
+.jg button:disabled{opacity:.4;cursor:default}
+.jg .jg-seg{display:inline-flex;border:1px solid #3a3a3a;border-radius:8px;overflow:hidden}
+.jg .jg-seg button{border:none;border-radius:0}
+.jg .jg-seg button.on{background:var(--accent);color:#0d0d0d}
+.jg .jg-label{font-family:var(--mono);font-size:13px;color:var(--jg-muted)}
+.jg .jg-dots{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;min-height:14px}
+.jg .jg-dots button{width:26px;height:26px;padding:0;border-radius:50%;font-family:var(--mono);font-size:11px;line-height:24px;text-align:center;color:var(--jg-muted)}
+.jg .jg-dots button.done{background:rgba(248,144,56,.18);color:#e9c9a4}
+.jg .jg-dots button.cur{background:var(--accent);color:#0d0d0d;border-color:var(--accent)}
+.jg .jg-panel{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.2fr) minmax(0,1fr);gap:14px}
+@media (max-width:900px){.jg .jg-panel{grid-template-columns:1fr}}
+.jg .jg-card{background:var(--jg-panel);border:1px solid var(--jg-line);border-radius:12px;padding:14px 16px;color:var(--jg-text)}
+.jg .jg-card h4{font-family:var(--display);font-size:14px;margin:0 0 8px;color:var(--a2);letter-spacing:.02em}
+.jg .jg-card p{font-size:15px;line-height:1.55;margin:0;color:#d8d2c8}
+.jg .jg-step-n{font-family:var(--mono);font-size:12px;color:var(--jg-muted);margin-bottom:4px}
+.jg .jg-step-t{font-family:var(--display);font-size:17px;margin:0 0 6px;color:#fff}
+.jg table.jg-h{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12.5px}
+.jg table.jg-h td{padding:3px 6px;border-bottom:1px solid #242424;vertical-align:top;word-break:break-all}
+.jg table.jg-h td:first-child{color:#e9c9a4;white-space:nowrap;word-break:normal}
+.jg table.jg-h tr.new td{background:rgba(248,144,56,.12)}
+.jg table.jg-h td .tag{font-size:11px;color:var(--a2);margin-left:6px;background:none;padding:0;border:0;border-radius:0;text-transform:none;letter-spacing:0;font-weight:400;display:inline}
+.jg pre.jg-pre{font-family:var(--mono);font-size:12.5px;line-height:1.5;background:#0f0f0f;color:#f3e9dc;border-radius:8px;padding:10px 12px;margin:0;white-space:pre-wrap;word-break:break-word}
+</style>
+<div class="jg" tabindex="-1">
+<div class="jg-stage">
+<svg id="jgs" viewBox="0 10 1280 470" role="img" aria-labelledby="jgtt jgdd">
+<title id="jgtt">JGen: from a blueprint and a few answers to a buildable project</title>
+<desc id="jgdd">You choose a blueprint and give its inputs, interactively or from a JSON file. JGen merges configuration defaults and validates every input and the blueprint's minimum Chenile version, runs the blueprint's hook to derive values, copies and renders the template folder, then lets path tags rename files, add dots and keep or drop conditional folders. A blueprint can include other blueprints, which generate their own parts. The run is recorded so the project can be regenerated later.</desc>
+<defs><marker id="jgar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g id="jg-you"><rect class="src" x="30" y="50" width="250" height="64" rx="6"/><text class="ttl" x="155" y="73" text-anchor="middle" dominant-baseline="central">jgen</text><text class="mono" x="155" y="92" text-anchor="middle" dominant-baseline="central" id="jg-you-s">interactive prompts</text></g>
+<g id="jg-cfg"><rect class="bx" x="30" y="170" width="250" height="64" rx="6"/><text class="ttl" x="155" y="193" text-anchor="middle" dominant-baseline="central">config</text><text class="mono" x="155" y="212" text-anchor="middle" dominant-baseline="central">com.mycompany · chenileVersion</text></g>
+<g id="jg-reg"><rect class="bx" x="30" y="290" width="250" height="64" rx="6"/><text class="ttl" x="155" y="313" text-anchor="middle" dominant-baseline="central">blueprint registry</text><text class="mono" x="155" y="332" text-anchor="middle" dominant-baseline="central">META-INF/blueprint.json</text></g>
+<text class="grp" x="330" y="30">processors.xml</text>
+<g id="jg-inp"><rect class="bx" x="330" y="40" width="320" height="56" rx="6"/><text class="ttl" x="490" y="59" text-anchor="middle" dominant-baseline="central">inputs, validated</text><text class="mono" x="490" y="78" text-anchor="middle" dominant-baseline="central" id="jg-inp-s">config merged · sinceVersion</text></g><line class="cn" x1="490" y1="96" x2="490" y2="108" marker-end="url(#jgar)"/><g id="jg-hook"><rect class="bx" x="330" y="110" width="320" height="56" rx="6"/><text class="ttl" x="490" y="129" text-anchor="middle" dominant-baseline="central">init hook</text><text class="mono" x="490" y="148" text-anchor="middle" dominant-baseline="central" id="jg-hook-s">postInputCapture: Java or JS</text></g><line class="cn" x1="490" y1="166" x2="490" y2="178" marker-end="url(#jgar)"/><g id="jg-rnd"><rect class="acc" x="330" y="180" width="320" height="56" rx="6"/><text class="ttl" x="490" y="199" text-anchor="middle" dominant-baseline="central">copy and render</text><text class="mono" x="490" y="218" text-anchor="middle" dominant-baseline="central" id="jg-rnd-s">.mustache · .peb</text></g><line class="cn" x1="490" y1="236" x2="490" y2="248" marker-end="url(#jgar)"/><g id="jg-tags"><rect class="acc" x="330" y="250" width="320" height="56" rx="6"/><text class="ttl" x="490" y="269" text-anchor="middle" dominant-baseline="central">path tags</text><text class="mono" x="490" y="288" text-anchor="middle" dominant-baseline="central" id="jg-tags-s">__x__ · _DoT_ · %%k=v%% · .filelist</text></g><line class="cn" x1="490" y1="306" x2="490" y2="318" marker-end="url(#jgar)"/><g id="jg-inc"><rect class="bx" x="330" y="320" width="320" height="56" rx="6"/><text class="ttl" x="490" y="339" text-anchor="middle" dominant-baseline="central">included blueprints</text><text class="mono" x="490" y="358" text-anchor="middle" dominant-baseline="central" id="jg-inc-s">%{{blueprint attrs}}</text></g><line class="cn" x1="490" y1="376" x2="490" y2="388" marker-end="url(#jgar)"/><g id="jg-rec"><rect class="bx" x="330" y="390" width="320" height="56" rx="6"/><text class="ttl" x="490" y="409" text-anchor="middle" dominant-baseline="central">record and Git</text><text class="mono" x="490" y="428" text-anchor="middle" dominant-baseline="central" id="jg-rec-s">.jgen/generation.json</text></g>
+<g id="jg-tpl"><rect class="bx" x="700" y="40" width="270" height="200" rx="10"/>
+<text class="ttl" x="835" y="62" text-anchor="middle" dominant-baseline="central">template folder</text>
+<text class="mono" style="white-space:pre" x="712" y="92" id="jg-a1"></text><text class="mono" style="white-space:pre" x="712" y="114" id="jg-a2"></text>
+<text class="mono" style="white-space:pre" x="712" y="136" id="jg-a3"></text><text class="mono" style="white-space:pre" x="712" y="158" id="jg-a4"></text>
+<text class="mono" style="white-space:pre" x="712" y="180" id="jg-a5"></text><text class="mono" style="white-space:pre" x="712" y="202" id="jg-a6"></text>
+<text class="mono" style="white-space:pre" x="712" y="224" id="jg-a7"></text></g>
+<g id="jg-out"><rect class="pub" x="1000" y="40" width="260" height="400" rx="10"/>
+<text class="ttl" x="1130" y="62" text-anchor="middle" dominant-baseline="central">generated project</text>
+<text class="mono" style="white-space:pre" x="1012" y="92" id="jg-o0"></text><text class="mono" style="white-space:pre" x="1012" y="116" id="jg-o1"></text><text class="mono" style="white-space:pre" x="1012" y="140" id="jg-o2"></text><text class="mono" style="white-space:pre" x="1012" y="164" id="jg-o3"></text><text class="mono" style="white-space:pre" x="1012" y="188" id="jg-o4"></text><text class="mono" style="white-space:pre" x="1012" y="212" id="jg-o5"></text><text class="mono" style="white-space:pre" x="1012" y="236" id="jg-o6"></text><text class="mono" style="white-space:pre" x="1012" y="260" id="jg-o7"></text><text class="mono" style="white-space:pre" x="1012" y="284" id="jg-o8"></text><text class="mono" style="white-space:pre" x="1012" y="308" id="jg-o9"></text><text class="mono" style="white-space:pre" x="1012" y="332" id="jg-o10"></text><text class="mono" style="white-space:pre" x="1012" y="356" id="jg-o11"></text><text class="mono" style="white-space:pre" x="1012" y="380" id="jg-o12"></text><text class="mono" style="white-space:pre" x="1012" y="404" id="jg-o13"></text><text class="mono" style="white-space:pre" x="1012" y="428" id="jg-o14"></text></g>
+<line class="cn" x1="280" y1="82" x2="328" y2="68" marker-end="url(#jgar)"/>
+<line class="cn dash" x1="280" y1="202" x2="328" y2="80" marker-end="url(#jgar)"/>
+<line class="cn dash" x1="280" y1="322" x2="328" y2="90" marker-end="url(#jgar)"/>
+<line class="cn dash" x1="698" y1="140" x2="652" y2="208" marker-end="url(#jgar)"/>
+<path class="cn" d="M650 278 L675 278 L675 300 L998 300" marker-end="url(#jgar)"/>
+<text class="mono" x="700" y="330">jgen -r replays the record</text>
+<text class="mono" x="700" y="348">after a blueprint update</text>
+<g id="jgpk"></g>
+</svg>
+</div>
+
+<div class="jg-controls">
+  <span class="jg-label">blueprint</span>
+  <div class="jg-seg" id="jg-bp"><button data-v="svc" class="on">chenile-service</button><button data-v="pm">chenile-process-management</button></div>
+  <span class="jg-label">inputs</span>
+  <div class="jg-seg" id="jg-inp"><button data-v="ask" class="on">interactive</button><button data-v="file">from a file</button></div>
+  <span class="jg-label">view</span>
+  <div class="jg-seg" id="jg-mode"><button data-v="anim" class="on">Animate</button><button data-v="step">Step by step</button></div>
+  <span id="jg-animctl"><button id="jg-play">Play</button> <button id="jg-auto">Pause auto-play</button></span>
+  <span id="jg-stepctl" style="display:none"><button id="jg-back" aria-label="Previous step">← Back</button> <button id="jg-next" aria-label="Next step">Next →</button></span>
+</div>
+<div class="jg-dots" id="jg-dots" aria-label="Steps"></div>
+
+<div class="jg-panel">
+  <div class="jg-card"><div class="jg-step-n" id="jg-n">Step 1</div><div class="jg-step-t" id="jg-t"></div><p id="jg-d"></p></div>
+  <div class="jg-card"><h4 id="jg-hh">Exchange</h4><table class="jg-h"><tbody id="jg-h"></tbody></table></div>
+  <div class="jg-card"><h4 id="jg-ph">Payload</h4><pre class="jg-pre" id="jg-p"></pre></div>
+</div>
+</div>
+<script>
+(function(){
+const NS='http://www.w3.org/2000/svg',layer=document.getElementById('jgpk'),$=id=>document.getElementById(id);
+const C={req:'#ffab52',ok:'#4fd1c5',bad:'#ff6b6b',alt:'#90caf9'};
+const S={bp:'svc',inp:'ask'};
+const T={svc:['__service__/','  __service__-api/','  __service__-service/','    …/__Service__ServiceImpl…','    …/%%jpa=true%%/dao/…','    features/%%jpa=true%%/…','  %%gitInit=true%%/.gitignore'],
+ pm:['__application__/','  %{{minimonolith role=server}}/','  %{{minimonolith role=worker}}/','  %{{chenile-process-worker-set}}/','  __application__-server-service/','  __application__-worker-listener/','  run-workers.sh.mustache']};
+const O={svc:['orders/','  pom.xml','  orders-api/…/Orders.java','  orders-api/…/OrdersService.java','  orders-service/','    …/OrdersServiceImpl.java','    …/OrdersController.java','    …/dao/OrdersRepository.java','    …/OrdersConfiguration.java','    features/service.feature','    bdd/CukesRestTest.java','  .gitignore','  .jgen/generation.json'],
+ pm:['fulfil/','  pom.xml','  fulfil-server/ (a minimonolith)','  fulfil-worker/ (a minimonolith)','  fulfil-workers/','    pick-worker/  pack-worker/','  fulfil-server-service/','  fulfil-worker-listener/','  fulfil-server-config/','  run-server.sh  run-workers.sh','  .jgen/generation.json']};
+function setT(n){const t=T[S.bp];for(let i=0;i<7;i++)$('jg-a'+(i+1)).textContent=i<n?t[i]:'';}
+function setO(n){const o=O[S.bp];for(let i=0;i<15;i++)$('jg-o'+i).textContent=i<n?(o[i]||''):'';}
+function labels(){
+  const f=S.inp==='file';
+  $('jg-you-s').textContent=f?'jgen -f orders.json':'interactive prompts';
+  setT(0);setO(0);
+}
+function build(){
+  const pm=S.bp==='pm',f=S.inp==='file',s=[];
+  const name=pm?'fulfil':'orders';
+  s.push({t:'Pick a blueprint, give its inputs',f:['jg-you','jg-reg'],seg:['M155 60 L155 114'],hh:pm?'chenile-process-management':'chenile-service',h:pm?[['application','fulfil'],['processSpec','defs.json','','the processes'],['scheduleSpec','schedules.json'],['transport','kafka'],['workTopic','fulfil-work']]:[['service','orders','new'],['serviceVersion','0.0.1'],['jpa','true','new'],['security','false'],['enableMCP','false']],ph:f?'orders.json (jgen -f)':'Interactive',
+    p:f?(pm?'{ "blueprint": "chenile-process-management",\n  "application": "fulfil",\n  "processSpec": "defs.json",\n  "scheduleSpec": "schedules.json",\n  "transport": "kafka",\n  "workTopic": "fulfil-work" }':'{ "blueprint": "chenile-service",\n  "service": "orders",\n  "serviceVersion": "0.0.1",\n  "jpa": true, "security": false }\n\n# jgen -g chenile-service -o orders.json\n# writes a sample like this'):'$ jgen\n? blueprint  › '+(pm?'chenile-process-management':'chenile-service')+'\n? '+(pm?'application':'service')+'    › '+name+'\n? '+(pm?'processSpec':'jpa')+'        › '+(pm?'defs.json':'y')+'\n…',
+    d:'Every blueprint on the classpath declares its inputs in META-INF/blueprint.json. jgen asks for them one by one, or reads them all from a JSON file so generation can run in a script or CI.'});
+  s.push({t:'Inputs are merged and validated',f:['jg-inp','jg-cfg'],seg:['M280 82 L330 68'],hh:'Before any file is written',h:[[pm?'application':'service',name+' · JAVA_IDENTIFIER','new','valid'],['com, company, org','from the config','new','the package'],['sinceVersion',pm?'2.1.32':'2.1.37','','≤ config chenileVersion'],['defaults','filled in']],ph:'blueprint.json (excerpt)',
+    p:pm?'{ "name": "chenile-process-management",\n  "sinceVersion": "2.1.32",\n  "inputFields": [\n    { "name": "application",\n      "validation": "JAVA_IDENTIFIER" },\n    { "name": "workTopic",\n      "validation": "KAFKA_TOPIC" }, … ] }':'{ "name": "chenile-service",\n  "sinceVersion": "2.1.37",\n  "templateFolder": "service-template",\n  "inputFields": [\n    { "name": "service",\n      "validation": "JAVA_IDENTIFIER" },\n    { "name": "jpa", "type": "BOOLEAN" }, … ] }',
+    d:'Config defaults such as the package and the Chenile version are merged in, every field is checked against its declared rule, and a blueprint newer than the configured Chenile version is refused, all before a single file is written.'});
+  s.push({t:'The blueprint\'s hook adds derived values',f:['jg-hook'],seg:['M490 96 L490 110'],hh:'postInputCapture',h:pm?[['reads','defs.json and schedules.json'],['derives','worker modules, queues, crontabs','new'],['childBlueprintInputs','inputs for each included blueprint','new']]:[['Service','Orders','new','capitalized for class names']],ph:pm?'InitProcessManagementBlueprint':'InitServiceBlueprint',
+    p:pm?'// a Java hook can read the spec files and\n// compute everything the templates need,\n// including the inputs of the blueprints\n// this one includes':'blueprintConfig.postInputCaptureHook = map -> {\n  String s = (String) map.get("service");\n  map.put("Service", CapUtils.capitalizeFirst(s));\n};\n\n// or, without a build, scripts/hooks.js in a\n// GraalJS sandbox: postInputCapture(inputs, jgen)',
+    d:pm?'The process blueprint\'s hook reads the process definitions and works out the modules, queues and schedules to generate, and the inputs each included blueprint will get.':'A hook computes values the templates need from the inputs, here the capitalized name used in class names. Hooks are Java, or JavaScript in a sandbox for blueprints that ship only templates.'});
+  s.push({t:'The template folder is copied and rendered',f:['jg-rnd','jg-tpl'],seg:['M490 166 L490 180','M700 140 L650 208'],ui:()=>setT(7),hh:'Templates',h:[['*.mustache','rendered, suffix dropped','new'],['*.peb','Pebble, if the blueprint requires it'],['other files','copied as they are'],['names','not yet replaced']],ph:pm?'pom.xml.mustache (excerpt)':'__Service__ServiceImpl.java.mustache',
+    p:pm?'<modules>\n  <module>{{application}}-server</module>\n  <module>{{application}}-worker</module>\n  …\n</modules>':'package {{com}}.{{company}}.{{org}}.{{service}}.service.impl;\n\npublic class {{Service}}ServiceImpl\n        implements {{Service}}Service {\n  {{#jpa}}@Autowired {{Service}}Repository repo;{{/jpa}}\n  …\n}',
+    d:'The whole template folder is copied to the destination and every template file is rendered with the input map. File contents are now final; the names still carry placeholders.'});
+  s.push({t:'Path tags shape the tree',f:['jg-tags','jg-out'],seg:['M490 236 L490 250'],ui:()=>{setT(7);setO(pm?2:12);},hh:'In order',h:[['.filelist','split into several files'],['__service__ → '+name,'placeholders in names','new'],['_DoT_gitignore → .gitignore','dots in names'],['%%jpa=true%%','kept: its contents move up',pm?'':'new'],['%%jpa=false%%','dropped',pm?'':'new']],ph:'One blueprint, many shapes',
+    p:'__service__/__service__-service\n  → orders/orders-service\n\nconfiguration/%%jpa=true%%/dao/…\n  jpa = true  → configuration/dao/…\n  jpa = false → (folder removed)',
+    d:'Placeholders in file and folder names are replaced, _DoT_ becomes a dot, and conditional folders are kept or dropped by the inputs, so one template tree yields the variant the inputs ask for.'});
+  if(pm){
+    s.push({t:'Included blueprints generate their parts',f:['jg-inc','jg-out'],seg:['M490 306 L490 320'],ui:()=>{setT(7);setO(10);},hh:'Aggregation',h:[['%{{minimonolith role=server}}','a full minimonolith, as fulfil-server','new'],['%{{minimonolith role=worker}}','another, as fulfil-worker','new'],['%{{chenile-process-worker-set}}','one module per process definition','new'],['each','runs its own whole pipeline']],ph:'Composition',
+      p:'// the enclosing blueprint computes each\n// child\'s inputs from its own:\nchildBlueprintInputs = (map, blueprint, attrs) ->\n    "worker".equals(attrs.get("role"))\n        ? workerInputs(map) : serverInputs(map);',
+      d:'A folder named %{{blueprint attributes}} runs another registered blueprint in its place, with inputs the enclosing blueprint computes. The process blueprint is mostly composition: two minimonoliths and a set of worker modules, each generated by its own blueprint.'});
+  }
+  s.push({t:'The run is recorded',f:['jg-rec','jg-out'],back:true,seg:['M490 '+(pm?376:306)+' L490 390','M650 418 L675 418 L675 300 L1000 300'],ui:()=>{setT(7);setO(15);},hh:'.jgen/generation.json',h:[['blueprint',pm?'chenile-process-management':'chenile-service'],['inputs','all of them'],['extensions','engines and path tags used'],['Git','a local repository, if asked','new']],ph:'Regenerate later',
+    p:'$ jgen -r\n# reads .jgen/generation.json and generates\n# again with the same inputs, for example\n# after upgrading the blueprint\n\n# a project generated with an extension\n# refuses to regenerate without it',
+    d:'jgen writes what it did, blueprint, inputs and extensions, into the project. Running jgen -r later regenerates with the same inputs, which is how a project picks up an improved blueprint. The result is a buildable project with its Cucumber tests already in place.'});
+  return s;
+}
+function rows(list){return list.map(r=>{const [k,v,c,t]=r;return '<tr class="'+(c||'')+'"><td>'+k+'</td><td>'+v+(t?'<span class="tag">'+t+'</span>':'')+'</td></tr>';}).join('');}
+let steps=[],i=-1,playing=false,auto=true,busy=false,dot=null,mode='anim',visible=false,started=false,token=0;
+function show(k){labels();for(let q=0;q<=k;q++){if(steps[q]&&steps[q].ui)steps[q].ui();}dots(k);const s=steps[k];$('jg-n').textContent='Step '+(k+1)+' of '+steps.length;
+  $('jg-t').textContent=s.t;$('jg-d').textContent=s.d;$('jg-hh').textContent=s.hh;$('jg-h').innerHTML=rows(s.h);$('jg-ph').textContent=s.ph;$('jg-p').textContent=s.p;}
+function dots(cur){const box=$('jg-dots');if(box.childElementCount!==steps.length){box.innerHTML='';steps.forEach((st,k)=>{const b=document.createElement('button');b.textContent=k+1;b.title=st.t;b.onclick=()=>{if(mode!=='step')setMode('step');jump(k);};box.appendChild(b);});}
+  [...box.children].forEach((b,k)=>{b.classList.toggle('cur',k===cur);b.classList.toggle('done',k<cur);});
+  if(mode==='step'){$('jg-back').disabled=cur<=0;$('jg-next').textContent=cur>=steps.length-1?'Start over ↺':'Next →';}}
+function color(s){return s.back?(s.bad?C.bad:C.ok):(s.alt?C.alt:C.req);}
+function ensureDot(){if(!dot){dot=document.createElementNS(NS,'circle');dot.setAttribute('r',7);layer.appendChild(dot);}}
+function place(k){ensureDot();const segs=steps[k].seg,p=document.createElementNS(NS,'path');p.setAttribute('d',segs[segs.length-1]);layer.appendChild(p);
+  const pt=p.getPointAtLength(p.getTotalLength());p.remove();dot.setAttribute('fill',color(steps[k]));dot.setAttribute('cx',pt.x);dot.setAttribute('cy',pt.y);}
+function jump(k){if(busy)return;playing=false;if(k<0)return;i=k;show(k);flash(steps[k].f);place(k);}
+function setMode(m){mode=m;playing=false;document.querySelectorAll('#jg-mode button').forEach(b=>b.classList.toggle('on',b.dataset.v===m));
+  $('jg-animctl').style.display=m==='anim'?'':'none';$('jg-stepctl').style.display=m==='step'?'':'none';
+  if(m==='step'){if(i<0){busy=false;next();}else dots(i);}else{$('jg-play').textContent='Play';}}
+function flash(ids){ids.forEach(id=>{const g=$(id);if(!g)return;g.classList.add('jg-hit');setTimeout(()=>g.classList.remove('jg-hit'),900);});}
+function travel(segs,col,cb){ensureDot();dot.setAttribute('fill',col);const run=token;
+  const ps=segs.map(d=>{const p=document.createElementNS(NS,'path');p.setAttribute('d',d);p.setAttribute('fill','none');layer.appendChild(p);return p;});
+  const L=ps.map(p=>p.getTotalLength()),T=L.reduce((a,b)=>a+b,0),V=0.3;let st=null;
+  function f(t){if(run!==token||!dot){ps.forEach(p=>p.remove());return;}if(st===null)st=t;let d=Math.min((t-st)*V,T),j=0;while(j<L.length-1&&d>L[j]){d-=L[j];j++;}
+    const pt=ps[j].getPointAtLength(Math.min(d,L[j]));dot.setAttribute('cx',pt.x);dot.setAttribute('cy',pt.y);
+    if((t-st)*V<T)requestAnimationFrame(f);else{ps.forEach(p=>p.remove());cb&&cb();}}
+  requestAnimationFrame(f);}
+function next(cb){if(busy)return;if(i>=steps.length-1){i=-1;}
+  i++;busy=true;const s=steps[i];show(i);flash(s.f);travel(s.seg,color(s),()=>{busy=false;cb&&cb();});}
+function play(){if(mode==='step')return;playing=true;$('jg-play').textContent='Playing…';
+  const go=()=>{if(!playing)return;next(()=>{if(i>=steps.length-1){playing=false;$('jg-play').textContent='Play again';if(auto)setTimeout(()=>{if(auto&&!playing&&visible){reset();play();}},3500);return;}setTimeout(go,1700);});};go();}
+function reset(){token++;busy=false;playing=false;i=-1;steps=build();$('jg-dots').innerHTML='';labels();if(dot){dot.remove();dot=null;}show(0);dots(-1);$('jg-n').textContent='Ready';$('jg-play').textContent='Play';}
+function seg(id,key){document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.toggle('on',x===b));S[key]=b.dataset.v;reset();if(mode==='step'){next();}else if(auto)play();});}
+seg('jg-bp','bp');seg('jg-inp','inp');
+$('jg-play').onclick=()=>{if(playing)return;if(i>=steps.length-1)reset();play();};
+$('jg-next').onclick=()=>{if(i>=steps.length-1){reset();}next();};
+$('jg-back').onclick=()=>{if(i>0)jump(i-1);};
+document.querySelectorAll('#jg-mode button').forEach(b=>b.onclick=()=>setMode(b.dataset.v));
+$('jgs').closest('.jg').addEventListener('keydown',e=>{if(mode!=='step')return;if(e.key==='ArrowRight'){e.preventDefault();$('jg-next').click();}if(e.key==='ArrowLeft'){e.preventDefault();$('jg-back').click();}});
+$('jg-auto').onclick=function(){auto=!auto;this.textContent=auto?'Pause auto-play':'Resume auto-play';if(!auto)playing=false;};
+if('IntersectionObserver' in window){new IntersectionObserver(es=>{visible=es[0].isIntersecting;if(visible&&auto&&!started&&mode==='anim'){started=true;play();}},{threshold:.25}).observe($('jgs'));}else{visible=true;}
+reset();
+})();
+</script>
+{% endraw %}

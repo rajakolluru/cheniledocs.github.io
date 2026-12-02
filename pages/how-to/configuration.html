@@ -1,0 +1,48 @@
+---
+layout: default
+title: "How it works — configuration: one value, shaped by tenant and trajectory"
+permalink: /how-it-works/configuration/
+summary: "How cconfig resolves a configuration value: the tenant and trajectory come from the request, the result is cached per module, tenant and trajectory, and five retrievers merge layered classpath JSON, database rows, properties files, message bundles and environment variables."
+---
+<div class="page-hero">
+  <div class="narrow">
+    {% include topic-tabs.html %}
+    <div class="kicker">How it works · Configuration</div>
+    <h1>Ask for a key; the request decides the value</h1>
+    <p class="lead">Code asks cconfig for a key of a module and never says which tenant or experiment it serves. The answer is merged from defaults on the classpath, tenant and trajectory files, rows changed at run time and the environment, in a fixed order where later sources win.</p>
+  </div>
+</div>
+
+<section class="bg-ink" style="padding-top:56px">
+  <div class="wrap">
+    {% include configuration-schematic.html %}
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="grid-3">
+      <div class="card">
+        <h3>Layers, not copies</h3>
+        <p>A tenant or trajectory file holds only what differs. Objects merge key by key, so a module is never duplicated per tenant.</p>
+      </div>
+      <div class="card">
+        <h3>Change it while running</h3>
+        <p>A database row replaces a key or one path inside it for everyone, one tenant or one trajectory. It shows up when the cached entry expires, five minutes by default.</p>
+      </div>
+      <div class="card">
+        <h3>Code that does not know</h3>
+        <p>The tenant and trajectory come from the request context, so the same call returns different values in different requests without a parameter.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="bg-soft">
+  <div class="wrap" style="text-align:center">
+    <p style="margin:0"><a class="btn btn-ghost" href="{{ '/concepts/08-configuration-management/' | relative_url }}">Why it is built this way →</a>
+      &nbsp; <a class="btn btn-ghost" href="{{ '/developer/configuration/' | relative_url }}">Configuration guide →</a>
+      &nbsp; <a class="btn btn-ghost" href="{{ '/how-it-works/trajectories/' | relative_url }}">Trajectories →</a>
+    </p>
+  </div>
+</section>

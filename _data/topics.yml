@@ -44,6 +44,7 @@
 - id: pipeline
   title: "The pipeline"
   theme: runtime
+  how_it_works: "/how-it-works/pipeline/"
   concepts: ["/concepts/10-owiz/"]
   guides: ["/developer/runtime-internals/", "/developer/exchange-lifecycle/", "/developer/interceptor-chain/", "/developer/transformation/", "/developer/service-invoker/", "/developer/service-definition-json/", "/developer/response-headers/"]
 - id: proxies
@@ -56,6 +57,7 @@
 - id: messaging
   title: "Messaging"
   theme: runtime
+  how_it_works: "/how-it-works/messaging/"
   concepts: ["/concepts/07-messaging-abstraction/"]
   guides: ["/developer/messaging-transports/", "/developer/azure-event-hubs/"]
   episodes: ["09-messaging-abstraction"]
@@ -68,6 +70,7 @@
 - id: mcp
   title: "AI tools (MCP)"
   theme: runtime
+  how_it_works: "/how-it-works/mcp/"
   concepts: ["/concepts/21-mcp/"]
   guides: ["/developer/mcp/"]
 
@@ -100,12 +103,14 @@
 - id: persistence
   title: "Persistence"
   theme: data
+  how_it_works: "/how-it-works/persistence/"
   guides: ["/developer/jpa-numeric-ids/"]
 
 # ---- Platform and tooling ----
 - id: multi-tenancy
   title: "Multi-tenant SaaS"
   theme: platform
+  how_it_works: "/how-it-works/multi-tenancy/"
   concepts: ["/concepts/13-multi-tenant-saas/"]
 - id: trajectories
   title: "Trajectories"
@@ -116,15 +121,18 @@
 - id: configuration
   title: "Configuration (cconfig)"
   theme: platform
+  how_it_works: "/how-it-works/configuration/"
   concepts: ["/concepts/08-configuration-management/"]
   guides: ["/developer/configuration/", "/developer/config-maven-plugin/"]
   episodes: ["10-configuration-management"]
 - id: jgen
   title: "Code generation (JGen)"
   theme: platform
+  how_it_works: "/how-it-works/jgen/"
   concepts: ["/concepts/12-jgen/", "/concepts/15-blueprints/"]
   guides: ["/developer/jgen-blueprints/"]
 - id: operations
   title: "Operations"
   theme: platform
+  how_it_works: "/how-it-works/operations/"
   guides: ["/developer/admin-ui/", "/developer/external-api-logging/"]

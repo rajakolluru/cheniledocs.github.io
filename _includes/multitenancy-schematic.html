@@ -1,0 +1,186 @@
+{% comment %}
+  Animated schematic: multi-tenancy. Legacy chenile-security chooses the authentication manager (realm) from x-chenile-tenant-id,
+  so a token from another realm fails. validate-copy-headers copies the tenant into ContextContainer; cconfig uses it as the custom
+  attribute; STMTransitionActionResolver can try a tenant-prefixed bean; multi-datasource-utils' TenantRoutingDataSource routes
+  JPA (lenient fallback off); QueryTenantResolver routes queries; TenantAwareOutboxPoller drains each tenant with TenantScope pinned.
+{% endcomment %}
+<style>
+.mt{--mt-panel:#151515;--mt-line:#2c2c2c;--mt-text:#ececec;--mt-muted:#9b9b9b;--accent:#f89038;--a2:#ffab52;--ok:#4fd1c5;--bad:#ff6b6b}
+.mt .mt-stage{background:var(--mt-panel);border:1px solid var(--mt-line);border-radius:14px;padding:16px}
+.mt svg{display:block;width:100%;height:auto}
+@media (max-width:820px){.mt .mt-stage{overflow-x:auto}.mt .mt-stage svg{min-width:900px}}
+.mt svg text{fill:var(--mt-text)}
+.mt .ttl{font-family:var(--display);font-size:15px;font-weight:600}
+.mt .sub{font-family:var(--font);font-size:13px;fill:var(--mt-muted)!important}
+.mt .mono{font-family:var(--mono);font-size:12px;fill:var(--mt-muted)!important}
+.mt .hot{fill:#e9c9a4!important}
+.mt .grp{font-family:var(--display);font-size:14px;fill:var(--accent)!important}
+.mt .bx{fill:#1b1b1b;stroke:#3a3a3a;stroke-width:1}
+.mt .src{fill:#121212;stroke:#333;stroke-width:1}
+.mt .acc{fill:rgba(248,144,56,.08);stroke:var(--accent);stroke-width:1.2}
+.mt .svc{fill:rgba(255,171,82,.12);stroke:var(--a2);stroke-width:1.2}
+.mt .pub{fill:rgba(79,209,197,.07);stroke:var(--ok);stroke-width:1.2}
+.mt .alt{fill:rgba(144,202,249,.08);stroke:#90caf9;stroke-width:1.2}
+.mt .cn{stroke:#5a5a5a;stroke-width:1.2;fill:none}
+.mt .cn.dash{stroke-dasharray:5 4}
+.mt .mt-hit rect{stroke:var(--a2)!important;stroke-width:2.4!important}
+.mt .mt-hit text.ln{fill:#ffcc99!important}
+.mt .mt-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 12px}
+.mt button{font-family:var(--font);font-size:15px;background:#1b1b1b;color:var(--mt-text);border:1px solid #3a3a3a;border-radius:8px;padding:7px 14px;cursor:pointer}
+.mt button:hover{border-color:var(--accent)}
+.mt button:disabled{opacity:.4;cursor:default}
+.mt .mt-seg{display:inline-flex;border:1px solid #3a3a3a;border-radius:8px;overflow:hidden}
+.mt .mt-seg button{border:none;border-radius:0}
+.mt .mt-seg button.on{background:var(--accent);color:#0d0d0d}
+.mt .mt-label{font-family:var(--mono);font-size:13px;color:var(--mt-muted)}
+.mt .mt-dots{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;min-height:14px}
+.mt .mt-dots button{width:26px;height:26px;padding:0;border-radius:50%;font-family:var(--mono);font-size:11px;line-height:24px;text-align:center;color:var(--mt-muted)}
+.mt .mt-dots button.done{background:rgba(248,144,56,.18);color:#e9c9a4}
+.mt .mt-dots button.cur{background:var(--accent);color:#0d0d0d;border-color:var(--accent)}
+.mt .mt-panel{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.2fr) minmax(0,1fr);gap:14px}
+@media (max-width:900px){.mt .mt-panel{grid-template-columns:1fr}}
+.mt .mt-card{background:var(--mt-panel);border:1px solid var(--mt-line);border-radius:12px;padding:14px 16px;color:var(--mt-text)}
+.mt .mt-card h4{font-family:var(--display);font-size:14px;margin:0 0 8px;color:var(--a2);letter-spacing:.02em}
+.mt .mt-card p{font-size:15px;line-height:1.55;margin:0;color:#d8d2c8}
+.mt .mt-step-n{font-family:var(--mono);font-size:12px;color:var(--mt-muted);margin-bottom:4px}
+.mt .mt-step-t{font-family:var(--display);font-size:17px;margin:0 0 6px;color:#fff}
+.mt table.mt-h{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12.5px}
+.mt table.mt-h td{padding:3px 6px;border-bottom:1px solid #242424;vertical-align:top;word-break:break-all}
+.mt table.mt-h td:first-child{color:#e9c9a4;white-space:nowrap;word-break:normal}
+.mt table.mt-h tr.new td{background:rgba(248,144,56,.12)}
+.mt table.mt-h td .tag{font-size:11px;color:var(--a2);margin-left:6px;background:none;padding:0;border:0;border-radius:0;text-transform:none;letter-spacing:0;font-weight:400;display:inline}
+.mt pre.mt-pre{font-family:var(--mono);font-size:12.5px;line-height:1.5;background:#0f0f0f;color:#f3e9dc;border-radius:8px;padding:10px 12px;margin:0;white-space:pre-wrap;word-break:break-word}
+</style>
+<div class="mt" tabindex="-1">
+<div class="mt-stage">
+<svg id="mts" viewBox="0 10 1280 440" role="img" aria-labelledby="mttt mtdd">
+<title id="mttt">Multi-tenancy: one deployment, every tenant isolated</title>
+<desc id="mtdd">A user signs in to their tenant's identity realm and calls a service with the tenant in x-chenile-tenant-id. The security filter verifies the token against that tenant's realm, so the header cannot be borrowed. The tenant is copied into the request context once; from there cconfig merges the tenant's configuration, the workflow can pick a tenant's own action, JPA writes go through a routing DataSource to the tenant's database, queries use the tenant's query store, and the outbox runs background work with the tenant pinned. A variant shows a forged tenant header being rejected.</desc>
+<defs><marker id="mtar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g id="mt-user"><rect class="src" x="30" y="50" width="250" height="64" rx="6"/><text class="ttl" x="155" y="73" text-anchor="middle" dominant-baseline="central">acme user</text><text class="mono" x="155" y="92" text-anchor="middle" dominant-baseline="central" id="mt-user-s">token issued by realm acme</text></g>
+<g id="mt-sec"><rect class="svc" x="30" y="170" width="250" height="64" rx="6"/><text class="ttl" x="155" y="193" text-anchor="middle" dominant-baseline="central">security filter</text><text class="mono" x="155" y="212" text-anchor="middle" dominant-baseline="central">realm = x-chenile-tenant-id</text></g>
+<g id="mt-vch"><rect class="bx" x="30" y="290" width="250" height="64" rx="6"/><text class="ttl" x="155" y="313" text-anchor="middle" dominant-baseline="central">validate-copy-headers</text><text class="mono" x="155" y="332" text-anchor="middle" dominant-baseline="central">x- headers → context</text></g>
+<g id="mt-ctx"><rect class="acc" x="340" y="170" width="250" height="64" rx="6"/><text class="ttl" x="465" y="193" text-anchor="middle" dominant-baseline="central">ContextContainer</text><text class="mono" x="465" y="212" text-anchor="middle" dominant-baseline="central" id="mt-ctx-s">tenant acme</text></g>
+<line class="cn" x1="155" y1="114" x2="155" y2="168" marker-end="url(#mtar)"/>
+<line class="cn" x1="155" y1="234" x2="155" y2="288" marker-end="url(#mtar)"/>
+<path class="cn" d="M280 322 L310 322 L310 202 L338 202" marker-end="url(#mtar)"/>
+<g id="mt-cfg"><rect class="bx" x="640" y="40" width="300" height="64" rx="6"/><text class="ttl" x="790" y="63" text-anchor="middle" dominant-baseline="central">configuration</text><text class="mono" x="790" y="82" text-anchor="middle" dominant-baseline="central" id="mt-cfg-s">cconfig: acme/ layers</text></g><path class="cn" d="M590 202 L610 202 L610 72 L638 72" marker-end="url(#mtar)"/><g id="mt-wf"><rect class="bx" x="640" y="125" width="300" height="64" rx="6"/><text class="ttl" x="790" y="148" text-anchor="middle" dominant-baseline="central">workflow behaviour</text><text class="mono" x="790" y="167" text-anchor="middle" dominant-baseline="central" id="mt-wf-s">acmeOrderCreate?</text></g><path class="cn" d="M590 202 L610 202 L610 157 L638 157" marker-end="url(#mtar)"/><g id="mt-jpa"><rect class="acc" x="640" y="210" width="300" height="64" rx="6"/><text class="ttl" x="790" y="233" text-anchor="middle" dominant-baseline="central">writes</text><text class="mono" x="790" y="252" text-anchor="middle" dominant-baseline="central" id="mt-jpa-s">TenantRoutingDataSource</text></g><path class="cn" d="M590 202 L610 202 L610 242 L638 242" marker-end="url(#mtar)"/><g id="mt-qry"><rect class="acc" x="640" y="295" width="300" height="64" rx="6"/><text class="ttl" x="790" y="318" text-anchor="middle" dominant-baseline="central">reads</text><text class="mono" x="790" y="337" text-anchor="middle" dominant-baseline="central" id="mt-qry-s">QueryTenantResolver</text></g><path class="cn" d="M590 202 L610 202 L610 327 L638 327" marker-end="url(#mtar)"/><g id="mt-obx"><rect class="bx" x="640" y="380" width="300" height="64" rx="6"/><text class="ttl" x="790" y="403" text-anchor="middle" dominant-baseline="central">background work</text><text class="mono" x="790" y="422" text-anchor="middle" dominant-baseline="central" id="mt-obx-s">TenantAwareOutboxPoller</text></g><path class="cn" d="M590 202 L610 202 L610 412 L638 412" marker-end="url(#mtar)"/>
+<g id="mt-dba"><rect class="pub" x="1000" y="150" width="250" height="80" rx="10"/>
+<text class="ttl" x="1125" y="178" text-anchor="middle" dominant-baseline="central">acme database</text>
+<text class="mono" x="1125" y="202" text-anchor="middle" dominant-baseline="central">orders · query views · outbox</text></g>
+<g id="mt-dbb"><rect class="alt" x="1000" y="262" width="250" height="80" rx="10"/>
+<text class="ttl" x="1125" y="290" text-anchor="middle" dominant-baseline="central">beta database</text>
+<text class="mono" x="1125" y="314" text-anchor="middle" dominant-baseline="central">orders · query views · outbox</text></g>
+<path class="cn" d="M940 242 L970 242 L970 190 L998 190" marker-end="url(#mtar)"/>
+<path class="cn dash" d="M940 242 L980 242 L980 302 L998 302" marker-end="url(#mtar)"/>
+<path class="cn" d="M940 327 L960 327 L960 210 L998 210" marker-end="url(#mtar)"/>
+<path class="cn dash" d="M940 412 L990 412 L990 330 L998 330" marker-end="url(#mtar)"/>
+<text class="mono" x="1000" y="380">one routing DataSource,</text>
+<text class="mono" x="1000" y="398">a pool per tenant (chenile.multids)</text>
+<text class="mono" x="40" y="400">business code never mentions</text>
+<text class="mono" x="40" y="418">the tenant</text>
+<g id="mtpk"></g>
+</svg>
+</div>
+
+<div class="mt-controls">
+  <span class="mt-label">tenant</span>
+  <div class="mt-seg" id="mt-tenant"><button data-v="acme" class="on">acme</button><button data-v="beta">beta</button></div>
+  <span class="mt-label">request</span>
+  <div class="mt-seg" id="mt-path"><button data-v="ok" class="on">honest</button><button data-v="forged">forged tenant header</button></div>
+  <span class="mt-label">view</span>
+  <div class="mt-seg" id="mt-mode"><button data-v="anim" class="on">Animate</button><button data-v="step">Step by step</button></div>
+  <span id="mt-animctl"><button id="mt-play">Play</button> <button id="mt-auto">Pause auto-play</button></span>
+  <span id="mt-stepctl" style="display:none"><button id="mt-back" aria-label="Previous step">← Back</button> <button id="mt-next" aria-label="Next step">Next →</button></span>
+</div>
+<div class="mt-dots" id="mt-dots" aria-label="Steps"></div>
+
+<div class="mt-panel">
+  <div class="mt-card"><div class="mt-step-n" id="mt-n">Step 1</div><div class="mt-step-t" id="mt-t"></div><p id="mt-d"></p></div>
+  <div class="mt-card"><h4 id="mt-hh">Exchange</h4><table class="mt-h"><tbody id="mt-h"></tbody></table></div>
+  <div class="mt-card"><h4 id="mt-ph">Payload</h4><pre class="mt-pre" id="mt-p"></pre></div>
+</div>
+</div>
+<script>
+(function(){
+const NS='http://www.w3.org/2000/svg',layer=document.getElementById('mtpk'),$=id=>document.getElementById(id);
+const C={req:'#ffab52',ok:'#4fd1c5',bad:'#ff6b6b',alt:'#90caf9'};
+const S={tenant:'acme',path:'ok'};
+function labels(){
+  const t=S.tenant,f=S.path==='forged',o=t==='acme'?'beta':'acme';
+  document.querySelector('#mt-user text.ttl').textContent=(f?o:t)+' user';
+  $('mt-user-s').textContent='token issued by realm '+(f?o:t);
+  $('mt-ctx-s').textContent='tenant '+t;
+  $('mt-cfg-s').textContent='cconfig: '+t+'/ layers';
+  $('mt-wf-s').textContent=t+'OrderCreate?';
+}
+function build(){
+  const t=S.tenant,f=S.path==='forged',a=t==='acme',o=a?'beta':'acme',s=[];
+  const db=a?'mt-dba':'mt-dbb',dy=a?190:302;
+  s.push({t:'The user signs in to the tenant\'s realm',f:['mt-user'],seg:['M155 60 L155 114'],hh:'The token',h:[['realm',(f?o:t),'new','one identity realm per tenant'],['iss','…/realms/'+(f?o:t)],['request header','x-chenile-tenant-id: '+t,f?'new':'',f?'forged':'']],ph:'The request',
+    p:'POST /order\nAuthorization: Bearer eyJ…   (iss …/realms/'+(f?o:t)+')\nx-chenile-tenant-id: '+t+'\n\n{ "item": "book", "qty": 2 }',
+    d:f?'A user of tenant '+o+' has a valid token from the '+o+' realm, and sends it with a header claiming to be '+t+', hoping to reach '+t+'\'s data.':'Each tenant has its own identity realm, so a user\'s token says which tenant issued it. The request also names the tenant in x-chenile-tenant-id.'});
+  s.push({t:f?'The token does not belong to that realm':'The header chooses the realm that must have signed the token',f:['mt-sec'],bad:f,seg:['M155 114 L155 170'],hh:'Security filter',h:f?[['realm from header',t],['token signed by',o,'new'],['result','401: signature does not verify','new']]:[['realm from header',t],['keys','…/realms/'+t+'/protocol/openid-connect/certs'],['token','verified','new']],ph:'ChenileSecurityConfiguration',
+    p:'// the authentication manager is picked\n// per request, by the tenant header\nString tenantId = request.getHeader(\n    HeaderUtils.TENANT_ID_KEY);\nreturn getAuthenticationManager(tenantId);\n\n# jwk-set-uri: …/realms/#tenantId#/…/certs',
+    d:f?'The security filter checks the token against '+t+'\'s keys because the header said '+t+'. A token from '+o+'\'s realm does not verify, so the request is rejected before Chenile sees it. A tenant header cannot be borrowed.':'The tenant in the header decides which realm\'s keys are used to verify the token. The two have to agree, so a verified request belongs to the tenant it names.'});
+  if(f) return s;
+  s.push({t:'The tenant goes into the request context',f:['mt-vch','mt-ctx'],seg:['M155 234 L155 290','M280 322 L310 322 L310 202 L340 202'],hh:'validate-copy-headers',h:[['x-chenile-tenant-id',t,'new','→ ContextContainer'],['contextContainer.getTenant()',t],['restored','when the request ends']],ph:'From here on',
+    p:'// any code in this request, no parameter:\ncontextContainer.getTenant()   // "'+t+'"\n\n// it also travels:\n//  remote proxies forward x- headers\n//  messages and outbox rows keep them',
+    d:'At the start of the pipeline every x- header is copied into the ContextContainer. The tenant is resolved once; everything below reads it from there, and it travels with proxy calls, messages and outbox rows.'});
+  s.push({t:'Configuration for this tenant',f:['mt-ctx','mt-cfg'],seg:['M590 202 L610 202 L610 72 L640 72'],hh:'cconfig',h:[['custom attribute',t],['layers','pricing.json'+(a?' + acme/pricing.json':'')],['discount.rate',a?'8':'5','new',a?'acme\'s override':'the default']],ph:'org/chenile/config',
+    p:'pricing.json          {"discount":{"rate":5}}\n'+(a?'acme/pricing.json     {"discount":{"rate":8}}':'beta/pricing.json     (none: defaults)'),
+    d:'cconfig takes the tenant as its custom attribute and merges the tenant\'s files and rows over the defaults. A tenant can change a limit or switch on a feature without a branch in the code.'});
+  s.push({t:'Behaviour for this tenant',f:['mt-ctx','mt-wf'],seg:['M590 202 L610 202 L610 157 L640 157'],hh:'STMTransitionActionResolver',h:[['tried first',t+'OrderCreate','new','prefix from x-chenile-tenant-id'],['found?',a?'yes: acme\'s own action':'no','new'],['runs',a?'acmeOrderCreate':'orderCreate']],ph:'Opt-in, by configuration',
+    p:'// the resolver is given extra prefixes:\nnew STMTransitionActionResolver(\n    "order", defaultAction,\n    "chenile-tenant-id");  // read as x-…\n\n// bean names tried, in order:\n//  '+t+'OrderCreate\n//  orderCreate',
+    d:a?'A workflow can look for a tenant\'s own bean before the shared one. acme has its own bean for the create event, so acme gets bespoke behaviour on that transition and everyone else keeps the standard one.':'beta has no bean of its own, so the shared action runs. Bespoke behaviour for one tenant is a bean with the tenant\'s prefix, not an if statement.'});
+  s.push({t:'Writes land in the tenant\'s database',f:['mt-jpa',db],seg:['M590 202 L610 202 L610 242 L640 242',a?'M940 242 L970 242 L970 190 L1000 190':'M940 242 L980 242 L980 302 L1000 302'],hh:'TenantRoutingDataSource',h:[['lookup key',t,'new','pinned tenant, else the context'],['DataSource',t+' pool','new'],['entity.tenant',t,'','stamped by BaseJpaEntity'],['unknown tenant','error','','lenient fallback is off']],ph:'application.yml',
+    p:'chenile:\n  multids:\n    defaultTenantId: acme\n    datasources:\n      acme: { jdbcUrl: "jdbc:postgresql://…/acme" }\n      beta: { jdbcUrl: "jdbc:postgresql://…/beta" }',
+    d:'The application has one DataSource. It is a router: on every connection it looks up the tenant and hands out that tenant\'s pool. Repositories and JPA work unchanged, and a tenant with no database configured fails rather than landing somewhere else.'});
+  s.push({t:'Reads come from the tenant\'s query store',f:['mt-qry',db],seg:['M590 202 L610 202 L610 327 L640 327',a?'M940 327 L960 327 L960 210 L1000 210':'M940 327 L980 327 L980 302 L1000 302'],hh:'Chenile Query',h:[['QueryTenantResolver',t,'new','or query.defaultTenantId, else 400'],['datasource','query.datasources.'+t],['definition',a?'acme\'s own accounts.json, if any':'the base definition']],ph:'POST /q/orders',
+    p:'query:\n  defaultTenantId: acme\n  datasources:\n    acme: { url: "jdbc:…/acme" }\n    beta: { url: "jdbc:…/beta" }\n\n# a query definition may carry "tenantId"\n# to override the base one for a tenant',
+    d:'The query side routes on its own: each tenant\'s searches go to its own database, often a replica, and a tenant can have its own version of a named query.'});
+  s.push({t:'Background work keeps the tenant',f:['mt-obx',db],seg:['M590 202 L610 202 L610 412 L640 412','M940 412 L990 412 L990 '+(a?'230':'330')+' L1000 '+(a?'230':'330')],hh:'TenantAwareOutboxPoller',h:[['outbox rows','in each tenant\'s database'],['drained','one tenant at a time'],['TenantScope.run('+t+', …)','pins the DataSource and the context','new'],['commands run as','tenant '+t]],ph:'TenantScope',
+    p:'tenantScope.run(tenant, () -> {\n  // routing DataSource → this tenant\n  // contextContainer.getTenant() → this tenant\n  dispatcher.poll();\n});',
+    d:'Work that happens later, outside any request, still runs as the tenant that caused it. The outbox poller visits each tenant\'s database in turn with the tenant pinned, so commands read and write the right data and see the right configuration.'});
+  return s;
+}
+function rows(list){return list.map(r=>{const [k,v,c,t]=r;return '<tr class="'+(c||'')+'"><td>'+k+'</td><td>'+v+(t?'<span class="tag">'+t+'</span>':'')+'</td></tr>';}).join('');}
+let steps=[],i=-1,playing=false,auto=true,busy=false,dot=null,mode='anim',visible=false,started=false,token=0;
+function show(k){dots(k);const s=steps[k];$('mt-n').textContent='Step '+(k+1)+' of '+steps.length;
+  $('mt-t').textContent=s.t;$('mt-d').textContent=s.d;$('mt-hh').textContent=s.hh;$('mt-h').innerHTML=rows(s.h);$('mt-ph').textContent=s.ph;$('mt-p').textContent=s.p;}
+function dots(cur){const box=$('mt-dots');if(box.childElementCount!==steps.length){box.innerHTML='';steps.forEach((st,k)=>{const b=document.createElement('button');b.textContent=k+1;b.title=st.t;b.onclick=()=>{if(mode!=='step')setMode('step');jump(k);};box.appendChild(b);});}
+  [...box.children].forEach((b,k)=>{b.classList.toggle('cur',k===cur);b.classList.toggle('done',k<cur);});
+  if(mode==='step'){$('mt-back').disabled=cur<=0;$('mt-next').textContent=cur>=steps.length-1?'Start over ↺':'Next →';}}
+function color(s){return s.back?(s.bad?C.bad:C.ok):(s.alt?C.alt:C.req);}
+function ensureDot(){if(!dot){dot=document.createElementNS(NS,'circle');dot.setAttribute('r',7);layer.appendChild(dot);}}
+function place(k){ensureDot();const segs=steps[k].seg,p=document.createElementNS(NS,'path');p.setAttribute('d',segs[segs.length-1]);layer.appendChild(p);
+  const pt=p.getPointAtLength(p.getTotalLength());p.remove();dot.setAttribute('fill',color(steps[k]));dot.setAttribute('cx',pt.x);dot.setAttribute('cy',pt.y);}
+function jump(k){if(busy)return;playing=false;if(k<0)return;i=k;show(k);flash(steps[k].f);place(k);}
+function setMode(m){mode=m;playing=false;document.querySelectorAll('#mt-mode button').forEach(b=>b.classList.toggle('on',b.dataset.v===m));
+  $('mt-animctl').style.display=m==='anim'?'':'none';$('mt-stepctl').style.display=m==='step'?'':'none';
+  if(m==='step'){if(i<0){busy=false;next();}else dots(i);}else{$('mt-play').textContent='Play';}}
+function flash(ids){ids.forEach(id=>{const g=$(id);if(!g)return;g.classList.add('mt-hit');setTimeout(()=>g.classList.remove('mt-hit'),900);});}
+function travel(segs,col,cb){ensureDot();dot.setAttribute('fill',col);const run=token;
+  const ps=segs.map(d=>{const p=document.createElementNS(NS,'path');p.setAttribute('d',d);p.setAttribute('fill','none');layer.appendChild(p);return p;});
+  const L=ps.map(p=>p.getTotalLength()),T=L.reduce((a,b)=>a+b,0),V=0.3;let st=null;
+  function f(t){if(run!==token||!dot){ps.forEach(p=>p.remove());return;}if(st===null)st=t;let d=Math.min((t-st)*V,T),j=0;while(j<L.length-1&&d>L[j]){d-=L[j];j++;}
+    const pt=ps[j].getPointAtLength(Math.min(d,L[j]));dot.setAttribute('cx',pt.x);dot.setAttribute('cy',pt.y);
+    if((t-st)*V<T)requestAnimationFrame(f);else{ps.forEach(p=>p.remove());cb&&cb();}}
+  requestAnimationFrame(f);}
+function next(cb){if(busy)return;if(i>=steps.length-1){i=-1;}
+  i++;busy=true;const s=steps[i];show(i);flash(s.f);travel(s.seg,color(s),()=>{busy=false;cb&&cb();});}
+function play(){if(mode==='step')return;playing=true;$('mt-play').textContent='Playing…';
+  const go=()=>{if(!playing)return;next(()=>{if(i>=steps.length-1){playing=false;$('mt-play').textContent='Play again';if(auto)setTimeout(()=>{if(auto&&!playing&&visible){reset();play();}},3500);return;}setTimeout(go,1700);});};go();}
+function reset(){token++;busy=false;playing=false;i=-1;steps=build();$('mt-dots').innerHTML='';labels();if(dot){dot.remove();dot=null;}show(0);dots(-1);$('mt-n').textContent='Ready';$('mt-play').textContent='Play';}
+function seg(id,key){document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.toggle('on',x===b));S[key]=b.dataset.v;reset();if(mode==='step'){next();}else if(auto)play();});}
+seg('mt-tenant','tenant');seg('mt-path','path');
+$('mt-play').onclick=()=>{if(playing)return;if(i>=steps.length-1)reset();play();};
+$('mt-next').onclick=()=>{if(i>=steps.length-1){reset();}next();};
+$('mt-back').onclick=()=>{if(i>0)jump(i-1);};
+document.querySelectorAll('#mt-mode button').forEach(b=>b.onclick=()=>setMode(b.dataset.v));
+$('mts').closest('.mt').addEventListener('keydown',e=>{if(mode!=='step')return;if(e.key==='ArrowRight'){e.preventDefault();$('mt-next').click();}if(e.key==='ArrowLeft'){e.preventDefault();$('mt-back').click();}});
+$('mt-auto').onclick=function(){auto=!auto;this.textContent=auto?'Pause auto-play':'Resume auto-play';if(!auto)playing=false;};
+if('IntersectionObserver' in window){new IntersectionObserver(es=>{visible=es[0].isIntersecting;if(visible&&auto&&!started&&mode==='anim'){started=true;play();}},{threshold:.25}).observe($('mts'));}else{visible=true;}
+reset();
+})();
+</script>

@@ -1,0 +1,48 @@
+---
+layout: default
+title: "How it works — messaging: one publish, any transport, every subscriber through the pipeline"
+permalink: /how-it-works/messaging/
+summary: "How Chenile messaging works: services publish through the ChenilePub interface on Kafka, MQTT, Azure Event Hubs or in memory; a topic is bound to a Chenile event and every subscribed operation runs the full pipeline, or an operation topic reaches one operation; failures retry and then go to a dead-letter topic."
+---
+<div class="page-hero">
+  <div class="narrow">
+    {% include topic-tabs.html %}
+    <div class="kicker">How it works · Messaging</div>
+    <h1>Publish an event; let the subscribers decide</h1>
+    <p class="lead">A service publishes through one interface and does not know who listens. On the other side a topic becomes a Chenile event, and every subscribed operation runs through the same pipeline as an HTTP call. The broker is a jar on the classpath.</p>
+  </div>
+</div>
+
+<section class="bg-ink" style="padding-top:56px">
+  <div class="wrap">
+    {% include messaging-schematic.html %}
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="grid-3">
+      <div class="card">
+        <h3>The broker is a dependency</h3>
+        <p>Kafka, MQTT, Azure Event Hubs and an in-memory transport implement the same ChenilePub interface. Moving from the cloud to the edge or to a test changes a module, not the code.</p>
+      </div>
+      <div class="card">
+        <h3>A message is a request</h3>
+        <p>A subscribed operation is an ordinary operation: tenant from the headers, typed body, every interceptor. One method serves HTTP and messages.</p>
+      </div>
+      <div class="card">
+        <h3>Bad messages step aside</h3>
+        <p>A failing message is retried, then parked on a dead-letter topic so the partition keeps moving. Delivery is at least once, so subscribers should be idempotent.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="bg-soft">
+  <div class="wrap" style="text-align:center">
+    <p style="margin:0"><a class="btn btn-ghost" href="{{ '/concepts/07-messaging-abstraction/' | relative_url }}">Why it is built this way →</a>
+      &nbsp; <a class="btn btn-ghost" href="{{ '/developer/messaging-transports/' | relative_url }}">Messaging transports →</a>
+      &nbsp; <a class="btn btn-ghost" href="{{ '/how-it-works/transports/' | relative_url }}">Events and transports →</a>
+    </p>
+  </div>
+</section>

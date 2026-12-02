@@ -1,0 +1,195 @@
+{% comment %}
+  Animated schematic: chenile-messaging. ChenilePub (KafkaPublisher here; MQTT, Azure, in-JVM implement the same interface).
+  Event route: asyncPublish(topic) → CustomKafkaConsumer binds topic → event (chenile.kafka.consumer.topic-bindings; default
+  event id = topic) → EventProcessor.handleEvent, one exchange per subscriber. Service route: publishToOperation → topic
+  chenile_global_service with header chenile-topic → PubSubEntryPoint splits <topic>_<operation>. Failures: listener rethrows,
+  DefaultErrorHandler FixedBackOff(retry-interval-ms 1000, max-retries 3) then DeadLetterPublishingRecoverer to <topic>.DLT.
+{% endcomment %}
+<style>
+.ms{--ms-panel:#151515;--ms-line:#2c2c2c;--ms-text:#ececec;--ms-muted:#9b9b9b;--accent:#f89038;--a2:#ffab52;--ok:#4fd1c5;--bad:#ff6b6b}
+.ms .ms-stage{background:var(--ms-panel);border:1px solid var(--ms-line);border-radius:14px;padding:16px}
+.ms svg{display:block;width:100%;height:auto}
+@media (max-width:820px){.ms .ms-stage{overflow-x:auto}.ms .ms-stage svg{min-width:900px}}
+.ms svg text{fill:var(--ms-text)}
+.ms .ttl{font-family:var(--display);font-size:15px;font-weight:600}
+.ms .sub{font-family:var(--font);font-size:13px;fill:var(--ms-muted)!important}
+.ms .mono{font-family:var(--mono);font-size:12px;fill:var(--ms-muted)!important}
+.ms .hot{fill:#e9c9a4!important}
+.ms .grp{font-family:var(--display);font-size:14px;fill:var(--accent)!important}
+.ms .bx{fill:#1b1b1b;stroke:#3a3a3a;stroke-width:1}
+.ms .src{fill:#121212;stroke:#333;stroke-width:1}
+.ms .acc{fill:rgba(248,144,56,.08);stroke:var(--accent);stroke-width:1.2}
+.ms .svc{fill:rgba(255,171,82,.12);stroke:var(--a2);stroke-width:1.2}
+.ms .pub{fill:rgba(79,209,197,.07);stroke:var(--ok);stroke-width:1.2}
+.ms .alt{fill:rgba(144,202,249,.08);stroke:#90caf9;stroke-width:1.2}
+.ms .cn{stroke:#5a5a5a;stroke-width:1.2;fill:none}
+.ms .cn.dash{stroke-dasharray:5 4}
+.ms .ms-hit rect{stroke:var(--a2)!important;stroke-width:2.4!important}
+.ms .ms-hit text.ln{fill:#ffcc99!important}
+.ms .ms-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 12px}
+.ms button{font-family:var(--font);font-size:15px;background:#1b1b1b;color:var(--ms-text);border:1px solid #3a3a3a;border-radius:8px;padding:7px 14px;cursor:pointer}
+.ms button:hover{border-color:var(--accent)}
+.ms button:disabled{opacity:.4;cursor:default}
+.ms .ms-seg{display:inline-flex;border:1px solid #3a3a3a;border-radius:8px;overflow:hidden}
+.ms .ms-seg button{border:none;border-radius:0}
+.ms .ms-seg button.on{background:var(--accent);color:#0d0d0d}
+.ms .ms-label{font-family:var(--mono);font-size:13px;color:var(--ms-muted)}
+.ms .ms-dots{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;min-height:14px}
+.ms .ms-dots button{width:26px;height:26px;padding:0;border-radius:50%;font-family:var(--mono);font-size:11px;line-height:24px;text-align:center;color:var(--ms-muted)}
+.ms .ms-dots button.done{background:rgba(248,144,56,.18);color:#e9c9a4}
+.ms .ms-dots button.cur{background:var(--accent);color:#0d0d0d;border-color:var(--accent)}
+.ms .ms-panel{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.2fr) minmax(0,1fr);gap:14px}
+@media (max-width:900px){.ms .ms-panel{grid-template-columns:1fr}}
+.ms .ms-card{background:var(--ms-panel);border:1px solid var(--ms-line);border-radius:12px;padding:14px 16px;color:var(--ms-text)}
+.ms .ms-card h4{font-family:var(--display);font-size:14px;margin:0 0 8px;color:var(--a2);letter-spacing:.02em}
+.ms .ms-card p{font-size:15px;line-height:1.55;margin:0;color:#d8d2c8}
+.ms .ms-step-n{font-family:var(--mono);font-size:12px;color:var(--ms-muted);margin-bottom:4px}
+.ms .ms-step-t{font-family:var(--display);font-size:17px;margin:0 0 6px;color:#fff}
+.ms table.ms-h{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12.5px}
+.ms table.ms-h td{padding:3px 6px;border-bottom:1px solid #242424;vertical-align:top;word-break:break-all}
+.ms table.ms-h td:first-child{color:#e9c9a4;white-space:nowrap;word-break:normal}
+.ms table.ms-h tr.new td{background:rgba(248,144,56,.12)}
+.ms table.ms-h td .tag{font-size:11px;color:var(--a2);margin-left:6px;background:none;padding:0;border:0;border-radius:0;text-transform:none;letter-spacing:0;font-weight:400;display:inline}
+.ms pre.ms-pre{font-family:var(--mono);font-size:12.5px;line-height:1.5;background:#0f0f0f;color:#f3e9dc;border-radius:8px;padding:10px 12px;margin:0;white-space:pre-wrap;word-break:break-word}
+</style>
+<div class="ms" tabindex="-1">
+<div class="ms-stage">
+<svg id="mss" viewBox="0 10 1280 420" role="img" aria-labelledby="mstt msdd">
+<title id="mstt">Messaging: one publish, any transport, every subscriber through the pipeline</title>
+<desc id="msdd">A service publishes through the ChenilePub interface, either an event or a call to another service's operation. Kafka carries it here; MQTT, Azure Event Hubs and an in-JVM transport implement the same interface. On the receiving deployable a listener maps the topic to a Chenile event, and EventProcessor runs every subscribed operation through the full pipeline; an operation topic reaches exactly one operation through PubSubEntryPoint. A variant shows a failing subscriber: three retries, then the dead-letter topic.</desc>
+<defs><marker id="msar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<text class="grp" x="30" y="40">order deployable</text>
+<g id="ms-pub"><rect class="svc" x="30" y="60" width="260" height="64" rx="6"/><text class="ttl" x="160" y="83" text-anchor="middle" dominant-baseline="central">OrderServiceImpl</text><text class="mono" x="160" y="102" text-anchor="middle" dominant-baseline="central">publishes after saving</text></g>
+<g id="ms-cp"><rect class="acc" x="30" y="200" width="260" height="64" rx="6"/><text class="ttl" x="160" y="223" text-anchor="middle" dominant-baseline="central">ChenilePub</text><text class="mono" x="160" y="242" text-anchor="middle" dominant-baseline="central" id="ms-cp-s">KafkaPublisher</text></g>
+<g id="ms-brk"><rect class="pub" x="340" y="110" width="270" height="190" rx="12"/>
+<text class="ttl" x="475" y="134" text-anchor="middle" dominant-baseline="central">Kafka</text>
+<text class="mono" x="356" y="168" id="ms-t1">topic orderPlaced</text>
+<text class="mono" x="356" y="192" id="ms-t2">topic chenile_global_service</text>
+<text class="mono" x="356" y="216" id="ms-t3">  header chenile-topic</text>
+<text class="mono" x="356" y="250" id="ms-t4">topic orderPlaced.DLT</text>
+<text class="mono" x="356" y="280">MQTT · Azure Event Hubs · in-JVM</text></g>
+<text class="grp" x="660" y="40">inventory deployable</text>
+<g id="ms-lst"><rect class="bx" x="660" y="60" width="260" height="64" rx="6"/><text class="ttl" x="790" y="83" text-anchor="middle" dominant-baseline="central">Kafka listener</text><text class="mono" x="790" y="102" text-anchor="middle" dominant-baseline="central" id="ms-lst-s">topic → event binding</text></g>
+<g id="ms-dsp"><rect class="acc" x="660" y="190" width="260" height="64" rx="6"/><text class="ttl" x="790" y="213" text-anchor="middle" dominant-baseline="central">EventProcessor</text><text class="mono" x="790" y="232" text-anchor="middle" dominant-baseline="central" id="ms-dsp-s">one exchange per subscriber</text></g>
+<g id="ms-dlt"><rect class="alt" x="660" y="330" width="260" height="64" rx="6"/><text class="ttl" x="790" y="353" text-anchor="middle" dominant-baseline="central">dead-letter topic</text><text class="mono" x="790" y="372" text-anchor="middle" dominant-baseline="central" id="ms-dlt-s">after 1 s × 3 retries</text></g>
+<g id="ms-op1"><rect class="svc" x="980" y="120" width="270" height="64" rx="6"/><text class="ttl" x="1115" y="143" text-anchor="middle" dominant-baseline="central">inventoryService.reserve</text><text class="mono" x="1115" y="162" text-anchor="middle" dominant-baseline="central">pipeline → service</text></g>
+<g id="ms-op2"><rect class="bx" x="980" y="250" width="270" height="64" rx="6"/><text class="ttl" x="1115" y="273" text-anchor="middle" dominant-baseline="central">notificationService.notify</text><text class="mono" x="1115" y="292" text-anchor="middle" dominant-baseline="central" id="ms-op2-s">pipeline → service</text></g>
+<line class="cn" x1="160" y1="124" x2="160" y2="198" marker-end="url(#msar)"/>
+<path class="cn" d="M290 232 L315 232 L315 205 L338 205" marker-end="url(#msar)"/>
+<path class="cn" d="M610 180 L635 180 L635 92 L658 92" marker-end="url(#msar)"/>
+<line class="cn" x1="790" y1="124" x2="790" y2="188" marker-end="url(#msar)"/>
+<path class="cn" d="M920 222 L950 222 L950 152 L978 152" marker-end="url(#msar)"/>
+<path class="cn" d="M920 222 L950 222 L950 282 L978 282" marker-end="url(#msar)"/>
+<path class="cn dash" d="M660 92 L640 92 L640 362 L658 362" marker-end="url(#msar)"/>
+<path class="cn dash" d="M660 362 L625 362 L625 255 L612 255" marker-end="url(#msar)"/>
+<text class="mono" x="30" y="330">the publisher does not know who listens;</text>
+<text class="mono" x="30" y="348">subscribers run the full pipeline</text>
+<g id="mspk"></g>
+</svg>
+</div>
+
+<div class="ms-controls">
+  <span class="ms-label">route</span>
+  <div class="ms-seg" id="ms-route"><button data-v="event" class="on">event to subscribers</button><button data-v="op">call one operation</button></div>
+  <span class="ms-label">scenario</span>
+  <div class="ms-seg" id="ms-run"><button data-v="ok" class="on">succeeds</button><button data-v="fail">subscriber fails</button></div>
+  <span class="ms-label">view</span>
+  <div class="ms-seg" id="ms-mode"><button data-v="anim" class="on">Animate</button><button data-v="step">Step by step</button></div>
+  <span id="ms-animctl"><button id="ms-play">Play</button> <button id="ms-auto">Pause auto-play</button></span>
+  <span id="ms-stepctl" style="display:none"><button id="ms-back" aria-label="Previous step">← Back</button> <button id="ms-next" aria-label="Next step">Next →</button></span>
+</div>
+<div class="ms-dots" id="ms-dots" aria-label="Steps"></div>
+
+<div class="ms-panel">
+  <div class="ms-card"><div class="ms-step-n" id="ms-n">Step 1</div><div class="ms-step-t" id="ms-t"></div><p id="ms-d"></p></div>
+  <div class="ms-card"><h4 id="ms-hh">Exchange</h4><table class="ms-h"><tbody id="ms-h"></tbody></table></div>
+  <div class="ms-card"><h4 id="ms-ph">Payload</h4><pre class="ms-pre" id="ms-p"></pre></div>
+</div>
+</div>
+<script>
+(function(){
+const NS='http://www.w3.org/2000/svg',layer=document.getElementById('mspk'),$=id=>document.getElementById(id);
+const C={req:'#ffab52',ok:'#4fd1c5',bad:'#ff6b6b',alt:'#90caf9'};
+const S={route:'event',run:'ok'};
+function hot(id,on){$(id).classList.toggle('hot',on);}
+function labels(){
+  const ev=S.route==='event';
+  $('ms-lst-s').textContent=ev?'topic → event binding':'chenile_global_service';
+  document.querySelector('#ms-dsp text.ttl').textContent=ev?'EventProcessor':'PubSubEntryPoint';
+  $('ms-dsp-s').textContent=ev?'one exchange per subscriber':'topic names the operation';
+  $('ms-op2-s').textContent=ev?'pipeline → service':'not called';
+  $('ms-dlt-s').textContent='after 1 s × 3 retries';
+  ['t1','t2','t3','t4'].forEach(t=>hot('ms-'+t,false));
+}
+function topic(){const ev=S.route==='event';hot('ms-t1',ev);hot('ms-t2',!ev);hot('ms-t3',!ev);}
+function build(){
+  const ev=S.route==='event',bad=S.run==='fail',s=[];
+  s.push({t:'A service publishes',f:['ms-pub','ms-cp'],seg:['M160 124 L160 200'],hh:'ChenilePub',h:ev?[['call','asyncPublish(topic, payload, properties)'],['topic','orderPlaced','new','the event id'],['properties','x-chenile-tenant-id: acme','','become message headers']]:[['call','publishToOperation(service, operation, …)'],['service','inventoryService','new','a @ChenilePubSub service'],['operation','reserve','new'],['properties','x-chenile-tenant-id: acme']],ph:'OrderServiceImpl',
+    p:ev?'chenilePub.asyncPublish("orderPlaced",\n    json(order),\n    Map.of("x-chenile-tenant-id", tenant));':'chenilePub.publishToOperation(\n    "inventoryService", "reserve",\n    json(reservation),\n    Map.of("x-chenile-tenant-id", tenant));',
+    d:ev?'The order service announces that an order was placed. It names an event, not a receiver: it does not know who, if anyone, will act on it.':'The order service asks another service to do something, through messaging instead of HTTP. It names the service and the operation; the topic is worked out from the service\'s @ChenilePubSub annotation.'});
+  s.push({t:'The transport carries it',f:['ms-cp','ms-brk'],seg:['M290 232 L315 232 L315 205 L340 205'],ui:topic,hh:ev?'KafkaPublisher.asyncPublish':'KafkaPublisher.publish',h:ev?[['Kafka topic','orderPlaced','new'],['headers','x-chenile-tenant-id: acme'],['value','the JSON payload']]:[['Kafka topic','chenile_global_service','new','one topic for all operations'],['header chenile-topic','<publish topic>_reserve','new','names the operation'],['headers','x-chenile-tenant-id: acme']],ph:'Swap the transport',
+    p:'<!-- one implementation of ChenilePub per\n     deployable, chosen by the jar you add -->\nchenile-kafka         KafkaPublisher\nchenile-mqtt          MqttPublisher\nchenile-azure         Event Hubs\nchenile-jvm-pub-sub   in-process (tests, dev)',
+    d:'ChenilePub is an interface. Which broker carries the message depends only on the module on the classpath, so the same service runs on Kafka in the cloud, MQTT at the edge or in memory in a test.'});
+  s.push({t:ev?'A listener maps the topic to an event':'A listener reads the operation topic',f:['ms-lst'],seg:['M610 180 L635 180 L635 92 L660 92'],hh:ev?'CustomKafkaConsumer':'KafkaConsumerConfig',h:ev?[['binding','orderPlaced → orderPlaced','new','chenile.kafka.consumer.topic-bindings'],['default','every event id is a topic'],['unknown event','startup fails']]:[['listens to','chenile_global_service'],['chenile-topic','<subscribe topic>_reserve','new']],ph:'application.yml',
+    p:ev?'chenile:\n  kafka:\n    consumer:\n      topic-bindings:\n        orders.placed.v1: orderPlaced\n      retry-interval-ms: 1000\n      max-retries: 3\n      dead-letter-suffix: .DLT':'@ChenilePubSub   // subscribe and publish\n@ChenileController(value = "inventoryService",\n    serviceName = "_inventoryService_")\npublic class InventoryController { … }',
+    d:ev?'On the receiving side a topic is bound to a Chenile event in configuration. With no bindings, each event id is used as the topic name. A binding to an event nobody declared stops the application at startup.':'Services annotated with @ChenilePubSub get a subscribe topic. Every operation of the service is reachable as that topic followed by the operation name.'});
+  s.push({t:ev?'Every subscriber gets its own exchange':'The topic names one operation',f:['ms-dsp'],seg:['M790 124 L790 190'],hh:ev?'EventProcessor.handleEvent':'PubSubEntryPoint.process',h:ev?[['event','orderPlaced'],['subscribers','inventoryService.reserve, notificationService.notify','new','@EventsSubscribedTo("orderPlaced")'],['headers','copied onto each exchange']]:[['service','inventoryService','new','from the topic'],['operation','reserve','new','after the last _ or /'],['x-chenile-entry-point','pubsub']],ph:ev?'A subscriber':'Topic to operation',
+    p:ev?'@PostMapping("/inventory/reserve")\n@EventsSubscribedTo("orderPlaced")\npublic ResponseEntity<GenericResponse<…>>\n    reserve(HttpServletRequest r,\n            @RequestBody Reservation body) {\n  return process(r, body);\n}':'…/inventoryService_reserve\n          ^^^^^^^^^^^^^^^^ ^^^^^^^\n          service id       operation\n\nan unknown service or operation is a\nServerException',
+    d:ev?'EventProcessor finds every operation subscribed to the event and builds one exchange for each, with the message headers on it. Adding a subscriber is an annotation; the publisher is not touched.':'PubSubEntryPoint splits the topic into a service id and an operation name and builds an exchange for that one operation.'});
+  if(!bad){
+    s.push({t:'Each runs the full pipeline',f:ev?['ms-op1','ms-op2']:['ms-op1'],seg:ev?['M920 222 L950 222 L950 152 L980 152','M920 222 L950 222 L950 282 L980 282']:['M920 222 L950 222 L950 152 L980 152'],hh:'chenile-highway',h:[['tenant','acme, from the message header','new'],['body','JSON → Reservation'],['interceptors','the same as for HTTP'],['ran',ev?'reserve and notify':'reserve','new']],ph:'Same policies',
+      p:'An operation reached by a message is the\nsame operation reached over HTTP: the same\nheader checks, tenant context, body typing,\nsecurity and validation interceptors.\n\nOne method; two ways in.',
+      d:'From here a message behaves exactly like an HTTP request: the tenant comes from the message headers, the body is typed and every interceptor runs. A policy written once covers both.'});
+    s.push({t:'Committed',f:['ms-lst','ms-brk'],back:true,seg:['M660 92 L635 92 L635 180 L610 180'],hh:'Acknowledgement',h:[['ack mode','RECORD','','one message at a time'],['offset','committed','new']],ph:'At least once',
+      p:'Kafka delivers at least once: after a crash\nbefore the commit, the message comes again.\nSubscribers should be idempotent, for\nexample by remembering the ids they handled.',
+      d:'When every subscriber has succeeded the offset is committed. Delivery is at least once, so a subscriber should tolerate seeing the same message twice.'});
+  } else {
+    s.push({t:'A subscriber fails',f:['ms-op1'],bad:true,seg:['M920 222 L950 222 L950 152 L980 152'],hh:'Exchange',h:[['inventoryService.reserve','ErrorNumException: out of stock','new'],['exchange.getException()','set'],['listener','throws: "Chenile event subscriber failed"','new']],ph:'Failure is not swallowed',
+      p:ev?'exchanges.stream()\n  .filter(e -> e.getException() != null)\n  .findFirst()\n  .ifPresent(e -> { throw new IllegalStateException(\n      "Chenile event subscriber failed …",\n      e.getException()); });':'pubSubEntryPoint.process(topic, …);\n// rethrows exchange.getException()',
+      d:'The operation throws. The pipeline turns that into an exception on the exchange, and the listener rethrows it so Kafka knows the message was not handled.'});
+    s.push({t:'Retried, then parked on the dead-letter topic',f:['ms-dlt','ms-brk'],bad:true,back:true,seg:['M660 92 L640 92 L640 362 L660 362','M660 362 L625 362 L625 255 L610 255'],ui:()=>{hot('ms-t4',true);$('ms-dlt-s').textContent=(ev?'orderPlaced':'chenile_global_service')+'.DLT';},hh:'DefaultErrorHandler',h:[['retries','3, one second apart','','FixedBackOff'],['then','published to '+(ev?'orderPlaced':'chenile_global_service')+'.DLT','new'],['offset','committed: the partition moves on']],ph:'Never blocks the topic',
+      p:'new DefaultErrorHandler(\n    new DeadLetterPublishingRecoverer(template,\n        (record, ex) -> new TopicPartition(\n            record.topic() + ".DLT", -1)),\n    new FixedBackOff(1000, 3));',
+      d:(ev?'A retry redelivers the message to every subscriber, so notify runs again even though it succeeded: another reason to make subscribers idempotent. ':'')+'The message is retried three times, a second apart. If it still fails it is published to a dead-letter topic and the partition moves on, so one bad message does not stop the ones behind it. The dead-letter topic is where an operator inspects and replays.'});
+  }
+  return s;
+}
+function rows(list){return list.map(r=>{const [k,v,c,t]=r;return '<tr class="'+(c||'')+'"><td>'+k+'</td><td>'+v+(t?'<span class="tag">'+t+'</span>':'')+'</td></tr>';}).join('');}
+let steps=[],i=-1,playing=false,auto=true,busy=false,dot=null,mode='anim',visible=false,started=false,token=0;
+function show(k){labels();for(let q=0;q<=k;q++){if(steps[q]&&steps[q].ui)steps[q].ui();}dots(k);const s=steps[k];$('ms-n').textContent='Step '+(k+1)+' of '+steps.length;
+  $('ms-t').textContent=s.t;$('ms-d').textContent=s.d;$('ms-hh').textContent=s.hh;$('ms-h').innerHTML=rows(s.h);$('ms-ph').textContent=s.ph;$('ms-p').textContent=s.p;}
+function dots(cur){const box=$('ms-dots');if(box.childElementCount!==steps.length){box.innerHTML='';steps.forEach((st,k)=>{const b=document.createElement('button');b.textContent=k+1;b.title=st.t;b.onclick=()=>{if(mode!=='step')setMode('step');jump(k);};box.appendChild(b);});}
+  [...box.children].forEach((b,k)=>{b.classList.toggle('cur',k===cur);b.classList.toggle('done',k<cur);});
+  if(mode==='step'){$('ms-back').disabled=cur<=0;$('ms-next').textContent=cur>=steps.length-1?'Start over ↺':'Next →';}}
+function color(s){return s.back?(s.bad?C.bad:C.ok):(s.alt?C.alt:C.req);}
+function ensureDot(){if(!dot){dot=document.createElementNS(NS,'circle');dot.setAttribute('r',7);layer.appendChild(dot);}}
+function place(k){ensureDot();const segs=steps[k].seg,p=document.createElementNS(NS,'path');p.setAttribute('d',segs[segs.length-1]);layer.appendChild(p);
+  const pt=p.getPointAtLength(p.getTotalLength());p.remove();dot.setAttribute('fill',color(steps[k]));dot.setAttribute('cx',pt.x);dot.setAttribute('cy',pt.y);}
+function jump(k){if(busy)return;playing=false;if(k<0)return;i=k;show(k);flash(steps[k].f);place(k);}
+function setMode(m){mode=m;playing=false;document.querySelectorAll('#ms-mode button').forEach(b=>b.classList.toggle('on',b.dataset.v===m));
+  $('ms-animctl').style.display=m==='anim'?'':'none';$('ms-stepctl').style.display=m==='step'?'':'none';
+  if(m==='step'){if(i<0){busy=false;next();}else dots(i);}else{$('ms-play').textContent='Play';}}
+function flash(ids){ids.forEach(id=>{const g=$(id);if(!g)return;g.classList.add('ms-hit');setTimeout(()=>g.classList.remove('ms-hit'),900);});}
+function travel(segs,col,cb){ensureDot();dot.setAttribute('fill',col);const run=token;
+  const ps=segs.map(d=>{const p=document.createElementNS(NS,'path');p.setAttribute('d',d);p.setAttribute('fill','none');layer.appendChild(p);return p;});
+  const L=ps.map(p=>p.getTotalLength()),T=L.reduce((a,b)=>a+b,0),V=0.3;let st=null;
+  function f(t){if(run!==token||!dot){ps.forEach(p=>p.remove());return;}if(st===null)st=t;let d=Math.min((t-st)*V,T),j=0;while(j<L.length-1&&d>L[j]){d-=L[j];j++;}
+    const pt=ps[j].getPointAtLength(Math.min(d,L[j]));dot.setAttribute('cx',pt.x);dot.setAttribute('cy',pt.y);
+    if((t-st)*V<T)requestAnimationFrame(f);else{ps.forEach(p=>p.remove());cb&&cb();}}
+  requestAnimationFrame(f);}
+function next(cb){if(busy)return;if(i>=steps.length-1){i=-1;}
+  i++;busy=true;const s=steps[i];show(i);flash(s.f);travel(s.seg,color(s),()=>{busy=false;cb&&cb();});}
+function play(){if(mode==='step')return;playing=true;$('ms-play').textContent='Playing…';
+  const go=()=>{if(!playing)return;next(()=>{if(i>=steps.length-1){playing=false;$('ms-play').textContent='Play again';if(auto)setTimeout(()=>{if(auto&&!playing&&visible){reset();play();}},3500);return;}setTimeout(go,1700);});};go();}
+function reset(){token++;busy=false;playing=false;i=-1;steps=build();$('ms-dots').innerHTML='';labels();if(dot){dot.remove();dot=null;}show(0);dots(-1);$('ms-n').textContent='Ready';$('ms-play').textContent='Play';}
+function seg(id,key){document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.toggle('on',x===b));S[key]=b.dataset.v;reset();if(mode==='step'){next();}else if(auto)play();});}
+seg('ms-route','route');seg('ms-run','run');
+$('ms-play').onclick=()=>{if(playing)return;if(i>=steps.length-1)reset();play();};
+$('ms-next').onclick=()=>{if(i>=steps.length-1){reset();}next();};
+$('ms-back').onclick=()=>{if(i>0)jump(i-1);};
+document.querySelectorAll('#ms-mode button').forEach(b=>b.onclick=()=>setMode(b.dataset.v));
+$('mss').closest('.ms').addEventListener('keydown',e=>{if(mode!=='step')return;if(e.key==='ArrowRight'){e.preventDefault();$('ms-next').click();}if(e.key==='ArrowLeft'){e.preventDefault();$('ms-back').click();}});
+$('ms-auto').onclick=function(){auto=!auto;this.textContent=auto?'Pause auto-play':'Resume auto-play';if(!auto)playing=false;};
+if('IntersectionObserver' in window){new IntersectionObserver(es=>{visible=es[0].isIntersecting;if(visible&&auto&&!started&&mode==='anim'){started=true;play();}},{threshold:.25}).observe($('mss'));}else{visible=true;}
+reset();
+})();
+</script>

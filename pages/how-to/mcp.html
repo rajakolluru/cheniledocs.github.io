@@ -1,0 +1,48 @@
+---
+layout: default
+title: "How it works — MCP: services as AI tools, through the same pipeline"
+permalink: /how-it-works/mcp/
+summary: "How Chenile exposes services to AI agents over MCP: @ChenileMCP operations become tools at startup, polymorphic operations become one tool per workflow event or named query, and every tool call becomes a ChenileExchange that runs the full pipeline with the caller's token and tenant."
+---
+<div class="page-hero">
+  <div class="narrow">
+    {% include topic-tabs.html %}
+    <div class="kicker">How it works · AI tools (MCP)</div>
+    <h1>An agent is one more caller</h1>
+    <p class="lead">Mark an operation and an AI agent can call it as a tool, with a precise name and schema. The call carries the user's token and tenant and runs through the same pipeline as the UI, so the agent has exactly the user's rights and gets the same errors.</p>
+  </div>
+</div>
+
+<section class="bg-ink" style="padding-top:56px">
+  <div class="wrap">
+    {% include mcp-schematic.html %}
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="grid-3">
+      <div class="card">
+        <h3>No glue code</h3>
+        <p>Tools are generated from the operations you already have: the contract name and description, a JSON schema from the types, and one tool per workflow event or named query.</p>
+      </div>
+      <div class="card">
+        <h3>The same rules</h3>
+        <p>A tool call is a ChenileExchange. Tenant, validation and security interceptors run exactly as for HTTP, so listing a tool never grants the right to call it.</p>
+      </div>
+      <div class="card">
+        <h3>Answers an agent can use</h3>
+        <p>A success returns the payload, including the workflow actions now allowed. A failure returns the same error the UI would show, as a tool error.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="bg-soft">
+  <div class="wrap" style="text-align:center">
+    <p style="margin:0"><a class="btn btn-ghost" href="{{ '/concepts/21-mcp/' | relative_url }}">Why it is built this way →</a>
+      &nbsp; <a class="btn btn-ghost" href="{{ '/developer/mcp/' | relative_url }}">MCP guide →</a>
+      &nbsp; <a class="btn btn-ghost" href="{{ '/how-it-works/polymorphism/' | relative_url }}">Polymorphism →</a>
+    </p>
+  </div>
+</section>
