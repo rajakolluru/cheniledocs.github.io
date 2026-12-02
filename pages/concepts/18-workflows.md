@@ -1,4 +1,5 @@
 ---
+permalink: /concepts/18-workflows/
 title: "Workflows: the flow is data"
 short: "Workflows"
 order: 18

@@ -1,4 +1,5 @@
 ---
+permalink: /concepts/04-policy-placement/
 title: "Where policies live: the API gateway and the last mile"
 short: "Where policies live"
 order: 4

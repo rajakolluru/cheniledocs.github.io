@@ -1,4 +1,5 @@
 ---
+permalink: /concepts/03-service-policies/
 title: "Service policies: the other half of the division"
 short: "Service policies"
 order: 3

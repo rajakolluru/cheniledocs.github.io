@@ -1,4 +1,5 @@
 ---
+permalink: /concepts/13-multi-tenant-saas/
 title: "Multi-tenant SaaS, the Chenile way"
 short: "Multi-tenant SaaS"
 order: 13

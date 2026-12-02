@@ -1,4 +1,5 @@
 ---
+permalink: /concepts/17-events/
 title: "Everything but HTTP is an event"
 short: "Chenile events"
 order: 17

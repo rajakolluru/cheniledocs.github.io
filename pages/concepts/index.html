@@ -22,7 +22,7 @@ summary: "From a plain question about microservices to a concrete way of governi
     </div>
     <div class="rail">
       {% for u in story %}{% if story_themes[forloop.index0] == th.id %}
-      {% assign c = site.concepts | where: "url", u | first %}
+      {% assign c = concept_pages | where: "url", u | first %}
       {% include topic-url.html concept_url=u %}
       <a class="story" href="{{ topic_url | relative_url }}">
         <div class="step">{{ forloop.index }}</div>

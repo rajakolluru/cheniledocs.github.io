@@ -1,4 +1,5 @@
 ---
+permalink: /concepts/01-why-microservices/
 title: "Why microservices — and what they really cost"
 short: "Why microservices"
 order: 1

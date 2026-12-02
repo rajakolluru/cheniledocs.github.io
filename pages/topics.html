@@ -6,6 +6,7 @@ redirect_from:
   - /how-it-works/
 summary: "Every Chenile topic, grouped into four themes. Each topic shows how it works, explains the idea behind it, and links to its developer guides and videos."
 ---
+{% assign concept_pages = site.pages | where: "layout", "concept" %}
 <div class="page-hero">
   <div class="narrow">
     <div class="kicker">Topics</div>
@@ -30,7 +31,7 @@ summary: "Every Chenile topic, grouped into four themes. Each topic shows how it
         <h3><a href="{{ topic_link | relative_url }}">{{ t.title }}</a></h3>
         <ul class="topic-faces">
           {% if t.how_it_works %}<li><a class="face face-show" href="{{ t.how_it_works | relative_url }}">How it works</a></li>{% endif %}
-          {% for u in t.concepts %}{% assign c = site.concepts | where: "url", u | first %}
+          {% for u in t.concepts %}{% assign c = concept_pages | where: "url", u | first %}
             <li><a class="face face-why" href="{{ u | relative_url }}">Concept{% if t.concepts.size > 1 %}: {{ c.short | default: c.title }}{% endif %}</a></li>
           {% endfor %}
           {% if t.guides.size > 0 %}{% include topic-docs-url.html topic=t %}

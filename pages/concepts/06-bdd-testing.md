@@ -1,4 +1,5 @@
 ---
+permalink: /concepts/06-bdd-testing/
 title: "Test once, run everywhere: BDD across unit and integration"
 short: "BDD testing"
 order: 6

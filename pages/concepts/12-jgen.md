@@ -1,4 +1,5 @@
 ---
+permalink: /concepts/12-jgen/
 title: "jgen: blueprint code generation, in depth"
 short: "jgen code generation"
 order: 12

@@ -1,4 +1,5 @@
 ---
+permalink: /concepts/05-how-chenile-helps/
 title: "How Chenile implements policies at the gateway and the last mile"
 short: "How Chenile helps"
 order: 5

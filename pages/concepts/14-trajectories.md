@@ -1,4 +1,5 @@
 ---
+permalink: /concepts/14-trajectories/
 title: "Trajectories: experiment with alternate behaviour without branching your code"
 short: "Trajectories"
 order: 14

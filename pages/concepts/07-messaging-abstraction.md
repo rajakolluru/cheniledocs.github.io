@@ -1,4 +1,5 @@
 ---
+permalink: /concepts/07-messaging-abstraction/
 title: "Messaging: one interface, many transports"
 short: "Messaging abstraction"
 order: 7

@@ -1,4 +1,5 @@
 ---
+permalink: /concepts/10-owiz/
 title: "Owiz: the orchestration engine that powers Chenile"
 short: "Owiz orchestration"
 order: 10

@@ -1,4 +1,5 @@
 ---
+permalink: /concepts/16-polymorphism/
 title: "Polymorphism by configuration: the right code for each request"
 short: "Polymorphism by configuration"
 order: 16

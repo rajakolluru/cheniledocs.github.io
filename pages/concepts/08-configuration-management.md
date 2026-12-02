@@ -1,4 +1,5 @@
 ---
+permalink: /concepts/08-configuration-management/
 title: "Configuration management with cconfig"
 short: "Configuration (cconfig)"
 order: 8

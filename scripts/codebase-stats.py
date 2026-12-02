@@ -86,7 +86,7 @@ repos = {r: measure(r) for r in REPOS if os.path.isdir(os.path.join(FRAMEWORK, r
 tools = {r: measure(r) for r in TOOLING if os.path.isdir(os.path.join(FRAMEWORK, r))}
 tot = {k: sum(v[k] for v in repos.values()) for k in next(iter(repos.values()))}
 docs = {}
-for label, pat in [("Concept articles", "_concepts/*.md"), ("Developer guides", "pages/developer/*.md"),
+for label, pat in [("Concept articles", "pages/concepts/*.md"), ("How-to guides", "pages/how-to/*.*"), ("Developer guides", "pages/developer/*.md"),
                    ("Release notes", "pages/release-notes/*.md"), ("Video episode pages", "_episodes/*.md"),
                    ("Other site pages", "pages/*.md")]:
     docs[label] = site_words(pat)

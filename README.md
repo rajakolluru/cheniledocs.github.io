@@ -24,9 +24,13 @@ chenile-site/
 │   ├── repos.yml          # the 11 framework repositories
 │   ├── ecosystem_repos.yml  # every other public repo (tools, plugin, samples, sites)
 │   └── nav.yml            # top navigation
-├── _concepts/             # the 5-part story (collection → /concepts/...)
 ├── _episodes/             # 8 YouTube episode scripts (collection → /video-series/...)
-├── pages/                 # concepts index, architecture, repositories, get-started, video-series
+├── pages/
+│   ├── concepts/          # concept chapters + index (published at /concepts/...)
+│   ├── how-to/            # walkthroughs, quickstart + tutorials (explicit public URLs)
+│   ├── developer/         # developer guides, index + topic indexes
+│   ├── release-notes/     # versioned release notes
+│   └── ...                # architecture, repositories and other site pages
 └── assets/                # css, js, images (Chenile logo reused)
 ```
 
@@ -91,3 +95,14 @@ use `/developer/topics/<id>/`. Each index is a small page under
 `pages/developer/topics/` with `layout: topic-docs` and `topic_id`; the shared layout
 reads guide titles and descriptions from the existing pages. Add an index page when
 a topic gains its second guide. Guide pages also list the other guides in their topic.
+
+## Page source organization
+
+Keep concept chapters under `pages/concepts`, walkthroughs and tutorials under
+`pages/how-to`, and reference guides under `pages/developer`. Each section's
+landing page is `index.md` or `index.html` inside its folder. Every moved page
+keeps its existing explicit `permalink`, so published links and redirects are stable.
+Concept chapters use the `concept` layout through a path default in `_config.yml`;
+`_includes/story.html` selects those pages from `site.pages` for the story, its
+table of contents and previous/next navigation. Video episodes remain a collection
+in `_episodes`.

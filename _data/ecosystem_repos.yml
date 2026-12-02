@@ -71,7 +71,7 @@
       icon: "🌐"
       kind: "Website"
       blurb: "This site: concepts, architecture, developer docs, release notes, the repository map and the video series. A Jekyll site whose repository cards and figures come from the files in _data."
-      modules: ["_concepts", "_episodes", "pages/developer", "pages/release-notes", "_data"]
+      modules: ["pages/concepts", "pages/how-to", "_episodes", "pages/developer", "pages/release-notes", "_data"]
       site: "https://chenile.org"
     - name: "jgen-microsite"
       github: "ajapros/jgen-microsite"

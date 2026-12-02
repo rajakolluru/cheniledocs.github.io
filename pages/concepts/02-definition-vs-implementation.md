@@ -1,4 +1,5 @@
 ---
+permalink: /concepts/02-definition-vs-implementation/
 title: "Separate the service definition from the implementation"
 short: "Definition vs. implementation"
 order: 2

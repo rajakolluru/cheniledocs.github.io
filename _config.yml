@@ -33,15 +33,12 @@ kramdown:
 permalink: /:title/
 
 collections:
-  concepts:
-    output: true
-    permalink: /concepts/:name/
   episodes:
     output: true
     permalink: /video-series/:name/
 
 defaults:
-  - scope: { path: "", type: "concepts" }
+  - scope: { path: "pages/concepts" }
     values: { layout: "concept" }
   - scope: { path: "", type: "episodes" }
     values: { layout: "episode" }

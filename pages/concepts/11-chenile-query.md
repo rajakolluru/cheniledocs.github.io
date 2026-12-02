@@ -1,4 +1,5 @@
 ---
+permalink: /concepts/11-chenile-query/
 title: "Chenile Query: CQRS with MyBatis, named queries and security built in"
 short: "Chenile Query"
 order: 11

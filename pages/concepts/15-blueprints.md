@@ -1,4 +1,5 @@
 ---
+permalink: /concepts/15-blueprints/
 title: "Blueprints: author your own generator"
 short: "Writing blueprints"
 order: 15

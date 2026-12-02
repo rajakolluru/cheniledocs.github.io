@@ -1,4 +1,5 @@
 ---
+permalink: /concepts/09-registry-and-proxies/
 title: "Service registry & proxies: calling services through their interface"
 short: "Registry & proxies"
 order: 9

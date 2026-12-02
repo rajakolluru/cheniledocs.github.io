@@ -1,4 +1,5 @@
 ---
+permalink: /concepts/19-process-management/
 title: "Process management: long jobs as a tree of state machines"
 short: "Process management"
 order: 19
