@@ -31,6 +31,7 @@
   theme: foundations
   how_it_works: "/how-it-works/testing/"
   concepts: ["/concepts/06-bdd-testing/"]
+  guides: ["/developer/cucumber-steps/"]
   episodes: ["08-bdd-testing"]
 
 # ---- Runtime and integration ----
@@ -67,6 +68,7 @@
 - id: mcp
   title: "AI tools (MCP)"
   theme: runtime
+  concepts: ["/concepts/21-mcp/"]
   guides: ["/developer/mcp/"]
 
 # ---- Data and workflows ----
@@ -89,6 +91,12 @@
   concepts: ["/concepts/19-process-management/"]
   guides: ["/developer/process-management/", "/developer/process-outbox/", "/developer/process-admin/", "/developer/process-vs-temporal/", "/developer/process-deployment/", "/developer/process-definitions/"]
   episodes: ["13-process-management"]
+- id: outbox
+  title: "The durable outbox"
+  theme: data
+  how_it_works: "/how-it-works/outbox/"
+  concepts: ["/concepts/20-outbox/"]
+  guides: ["/developer/process-outbox/"]
 - id: persistence
   title: "Persistence"
   theme: data

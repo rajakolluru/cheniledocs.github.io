@@ -3,6 +3,14 @@ layout: null
 permalink: /search.json
 sitemap: false
 ---
+{% comment %}
+  The file name starts with zzz on purpose. Jekyll renders pages in order of
+  their file name, and a page's content is only rendered HTML once that page
+  has been rendered. Sorting this index last means every page it reads is
+  already rendered; with the old name (search.json), pages named after
+  "search" (stm, testing, topics, trajectories, workflows, ...) were indexed
+  as raw Liquid and markdown source.
+{% endcomment %}
 [
 {% assign raw_start = '{' | append: '% raw %' | append: '}' %}
 {% assign raw_end = '{' | append: '% endraw %' | append: '}' %}

@@ -110,7 +110,9 @@ in `_episodes`.
 
 ## Reading tools and tutorial maintenance
 
-Search is generated from titled pages and episodes into `search.json`. It runs
+Search is generated from titled pages and episodes into `/search.json` (source
+`zzz-search.json`: the name must sort after every page, because Jekyll renders pages by
+file name and an index rendered earlier would read raw Liquid from later pages). It runs
 locally in the browser, uses no search service, and supports shareable `/search/?q=`
 links. Add a title and a useful summary or description to make a page discoverable.
 `assets/js/docs.js` adds page contents, heading permalinks and code copy buttons to

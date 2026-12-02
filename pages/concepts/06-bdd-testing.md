@@ -70,7 +70,7 @@ public class CukesSteps {
 public class SpringTestConfig extends SpringBootServletInitializer {}
 ```
 
-Most of the steps you need already live in `org.chenile.cucumber.rest.RestCukesSteps`, so `CukesSteps` is usually just a hook for a handful of service-specific additions.
+Most of the steps you need already live in `org.chenile.cucumber.rest.RestCukesSteps`, so `CukesSteps` is usually just a hook for a handful of service-specific additions. The [Cucumber step libraries](/developer/cucumber-steps/) guide lists every step.
 
 ### Asserting on collections <span class="version-anchor" aria-hidden="true">2.1.31</span>
 
@@ -106,7 +106,7 @@ RestAssured.port    = targetPort;
 // ... builds the request with REST Assured's given()/when()/then()
 ```
 
-Point the integration runner's glue at `org.chenile.cucumber.rest` from `it-cucumber-utils`, deploy the service (locally, in a container, or to staging), and your existing scenarios now validate the live system end to end. `chenile-bdd` also ships `it-cucumber-sec-utils` for the same treatment of secured endpoints.
+Point the integration runner's glue at `org.chenile.cucumber.rest` from `it-cucumber-utils`, deploy the service (locally, in a container, or to staging), and your existing scenarios now validate the live system end to end. `chenile-bdd` also ships `it-cucumber-sec-utils` for the same treatment of secured endpoints. Before 2.1.37 the integration library implemented only part of the vocabulary; see the [step library reference](/developer/cucumber-steps/#integration-tests-against-a-running-server-it-cucumber-utils).
 
 ## Test the call, not the method
 

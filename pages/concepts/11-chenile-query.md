@@ -105,7 +105,7 @@ MyBatis maps the rows to it.
 ## Every query is also a tool for agents
 
 The optional `query-mcp` module serves the same queries at `/mcp/q/{name}` and publishes each named query as its own
-MCP tool, `querySearch_accounts` and so on. Its input schema is built from the definition: the filters the query
+MCP tool, `mcpQuerySearch_accounts` and so on. Its input schema is built from the definition: the filters the query
 accepts, whether it pages and sorts, and its description. The agent is guarded by the same per-query acls, and the
 same relationship filters, as any other caller.
 

@@ -1,0 +1,48 @@
+---
+layout: default
+title: "How it works — the durable outbox: a state change and its next task, committed together"
+permalink: /how-it-works/outbox/
+summary: "How Chenile's durable outbox works: a state change writes its consequence as a row in the same local transaction, dispatcher replicas claim rows with SKIP LOCKED, claim tokens and leases, commands run with receipts and are acknowledged in the same transaction, and failures back off to dead and can be replayed. No XA."
+---
+<div class="page-hero">
+  <div class="narrow">
+    {% include topic-tabs.html %}
+    <div class="kicker">How it works · The durable outbox</div>
+    <h1>Write the consequence down, then carry it out</h1>
+    <p class="lead">A state change that must cause something elsewhere does not do it directly. It writes the new state and a command row in one local transaction; dispatchers carry the rows out afterwards. A crash cannot lose a consequence, a retry cannot repeat one, and no distributed transaction is needed.</p>
+  </div>
+</div>
+
+<section class="bg-ink" style="padding-top:56px">
+  <div class="wrap">
+    {% include outbox-schematic.html %}
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="grid-3">
+      <div class="card">
+        <h3>No XA</h3>
+        <p>The state and the command that acts on it commit in the same database transaction. The broker is only involved later, when the command runs.</p>
+      </div>
+      <div class="card">
+        <h3>One owner, fenced</h3>
+        <p><code>SKIP LOCKED</code> gives each row to one replica; a claim token and a lease fence out a replica that paused or died. Effects and the acknowledgement commit together.</p>
+      </div>
+      <div class="card">
+        <h3>Never forever</h3>
+        <p>Failures back off from 1 second to a minute, then the row is dead and visible. Replay keeps its identity and receipts, so nothing that already happened happens again.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="bg-soft">
+  <div class="wrap" style="text-align:center">
+    <p style="margin:0"><a class="btn btn-ghost" href="{{ '/concepts/20-outbox/' | relative_url }}">Why it is built this way →</a>
+      &nbsp; <a class="btn btn-ghost" href="{{ '/developer/process-outbox/' | relative_url }}">Outbox guide →</a>
+      &nbsp; <a class="btn btn-ghost" href="{{ '/how-it-works/process-management/' | relative_url }}">Process management →</a>
+    </p>
+  </div>
+</section>

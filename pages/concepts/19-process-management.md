@@ -86,7 +86,8 @@ Delivery from the outbox is at least once, so each command is guarded against ru
 is written, by a claim on the row while it runs, and by a receipt for its effect. A child's completion is counted
 once even if its signal is delivered twice; a successor is started once even if the completion is replayed.
 
-The outbox is a core Chenile component, not a detail of process management, and it will get its own chapter.
+The outbox is a core Chenile component, not a detail of process management: [the durable outbox](/concepts/20-outbox/)
+has its own chapter.
 Triggers use the same outbox.
 
 ## Triggers start the first process

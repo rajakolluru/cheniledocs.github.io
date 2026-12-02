@@ -10,6 +10,7 @@ titles:
   "/developer/runtime-internals/": "Runtime internals"
   "/developer/workflow-internals/": "Workflow service internals"
   "/developer/security/": "Security &amp; auth framework"
+  "/developer/cucumber-steps/": "Cucumber step libraries"
   "/developer/process-management/": "Process management"
   "/developer/process-outbox/": "Durable process outbox"
   "/developer/process-admin/": "Process administration &amp; dashboard"

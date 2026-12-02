@@ -25,6 +25,7 @@ These guides focus on implementing Chenile services and safely extending their r
 
 - [Annotation-based Chenile services]({{ '/developer/annotation-based-services/' | relative_url }}) — define a service with annotations on a plain bean (no Spring REST controller) and make registry registration optional.
 - [Security &amp; the auth framework]({{ '/developer/security/' | relative_url }}) — the legacy Keycloak-integrated framework and the new Spring-Security auth-server / gateway / resource-server framework, and the responsibility split between framework and application.
+- [Cucumber step libraries]({{ '/developer/cucumber-steps/' | relative_url }}) — every ready-made Gherkin step: REST steps over MockMvc, in-process service steps, workflow enablement steps, Keycloak token steps and the integration-test library.
 
 ## Runtime and integration
 
