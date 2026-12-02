@@ -1,5 +1,6 @@
 ---
 section_tabs: architecture
+wide_content: true
 title: "Chenile by the numbers"
 kicker: "Code, tests &amp; documentation"
 permalink: /by-the-numbers/
@@ -22,7 +23,7 @@ summary: "How much code, tests and documentation make up the 11 Chenile reposito
 
 Lines are **non-blank, non-comment** Java lines; Javadoc is counted separately. Tests are everything under `src/test`. Front-end lines cover the React consoles (Admin UI, process dashboard, PlantUML viewer).
 
-<div class="table-scroll">
+<div class="table-scroll" role="region" tabindex="0" aria-label="Repository code measurements">
 <table class="num-table">
   <thead><tr><th>Repository</th><th class="n">Modules</th><th class="n">Java files</th><th class="n">Production lines</th><th class="n">Test lines</th><th class="n">Javadoc lines</th><th class="n">Gherkin features</th><th class="n">Front-end lines</th><th class="n">Commits</th></tr></thead>
   <tbody>
@@ -47,7 +48,7 @@ Alongside the Java there are **{{ t.config_files }}** configuration and schema f
 
 ## Documentation
 
-<div class="table-scroll">
+<div class="table-scroll" role="region" tabindex="0" aria-label="Documentation measurements">
 <table class="num-table">
   <thead><tr><th>Source</th><th class="n">Pages / files</th><th class="n">Words</th></tr></thead>
   <tbody>

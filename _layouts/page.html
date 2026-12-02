@@ -10,7 +10,7 @@ layout: default
   </div>
 </div>
 <article class="doc">
-  <div class="narrow">
+  <div class="{% if page.wide_content %}wrap{% else %}narrow{% endif %}">
     <div data-doc-content>
     {{ content }}
     </div>
