@@ -8,15 +8,13 @@ requires_version: "2.1.37"
 
 # Polymorphic contracts
 
-{% if page.requires_version == site.development_version and site.development_version != site.stable_version %}
-> **Unreleased:** this guide requires Chenile {{ page.requires_version }}. The published stable release is {{ site.stable_version }}.
-{% else %}
-> **Version requirement:** Chenile {{ page.requires_version }} or later.
-{% endif %}
+{% include available-since.html version=page.requires_version %}
+
+The published stable release is {{ site.stable_version }}.
 
 An operation is **polymorphic** when what it takes depends on the request: a workflow's `processById` takes a different
 payload for each event, a query a different search request for each query name, and a body with a `"type"` field can
-be any subclass of a base class. Since 2.1.37 Chenile describes such an operation **once**, as a list of variants, and
+be any subclass of a base class. Starting with 2.1.37, Chenile describes such an operation **once**, as a list of variants, and
 everything else reads that list:
 
 - the chenile-highway types each request and records its variant;

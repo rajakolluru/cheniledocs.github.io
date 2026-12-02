@@ -1,0 +1,20 @@
+---
+layout: null
+permalink: /search.json
+sitemap: false
+---
+[
+{% assign raw_start = '{' | append: '% raw %' | append: '}' %}
+{% assign raw_end = '{' | append: '% endraw %' | append: '}' %}
+{% assign searchable = site.pages | concat: site.episodes %}
+{% assign first_document = true %}
+{% for document in searchable %}
+{% if document.title and document.layout and document.url != '/search/' %}
+{% unless document.redirect_to %}
+{% unless first_document %},{% endunless %}
+{"title": {{ document.title | jsonify }}, "url": {{ document.url | relative_url | jsonify }}, "description": {{ document.summary | default: document.description | default: '' | strip_html | normalize_whitespace | jsonify }}, "text": {{ document.content | remove: raw_start | remove: raw_end | markdownify | strip_html | normalize_whitespace | jsonify }}}
+{% assign first_document = false %}
+{% endunless %}
+{% endif %}
+{% endfor %}
+]

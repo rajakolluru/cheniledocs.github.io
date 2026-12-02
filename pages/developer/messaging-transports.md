@@ -58,7 +58,7 @@ Provides the MQTT transport via the Eclipse Paho client. Configure the broker co
 
 An inbound MQTT message reaches a service in one of two ways.
 
-**Topic bound to a Chenile event.** <span class="pill">2.1.36</span> Bind the topic to an event id, and the message raises that [Chenile event](/concepts/17-events/) through `EventProcessor`: every operation subscribed with `@EventsSubscribedTo` (or `eventSubscribedTo` in JSON) runs, each through the full interception pipeline. This is the same model as Kafka, Azure Event Hubs and in-JVM pub/sub.
+**Topic bound to a Chenile event.** {% include available-since.html version="2.1.36" %} Bind the topic to an event id, and the message raises that [Chenile event](/concepts/17-events/) through `EventProcessor`: every operation subscribed with `@EventsSubscribedTo` (or `eventSubscribedTo` in JSON) runs, each through the full interception pipeline. This is the same model as Kafka, Azure Event Hubs and in-JVM pub/sub.
 
 ```yaml
 chenile:

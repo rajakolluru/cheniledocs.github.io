@@ -1,0 +1,58 @@
+--- a/student-query-service/src/test/resources/application.yml
++++ b/student-query-service/src/test/resources/application.yml
+@@ -61,6 +61,12 @@
+       minimumIdle: '2'
+       idleTimeout: '5000'
+       jdbcUrl: jdbc:h2:mem:demo;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
++    south:
++      maximumPoolSize: '2'
++      minimumIdle: '1'
++      username: demo
++      password: password
++      jdbcUrl: "jdbc:h2:mem:south;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE;INIT=RUNSCRIPT FROM 'classpath:south.sql'"
+   mapperFiles: classpath*:org/chenile/samples/query/service/mapper/*.xml
+   definitionFiles: classpath*:org/chenile/samples/query/service/mapper/*.json
+ pubsub:
+--- /dev/null
++++ b/student-query-service/src/test/resources/south.sql
+@@ -0,0 +1,6 @@
++CREATE TABLE IF NOT EXISTS student (
++  ID INT PRIMARY KEY, name VARCHAR(25), branch VARCHAR(25),
++  percentage INT, phone VARCHAR(25), email VARCHAR(25)
++);
++MERGE INTO student (ID, name, branch, percentage, phone, email) KEY(ID)
++VALUES (101, 'South Student', 'Chennai', 90, '5550101', 'south@example.test');
+--- /dev/null
++++ b/student-query-service/src/test/resources/rest/features/tenant-query.feature
+@@ -0,0 +1,31 @@
++Feature: A query routes to the requested tenant database
++
++Scenario: South reads only its own rows
++    When I construct a REST request with header "x-chenile-tenant-id" and value "south"
++    When I POST a REST request to URL "/q/students" with payload
++    """
++    {}
++    """
++    Then the http status code is 200
++    And the REST response key "maxRows" is "1"
++    And the REST response key "list[0].row.id" is "101"
++    And the REST response key "list[0].row.name" is "South Student"
++
++Scenario: Default reads the original database
++    When I construct a REST request with header "x-chenile-tenant-id" and value "default"
++    When I POST a REST request to URL "/q/students" with payload
++    """
++    {}
++    """
++    Then the http status code is 200
++    And the REST response key "maxRows" is "30"
++    And the REST response key "list[0].row.id" is "1"
++
++Scenario: Unknown tenant fails instead of using default
++    When I construct a REST request with header "x-chenile-tenant-id" and value "missing"
++    When I POST a REST request to URL "/q/students" with payload
++    """
++    {}
++    """
++    Then the http status code is 500
++    And success is false

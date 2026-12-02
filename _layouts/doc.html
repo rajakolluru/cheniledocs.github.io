@@ -52,7 +52,9 @@ layout: default
   {% endif %}
   <article class="doccontent doc">
     {% unless page.docs_section == "release-notes" %}{% include topic-tabs.html %}{% endunless %}
+    <div data-doc-content>
     {{ content }}
+    </div>
     {% unless page.docs_section == "release-notes" %}{% include topic-related-guides.html %}{% endunless %}
   </article>
 </div>

@@ -72,7 +72,9 @@ public class SpringTestConfig extends SpringBootServletInitializer {}
 
 Most of the steps you need already live in `org.chenile.cucumber.rest.RestCukesSteps`, so `CukesSteps` is usually just a hook for a handful of service-specific additions.
 
-### Asserting on collections <span class="pill">2.1.31</span>
+### Asserting on collections <span class="version-anchor" aria-hidden="true">2.1.31</span>
+
+{% include available-since.html version="2.1.31" %}
 
 `RestCukesSteps` in `cucumber-utils` adds three collection assertions, so a scenario can check a list in the response without depending on item order:
 

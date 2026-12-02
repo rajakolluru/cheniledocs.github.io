@@ -12,7 +12,7 @@ message on a topic each raise a Chenile event, and the operations that subscribe
 reference; [How it works](/how-it-works/transports/) shows it running and
 [Everything but HTTP is an event](/concepts/17-events/) explains why.
 
-<span class="pill">2.1.36</span> Release status: the model on this page arrives in Chenile 2.1.36,
+{% include available-since.html version="2.1.36" %} Release status: the model on this page arrives in Chenile 2.1.36,
 which is published to Maven Central. See the [2.1.36 release notes](/release-notes/2.1.36/).
 
 ## Where events come from

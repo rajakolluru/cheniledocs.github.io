@@ -1,0 +1,11 @@
+{%- assign feature_version = include.version -%}
+{%- assign feature_parts = feature_version | split: '.' -%}
+{%- assign stable_parts = site.stable_version | split: '.' -%}
+{%- assign is_future = false -%}
+{%- for part in feature_parts -%}
+  {%- assign n = part | plus: 0 -%}
+  {%- assign s = stable_parts[forloop.index0] | plus: 0 -%}
+  {%- if n > s -%}{%- assign is_future = true -%}{%- break -%}{%- endif -%}
+  {%- if n < s -%}{%- break -%}{%- endif -%}
+{%- endfor -%}
+<span class="version-label{% if is_future %} unreleased{% endif %}">{% if is_future %}Requires {{ feature_version }} · unreleased{% else %}Available since {{ feature_version }}{% endif %}</span>

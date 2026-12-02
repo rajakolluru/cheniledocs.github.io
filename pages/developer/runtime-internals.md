@@ -29,7 +29,7 @@ Exchanges are created by **transport adapters**. Each one turns its transport's 
 | `ControllerSupport` | chenile-http | Spring `@RestController` classes, which stay in the request path and call `process(...)` |
 | `HttpEntryPoint` | chenile-http | routes declared in JSON service definitions (`HttpModuleBuilder`); path variables go into `headers`. A `@RestController` + `@ChenileController` is served by Spring MVC and enters through `ControllerSupport` instead; a `@ChenileController` without `@RestController` is only the definition, adds no HTTP route and is never invoked on a request |
 | `LocalProxyInvoker` | chenile-proxy | a [proxy](/concepts/09-registry-and-proxies/) call to a service in the same deployable (to a remote service the proxy becomes an HTTP client, so the call arrives through that service's HTTP entry point) |
-| `ChenileToolCallback` (ChenileMCP) | chenile-mcp | MCP tool calls: the body as JSON, header parameters as headers, the caller's `x-` and `Authorization` headers <span class="pill">2.1.36</span> |
+| `ChenileToolCallback` (ChenileMCP) | chenile-mcp | MCP tool calls: the body as JSON, header parameters as headers, the caller's `x-` and `Authorization` headers {% include available-since.html version="2.1.36" %} |
 | `EventProcessor` | chenile-core | [Chenile events](/concepts/17-events/) from Kafka, Azure Event Hubs, MQTT and JVM pub-sub topics, schedules, file watch and triggers; one exchange per subscriber |
 | `PubSubEntryPoint` | chenile-pub-sub | `@ChenilePubSub` invocations, where the topic names one service operation |
 
@@ -158,7 +158,7 @@ Besides [annotations](/developer/annotation-based-services/), services can be de
 
 ## Choosing the implementation per request
 
-<span class="pill">2.1.35</span> A service can name a **`ServiceSelector`** — `@ChenileController(serviceSelector = "...")` or `"serviceSelector"` in its JSON definition. The selector is a Spring bean that looks at each exchange and returns the bean name of the implementation to call, or `null` to use the service's normal `serviceName` bean:
+{% include available-since.html version="2.1.35" %} A service can name a **`ServiceSelector`** — `@ChenileController(serviceSelector = "...")` or `"serviceSelector"` in its JSON definition. The selector is a Spring bean that looks at each exchange and returns the bean name of the implementation to call, or `null` to use the service's normal `serviceName` bean:
 
 ```java
 @ChenileController(value = "processWork", serviceName = "_processWorkService_",

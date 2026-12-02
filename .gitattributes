@@ -1,0 +1,3 @@
+
+# Patch context preserves the tagged sample's original whitespace.
+assets/tutorials/*.patch -whitespace

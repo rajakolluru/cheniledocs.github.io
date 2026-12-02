@@ -110,7 +110,7 @@ statement. Only declare columns that callers may filter or sort.
 
 `filterable`, `likeQuery`, `containsQuery`, `betweenQuery`, and `sortable` are allow-list controls, not UI hints.
 A filter on a column that is not `filterable` is ignored, with a warning. A sort on a column that is not marked
-`sortable` is rejected with `400` (`Q724`) before any SQL runs <span class="pill">2.1.37</span>, because sort names
+`sortable` is rejected with `400` (`Q724`) before any SQL runs {% include available-since.html version="2.1.37" %}, because sort names
 are written into the SQL as identifiers in `${orderby}`; the query itself must also be `"sortable": true`, or sort
 criteria are ignored. A column can also set `columnName` when its SQL
 name differs from the API field name. `countQueryEnabled` on a definition overrides the global pagination setting;
@@ -232,7 +232,7 @@ The exact request shape is `SearchRequest`; it also supports selected `fields`, 
 untrusted input in the SQL and bind them with `#{}`; they are not a substitute for declaring user-filterable
 metadata.
 
-`systemFilters` are set only on the server <span class="pill">2.1.37</span>: they are not read from a client's JSON.
+`systemFilters` are set only on the server {% include available-since.html version="2.1.37" %}: they are not read from a client's JSON.
 Interceptors fill them, for example `queryUserFilterInterceptor` (register it in `chenile.post.processors`), which
 adds `authIds`: the caller and their reportees, from the `AuthUser.reportees` query. Neither `filters` nor
 `customVariables` can replace a system filter, and `customVariables` cannot replace the to-do-list state filter.

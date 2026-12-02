@@ -61,7 +61,7 @@ All paths are relative to `/process-management/api`. Responses are plain JSON DT
 | Method / path | Purpose |
 |---|---|
 | `GET /info` | Definition source and write capability, `schedulesAvailable`, supported creation events |
-| `GET /schedules` · `POST /schedules` · `PUT /schedules/{id}` | List, add, edit/enable/disable `ProcessCreate` schedules (chenile-scheduler-db) <span class="pill">2.1.36</span> |
+| `GET /schedules` · `POST /schedules` · `PUT /schedules/{id}` | List, add, edit/enable/disable `ProcessCreate` schedules (chenile-scheduler-db) {% include available-since.html version="2.1.36" %} |
 | `POST /triggers` | Generate `ProcessCreate` through the normal trigger ingress |
 | `GET /executions` | Trigger history — filters `triggerId`, `scheduleId`, `status` |
 | `GET /definitions` · `POST /definitions` · `PUT /definitions/{name}` | Inspect or edit definitions (writes need the database configurator; JSON returns 409) |

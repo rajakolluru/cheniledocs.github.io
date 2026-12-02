@@ -32,7 +32,7 @@ Every call — HTTP, event, proxy, scheduler, MCP — passes through the `constr
 
 1. **Mock.** `x-chenile-mock-mode: true` (or a programmatic mock exchange) uses the service's mock bean.
 2. **Trajectory.** If the request's trajectory overrides this service — declared with `@ConditionalOnTrajectory(id = "t1", service = "...")` — that bean runs.
-3. **Service selector.** <span class="pill">2.1.35</span> If the service names a `ServiceSelector`, it inspects the exchange and returns a bean name; `null` means "no opinion".
+3. **Service selector.** {% include available-since.html version="2.1.35" %} If the service names a `ServiceSelector`, it inspects the exchange and returns a bean name; `null` means "no opinion".
 4. **Default.** The service's `serviceName` bean.
 
 ```java
@@ -150,7 +150,7 @@ Choosing code per request means some mistakes cannot be caught when the applicat
 | Custom interpolation | the interpolation bean, if the pipeline names it | whatever `fetchCommands` returns — an empty list means **no interceptors, silently** |
 | Process work routing (queue) | — | the message fails → Kafka retries → dead-letter topic |
 
-Deployable-wide pre- and post-processors and the exception handler are checked at startup from <span class="pill">2.1.35</span>: a misspelt name, or a bean that is not a Chenile interceptor, fails startup with error 526 or 527. In 2.1.34 and earlier they were looked up lazily, and a missing bean left a **partly built list cached**. The first request failed, and later requests ran only the processors resolved before the bad name. On those versions, check the names yourself in step 3.
+Deployable-wide pre- and post-processors and the exception handler are checked at startup from {% include available-since.html version="2.1.35" %}: a misspelt name, or a bean that is not a Chenile interceptor, fails startup with error 526 or 527. In 2.1.34 and earlier they were looked up lazily, and a missing bean left a **partly built list cached**. The first request failed, and later requests ran only the processors resolved before the bad name. On those versions, check the names yourself in step 3.
 
 That gives three classes: **loud at startup** (best), **loud at request time**, and **silent** (worst). Containment means pushing failures up that list.
 

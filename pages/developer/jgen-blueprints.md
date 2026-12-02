@@ -57,7 +57,9 @@ Defaults such as package (`com.mycompany.myorg`), version and output folder come
 ### <a id="chenile-service"></a>`chenile-service`
 Prompts: `service`, `serviceVersion`, `destFolder`, `security` (n), `jpa` (y), `cloudSwitchEnabled` (n), `enableMCP` (n). Produces `<svc>-api` (model + interface) and `<svc>-service` (controller, implementation, configuration, health checker, error codes, BDD tests, `scripts/curl-scripts.sh`). Endpoints: `POST /<svc>`, `GET /<svc>/{id}`, `POST /<svc>/op1`.
 
-### <a id="headless"></a>`chenile-headless-service` <span class="pill">2.1.31</span>
+### <a id="headless"></a>`chenile-headless-service` <span class="version-anchor" aria-hidden="true">2.1.31</span>
+
+{% include available-since.html version="2.1.31" %}
 Prompts: `service`, `serviceVersion`, `destFolder`, `registerInServiceRegistry` (y). Generates a [transport-neutral](/developer/annotation-based-services/) service — a plain Spring bean with `@ChenileController`, `@ChenileOperation` and `@ChenileBody`, no HTTP routes — reachable in-process, from events or from serverless hosts.
 
 ### <a id="wfservice"></a>`wfservice`
@@ -74,7 +76,9 @@ Prompts: `namespace`, `namespaceVersion`, `destFolder`, `security`. Generates a 
 ### <a id="minimonolith"></a>`minimonolith`
 Prompts: `monolith`, `monolithVersion`, `destFolder`, `jpa`, `cloudSwitchEnabled`, `security`, `enableMCP` (+ `mcpServerName`, `mcpInstructions`), `enableServiceRegistry` (host the registry), `enableServiceRegistryDelegate` (+ `serviceRegistryUrl`), `dependencies` (the services to host), `enableQueryController`, `enableH2Console`. A Spring Boot deployable hosting one or more services; MCP is served at `/mcp` when enabled.
 
-### <a id="ecosystem"></a>`chenile-ecosystem` <span class="pill">2.1.31</span>
+### <a id="ecosystem"></a>`chenile-ecosystem` <span class="version-anchor" aria-hidden="true">2.1.31</span>
+
+{% include available-since.html version="2.1.31" %}
 Composes the blueprints above into a working system in one folder:
 
 | Prompt | Default | Adds |
@@ -91,13 +95,19 @@ Each composed project is generated in isolation before being placed together, so
 
 ## Process management and batch
 
-### <a id="process-workers"></a>`chenile-process-workers` <span class="pill">2.1.32</span>
+### <a id="process-workers"></a>`chenile-process-workers` <span class="version-anchor" aria-hidden="true">2.1.32</span>
+
+{% include available-since.html version="2.1.32" %}
 Generates the **API + service JARs for one [process](/developer/process-management/) definition**: a **leaf** type gets an **executor**; a **non-leaf** type gets a **splitter + aggregator**. Prompts: `workerModule`, `application`, `packageName`, `processType`, `name`, `inputType`, `leaf` (y), `children` (array of `name`/`inputType`), version, and the usual `destFolder` / `super_pom` / `dependencies`. The generated `doStart` hooks throw until you implement them — they are application code — and the payload model comes from the application's API JAR. Normally you don't invoke this directly: `chenile-process-worker-set` calls it once per definition.
 
-### <a id="process-worker-set"></a>`chenile-process-worker-set` <span class="pill">2.1.34</span>
+### <a id="process-worker-set"></a>`chenile-process-worker-set` <span class="version-anchor" aria-hidden="true">2.1.34</span>
+
+{% include available-since.html version="2.1.34" %}
 Takes a complete, prepared process definition set and **expands it into per-definition worker modules**, invoking `chenile-process-workers` once per process type. It owns the iteration (and the process-definition validation) so the process-management aggregate stays simple. You rarely run it standalone — `chenile-process-management` invokes it once with `%{{chenile-process-worker-set}}`.
 
-### <a id="process-management"></a>`chenile-process-management` <span class="pill">2.1.32</span>
+### <a id="process-management"></a>`chenile-process-management` <span class="version-anchor" aria-hidden="true">2.1.32</span>
+
+{% include available-since.html version="2.1.32" %}
 Generates the whole **[server + worker deployment](/developer/process-management/)** — not a single app — by **composing** `minimonolith` and `chenile-process-worker-set`. From native `processMap` definitions it emits a process **server**, a headless **worker**, **per-definition worker JARs** and an **optional service registry**, decoupled over **Kafka**.
 
 Prompts: `application`, `applicationVersion`, `destFolder`, `processSpec` (native `processMap` file), `scheduleSpec` (optional, **separate** schedules), `definitionSource` (`json` | `database`), `registryMode` (`create` | `existing` + `existingRegistryUrl`), `registryPlacement` (`server` recommended | `separate`), `serverDeploymentUrl` / `workerDeploymentUrl` / `registryDeploymentUrl` (`:8000/:8001/:8002`), `transport` (`kafka`), `workTopic` (`<application>-work`, fills any definition lacking `config.queue`), `topicPerClient` (`n`; `y` publishes to `<workTopic>-<tenant id>` and runs one worker deployment per client), plus `super_pom` / `dependencies`.
@@ -236,7 +246,9 @@ That generates `bp-awesomething/` with a ready `blueprint.json`, an `InitAwesome
 <div class="callout"><div class="t">Where the engine lives</div>
 Engine &amp; model: <code>jgen-base</code> (<code>BlueprintConfig</code>, <code>InitHook</code>, the classpath registry and file pipeline). CLI: <code>jgen-cli</code> (<code>GenMain</code>, <code>InputCapture</code>). Blueprints: the <code>bp-*</code> modules in <code>chenile-gen/jgen</code>. Emit a sample input for any blueprint with <code>jgen -g &lt;name&gt; -o input.json</code>.</div>
 
-## <a id="engine-features"></a>Engine features <span class="pill">2.1.32</span>
+## <a id="engine-features"></a>Engine features <span class="version-anchor" aria-hidden="true">2.1.32</span>
+
+{% include available-since.html version="2.1.32" %}
 
 Blueprints are not just template trees — the JGen engine gives every blueprint composition, conditional generation and validation for free.
 

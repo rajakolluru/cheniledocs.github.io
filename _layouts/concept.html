@@ -33,7 +33,9 @@ layout: default
       {% endfor %}
     </div>
 
+    <div data-doc-content>
     {{ content }}
+    </div>
 
     {% assign prev_index = my_index | minus: 1 %}
     {% assign next_index = my_index | plus: 1 %}

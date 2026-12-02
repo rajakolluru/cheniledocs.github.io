@@ -78,7 +78,7 @@ the real work.
 
 Schedules live in a **separate** file (`scheduleSpec`). The generator checks each one (Quartz cron, timezone,
 `ProcessCreate`, payload against `inputFields`) and the server seeds them, disabled, as database schedules
-(chenile-scheduler-db) <span class="pill">2.1.36</span>:
+(chenile-scheduler-db) {% include available-since.html version="2.1.36" %}:
 
 ```json
 [ { "name": "daily-batch", "tenant": "default", "eventId": "ProcessCreate", "cronExpression": "0 0 2 * * ?",

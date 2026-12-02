@@ -18,7 +18,9 @@ layout: default
     </div>
     <p class="video-meta">▶ {{ page.video_length }} · <a href="https://www.youtube.com/watch?v={{ page.youtube_id }}" target="_blank" rel="noopener">Watch on YouTube</a> · <a href="{{ site.youtube_channel }}" target="_blank" rel="noopener">Subscribe to the Chenile channel</a> · the full episode script follows below.</p>
 {% endif %}
+    <div data-doc-content>
     {{ content }}
+    </div>
 
     <div class="pager">
       {% assign prev_order = page.order | minus: 1 %}

@@ -1,0 +1,14 @@
+---
+layout: page
+title: Search Chenile docs
+permalink: /search/
+summary: Search concepts, how-to guides, developer documentation, and release notes.
+---
+<form class="search-form" data-search data-index="{{ '/search.json' | relative_url }}" role="search" action="{{ '/search/' | relative_url }}">
+  <label class="sr-only" for="docs-query">Search documentation</label>
+  <input id="docs-query" name="q" type="search" maxlength="200" placeholder="Try workflow, tenant, or ServiceSelector" autocomplete="off">
+  <button class="btn btn-primary" type="submit">Search</button>
+</form>
+<p data-search-status role="status" aria-live="polite">Search by topic, API name, or a question.</p>
+<ul class="search-results" data-search-results></ul>
+<noscript><p>Search needs JavaScript. Browse <a href="{{ '/topics/' | relative_url }}">Topics</a>, <a href="{{ '/tutorials/' | relative_url }}">Tutorials</a>, or <a href="{{ '/developer-docs/' | relative_url }}">Developer guides</a>.</p></noscript>

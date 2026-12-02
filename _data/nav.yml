@@ -17,3 +17,5 @@
   url: "/video-series/"
 - title: "Get started"
   url: "/get-started/"
+- title: "Search"
+  url: "/search/"

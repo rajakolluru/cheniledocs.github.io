@@ -11,7 +11,7 @@ Every internal source of a [Chenile event](/concepts/17-events/) (the scheduler,
 endpoint and your own code) raises it through one contract, `TriggerService`, from the `chenile-trigger` module in
 chenile-core. There are two implementations, and Chenile picks one automatically.
 
-<span class="pill">2.1.36</span> Release status: chenile-trigger, and the scheduler and file watch
+{% include available-since.html version="2.1.36" %} Release status: chenile-trigger, and the scheduler and file watch
 firing through it, arrive in Chenile 2.1.36, which is published to Maven Central.
 
 | | `DirectTriggerService` | `EventTriggerService` |

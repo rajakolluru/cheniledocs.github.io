@@ -106,3 +106,26 @@ Concept chapters use the `concept` layout through a path default in `_config.yml
 `_includes/story.html` selects those pages from `site.pages` for the story, its
 table of contents and previous/next navigation. Video episodes remain a collection
 in `_episodes`.
+
+
+## Reading tools and tutorial maintenance
+
+Search is generated from titled pages and episodes into `search.json`. It runs
+locally in the browser, uses no search service, and supports shareable `/search/?q=`
+links. Add a title and a useful summary or description to make a page discoverable.
+`assets/js/docs.js` adds page contents, heading permalinks and code copy buttons to
+shared content layouts. Preserve existing heading IDs when changing titles;
+version-only hidden spans retain old anchors where labels used to be in headings.
+
+Use `{% include available-since.html version="2.1.36" %}` for a feature's introduction.
+The include says **Available since** for published versions and **Requires … ·
+unreleased** for versions above `stable_version`. Keep the introduction version
+fixed; do not replace it with the moving stable release. A tutorial's **Tested with**
+label describes its validated baseline, rather than when every API was introduced.
+
+Intermediate tutorials live under `pages/how-to`, with explicit `/tutorials/`
+permalinks. Their patches in `assets/tutorials` apply to a clean `chenile-samples`
+`2.1.36` checkout. When updating a tutorial, reapply its patch to the documented
+baseline and run its Maven command. Link it from the tutorial index, developer
+index and relevant how-it-works page. Keep expected HTTP failures aligned with
+the documented runtime version, including version-specific limitations.

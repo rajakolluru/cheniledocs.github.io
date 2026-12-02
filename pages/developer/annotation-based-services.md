@@ -45,7 +45,9 @@ There is **no `@RestController`** here and nothing extends `ControllerSupport`. 
   The bean is now a real Chenile service — it runs inside the interception pipeline (security, tenancy, logging, i18n), can be invoked through <a href="/concepts/09-registry-and-proxies/">proxies</a>, driven by <a href="/concepts/07-messaging-abstraction/">messaging</a> or a <a href="/concepts/06-bdd-testing/">workflow</a> — <strong>without any HTTP or Spring-MVC coupling</strong>. HTTP exposure becomes an opt-in layer, not a prerequisite.
 </div>
 
-### Marking the exchange body: `@ChenileBody` <span class="pill">2.1.31</span>
+### Marking the exchange body: `@ChenileBody` <span class="version-anchor" aria-hidden="true">2.1.31</span>
+
+{% include available-since.html version="2.1.31" %}
 
 Mark the parameter that receives the body of the `ChenileExchange` with `@ChenileBody` (`org.chenile.core.annotation`). In 2.1.31 `@ChenileController` itself is supplied by `chenile-core` (same package name, so sources compile unchanged), which means a headless service needs **no `chenile-http` dependency at all** — it can serve in-process callers, events and serverless hosts. The [`chenile-headless-service` blueprint](/developer/jgen-blueprints/#headless) generates exactly this shape:
 
@@ -100,11 +102,13 @@ Read-only mode keeps registry reads and local cache loading, but blocks both aut
   is not a reason to disable it.
 </div>
 
-## 3 · HTTP mapping rules <span class="pill">2.1.31</span>
+## 3 · HTTP mapping rules <span class="version-anchor" aria-hidden="true">2.1.31</span>
+
+{% include available-since.html version="2.1.31" %}
 
 For HTTP controllers, a single `SpringMvcMappingProducer` reads all five composed Spring annotations (`@GetMapping`, `@PostMapping`, `@PutMapping`, `@PatchMapping`, `@DeleteMapping`) **and** direct `@RequestMapping` declarations. A Chenile operation must resolve to **exactly one HTTP verb**; several verbs are **rejected at startup**.
 
-<span class="pill">2.1.33</span> An operation may have **several paths**. Every alias is registered against the same handler and the same operation definition, so interceptors, event subscriptions and invocation are shared, and path variables come from whichever route actually matched. In JSON definitions use `urls` (alone or alongside `url`; `getUrl()` stays the canonical one):
+{% include available-since.html version="2.1.33" %} An operation may have **several paths**. Every alias is registered against the same handler and the same operation definition, so interceptors, event subscriptions and invocation are shared, and path variables come from whichever route actually matched. In JSON definitions use `urls` (alone or alongside `url`; `getUrl()` stays the canonical one):
 
 ```json
 { "name": "getCustomer", "httpMethod": "GET",
@@ -119,7 +123,7 @@ When an operation's implementation throws, the `CANNOT_INVOKE_TARGET` error (E50
 
 - `value` — the service **id**.
 - `serviceName` — the bean name of the implementation (defaults to `_<id>_`, or the bean name in the non-HTTP path).
-- `serviceSelector` <span class="pill">2.1.35</span> — optional bean name of a `ServiceSelector` that picks the implementation **per request** (returning `null` keeps `serviceName`). Mock and trajectory overrides still take precedence. See [choosing the implementation per request](/developer/runtime-internals/#choosing-the-implementation-per-request).
+- `serviceSelector` {% include available-since.html version="2.1.35" %} — optional bean name of a `ServiceSelector` that picks the implementation **per request** (returning `null` keeps `serviceName`). Mock and trajectory overrides still take precedence. See [choosing the implementation per request](/developer/runtime-internals/#choosing-the-implementation-per-request).
 - `serviceModule`, `bluePrintName`, `additionalAttributes` — metadata for the service definition.
 - `healthCheckerName`, `mockName` — optional companion beans (default to `<id>HealthChecker` / `<id>Mock`).
 - `interfaceClass` — the service interface; if left as `Object.class`, Chenile computes it from the operations.

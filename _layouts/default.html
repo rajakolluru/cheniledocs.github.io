@@ -5,10 +5,11 @@
 </head>
 <body>
   {% include nav.html %}
-  <main>
+  <main{% if page.path contains "pages/how-to/" and page.layout == "default" %} data-doc-content data-walkthrough{% endif %}>
     {{ content }}
   </main>
   {% include footer.html %}
   <script src="{{ '/assets/js/main.js' | relative_url }}"></script>
+  <script src="{{ '/assets/js/docs.js' | relative_url }}" defer></script>
 </body>
 </html>

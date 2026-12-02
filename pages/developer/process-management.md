@@ -24,7 +24,7 @@ A trigger raises a `ProcessCreate` event that creates a root `Process`. The stat
 | `process-delegate` | Remote manager client and the worker bases: the typed `ExecutorWorkListener`, `SplitterWorkListener` and `AggregatorWorkListener` (2.1.35), routed by `processWorkServiceSelector` and typed by `processWorkBodyTypeSelector`; the older `SplitterBase` / `ExecutorBase` / `AggregatorBase` / `BatchServiceBase` remain for legacy `WorkerDto` listeners. |
 | `chenile-outbox` | Transactional outbox for [durable execution](/developer/process-outbox/) (database-only, no cycle). |
 | `invm-process-starter` · `q-based-process-starter` · `jdbc-process-starter` | The three interchangeable worker launch strategies. |
-| `trigger-service` | Durable trigger acceptance and shared outbox dispatch; implements chenile-core's `chenile-trigger` contract — see the [trigger framework](/developer/trigger-framework/). Schedules come from chenile-others' `chenile-scheduler` and `chenile-scheduler-db` <span class="pill">2.1.36</span>. |
+| `trigger-service` | Durable trigger acceptance and shared outbox dispatch; implements chenile-core's `chenile-trigger` contract — see the [trigger framework](/developer/trigger-framework/). Schedules come from chenile-others' `chenile-scheduler` and `chenile-scheduler-db` {% include available-since.html version="2.1.36" %}. |
 | `process-admin-server` · `process-ui` | Runnable administrator host and React dashboard — see [administration](/developer/process-admin/). |
 
 ## The domain model
@@ -166,7 +166,9 @@ x-chenile-trigger-id and process correlation. There is no trigger_log table. Cro
 and x-headers are generic triggerContext JSON. Local subscriber effects and command acknowledgement
 commit together; external effects still need receiver-side idempotency.
 
-## Schedules <span class="pill">2.1.36</span>
+## Schedules <span class="version-anchor" aria-hidden="true">2.1.36</span>
+
+{% include available-since.html version="2.1.36" %}
 
 A schedule that starts a process fires the `ProcessCreate` event with a `ProcessDto` payload. Schedules are
 chenile-others' [`chenile-scheduler`](/developer/entry-points/#schedules) (JSON and code) and

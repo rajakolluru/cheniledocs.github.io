@@ -1,0 +1,85 @@
+--- a/how_to_extend_chenile_service/vehicle-service/src/main/resources/com/mycompany/myorg/vehicle/vehicle-states.xml
++++ b/how_to_extend_chenile_service/vehicle-service/src/main/resources/com/mycompany/myorg/vehicle/vehicle-states.xml
+@@ -23,7 +23,9 @@
+         <status id='RESOLVED'>
+ 			<on-action id='close' move-to='CLOSED'/>
+         </status>
+-        <status id='CLOSED' />
++        <status id='CLOSED'>
++            <on-action id='reopen' move-to='OPENED'/>
++        </status>
+ 
+ 
+ 	</flow>
+--- /dev/null
++++ b/how_to_extend_chenile_service/vehicle-service/src/main/java/com/mycompany/myorg/vehicle/service/cmds/ReopenVehicleAction.java
+@@ -0,0 +1,17 @@
++package com.mycompany.myorg.vehicle.service.cmds;
++
++import com.mycompany.myorg.vehicle.model.Vehicle;
++import org.chenile.stm.STMInternalTransitionInvoker;
++import org.chenile.stm.State;
++import org.chenile.stm.model.Transition;
++import org.chenile.workflow.param.MinimalPayload;
++import org.chenile.workflow.service.stmcmds.AbstractSTMTransitionAction;
++
++public class ReopenVehicleAction extends AbstractSTMTransitionAction<Vehicle, MinimalPayload> {
++    @Override
++    public void transitionTo(Vehicle vehicle, MinimalPayload payload, State startState,
++            String eventId, State endState, STMInternalTransitionInvoker<?> stm,
++            Transition transition) throws Exception {
++        vehicle.closeComment = null;
++    }
++}
+--- a/how_to_extend_chenile_service/vehicle-service/src/main/java/com/mycompany/myorg/vehicle/configuration/VehicleConfiguration.java
++++ b/how_to_extend_chenile_service/vehicle-service/src/main/java/com/mycompany/myorg/vehicle/configuration/VehicleConfiguration.java
+@@ -15,6 +15,7 @@
+ import org.chenile.workflow.service.stmcmds.*;
+ import com.mycompany.myorg.vehicle.model.Vehicle;
+ import com.mycompany.myorg.vehicle.service.cmds.AssignVehicleAction;
++import com.mycompany.myorg.vehicle.service.cmds.ReopenVehicleAction;
+ import com.mycompany.myorg.vehicle.service.cmds.DefaultSTMTransitionAction;
+ import com.mycompany.myorg.vehicle.service.cmds.CloseVehicleAction;
+ import com.mycompany.myorg.vehicle.service.cmds.ResolveVehicleAction;
+@@ -123,6 +124,10 @@
+         return new CloseVehicleAction();
+     }
+ 
++    @Bean ReopenVehicleAction vehicleReopen() {
++        return new ReopenVehicleAction();
++    }
++
+     @Bean AssignVehicleAction vehicleAssign() {
+         return new AssignVehicleAction();
+     }
+--- a/how_to_extend_chenile_service/vehicle-service/src/test/resources/features/service.feature
++++ b/how_to_extend_chenile_service/vehicle-service/src/test/resources/features/service.feature
+@@ -71,6 +71,25 @@
+ 		}
+ 		"""
+ 		Then the REST response does not contain key "mutatedEntity"
+-		And the http status code is 422
++		And the http status code is 500
+ 
+-	  
+\ No newline at end of file
++
++Scenario: Reopen the closed vehicle
++    When I PATCH a REST request to URL "/vehicle/${id}/reopen" with payload
++    """
++    {"comment": "Customer supplied more information"}
++    """
++    Then the http status code is 200
++    And the REST response key "mutatedEntity.currentState.stateId" is "OPENED"
++
++Scenario: Retrieve the reopened vehicle
++    When I GET a REST request to URL "/vehicle/${id}"
++    Then the http status code is 200
++    And the REST response key "mutatedEntity.currentState.stateId" is "OPENED"
++
++Scenario: Reopening an open vehicle is rejected
++    When I PATCH a REST request to URL "/vehicle/${id}/reopen" with payload
++    """
++    {}
++    """
++    Then the http status code is 500

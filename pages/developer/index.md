@@ -15,7 +15,10 @@ These guides focus on implementing Chenile services and safely extending their r
 ## Tutorials
 
 - [Get started]({{ '/get-started/' | relative_url }}) — generate and run your first Chenile service with jgen.
-- [Process deployment tutorial (p1)]({{ '/tutorials/process-deployment/' | relative_url }}) — end to end with the p1 sample: declare the processes, generate the server + worker deployment, implement the splitter/executor/aggregator, and run it over Kafka — with an animated schematic. *(2.1.34)*
+- [Process deployment tutorial (p1)]({{ '/tutorials/process-deployment/' | relative_url }}) — end to end with the p1 sample: declare the processes, generate the server + worker deployment, implement the splitter/executor/aggregator, and run it over Kafka — with an animated schematic. {% include available-since.html version="2.1.34" %}
+- [Workflow transitions]({{ '/tutorials/workflow/' | relative_url }}) — add a typed action and verify persistence and rejected events.
+- [Tenant-aware queries]({{ '/tutorials/tenant-aware-query/' | relative_url }}) — route one query to separate databases and prove isolation.
+- [Adding a policy]({{ '/tutorials/adding-a-policy/' | relative_url }}) — attach a request interceptor and check success and rejection.
 - [All tutorials]({{ '/tutorials/' | relative_url }})
 
 ## Foundations
@@ -25,11 +28,11 @@ These guides focus on implementing Chenile services and safely extending their r
 
 ## Runtime and integration
 
-- [Beyond HTTP: events, schedules and file watch]({{ '/developer/entry-points/' | relative_url }}) — other than HTTP, everything is a Chenile event: subscribe an operation, raise events from code, schedules (JSON, code, database), file watch and topic mapping. *(2.1.36)*
+- [Beyond HTTP: events, schedules and file watch]({{ '/developer/entry-points/' | relative_url }}) — other than HTTP, everything is a Chenile event: subscribe an operation, raise events from code, schedules (JSON, code, database), file watch and topic mapping. {% include available-since.html version="2.1.36" %}
 - [Trigger framework architecture]({{ '/developer/trigger-framework/' | relative_url }}) — the `TriggerService` every internal event source uses: the in-memory default, and the durable outbox-backed implementation with retries, status and process correlation.
 - [Runtime internals]({{ '/developer/runtime-internals/' | relative_url }}) — the `ChenileExchange`, the `chenile-highway` interceptor chain, body typing, argument binding, JSON service definitions and events.
 - [Messaging transports]({{ '/developer/messaging-transports/' | relative_url }}) — configure MQTT, Kafka, Azure Event Hubs, in-JVM pub/sub and the cloud-edge switch behind the one pub/sub interface.
-- [Polymorphic contracts]({{ '/developer/polymorphic-contracts/' | relative_url }}) — one operation, many variants: the variants a provider lists, and how MCP, OpenAPI 3.1, security and the service registry use them. *(2.1.37)*
+- [Polymorphic contracts]({{ '/developer/polymorphic-contracts/' | relative_url }}) — one operation, many variants: the variants a provider lists, and how MCP, OpenAPI 3.1, security and the service registry use them. {% include available-since.html version="2.1.37" %}
 - [MCP — services as AI tools]({{ '/developer/mcp/' | relative_url }}) — expose services, workflows and queries to AI agents over the Model Context Protocol.
 - [Exchange lifecycle]({{ '/developer/exchange-lifecycle/' | relative_url }}) — ChenileExchange is the central runtime object in Chenile. Nearly every important piece of framework behavior is expressed by reading from it or writing to it.
 - [Interceptor chain]({{ '/developer/interceptor-chain/' | relative_url }}) — the concrete Chenile interceptor flow is in chenile-core/src/main/resources/org/chenile/core/chenile-core.xml.
@@ -48,8 +51,8 @@ These guides focus on implementing Chenile services and safely extending their r
 - [Multi-tenant workflow extension sample]({{ '/developer/multitenant-workflow-extension/' | relative_url }}) — apply the XML-overlay pattern to a reusable vehicle workflow.
 - [Chenile Query &amp; JDBC Query Catalog]({{ '/developer/query-catalog/' | relative_url }}) — metadata-driven MyBatis queries and the startup-loaded JDBC catalog for reviewed promotion of query definitions.
 - [Process management]({{ '/developer/process-management/' | relative_url }}) — orchestrate long-running parent/child processes, map-reduce style, with in-VM, queue-based or JDBC/KEDA worker modes.
-- [Durable process outbox]({{ '/developer/process-outbox/' | relative_url }}) — make every consequence of a process transition survive a crash: receipts, lease fencing, retries, dead-letter and replay. *(2.1.31)*
-- [Process administration, API &amp; dashboard]({{ '/developer/process-admin/' | relative_url }}) — schedules, manual triggers, definitions, process trees and end-to-end traces from a React console and a runnable admin server. *(2.1.31)*
+- [Durable process outbox]({{ '/developer/process-outbox/' | relative_url }}) — make every consequence of a process transition survive a crash: receipts, lease fencing, retries, dead-letter and replay. {% include available-since.html version="2.1.31" %}
+- [Process administration, API &amp; dashboard]({{ '/developer/process-admin/' | relative_url }}) — schedules, manual triggers, definitions, process trees and end-to-end traces from a React console and a runnable admin server. {% include available-since.html version="2.1.31" %}
 - [Process management vs. Temporal]({{ '/developer/process-vs-temporal/' | relative_url }}) — orchestration as data in your database, or as replayed code on a cluster.
 - [Numeric JPA identifiers]({{ '/developer/jpa-numeric-ids/' | relative_url }}) — database- or application-generated Long/Integer IDs in ordinary JPA entities, without changing workflow APIs.
 - [The STM module]({{ '/developer/stm/' | relative_url }}) — the stm module: the standalone state machine engine inside chenile-core — flows, states, events, actions, and the XML and Java that define them.

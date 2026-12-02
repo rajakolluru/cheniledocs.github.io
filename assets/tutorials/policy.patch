@@ -1,0 +1,96 @@
+--- /dev/null
++++ b/foo-interceptor/src/main/java/org/chenile/foo/interceptor/RequestSourcePolicy.java
+@@ -0,0 +1,15 @@
++package org.chenile.foo.interceptor;
++
++import org.chenile.base.exception.BadRequestException;
++import org.chenile.core.context.ChenileExchange;
++import org.chenile.core.interceptors.BaseChenileInterceptor;
++
++public class RequestSourcePolicy extends BaseChenileInterceptor {
++    @Override
++    protected void doPreProcessing(ChenileExchange exchange) {
++        Object source = exchange.getHeader("x-request-source");
++        if (source == null || source.toString().isBlank()) {
++            throw new BadRequestException("SOURCE_REQUIRED", "x-request-source is required");
++        }
++    }
++}
+--- a/foo-interceptor/src/main/java/org/chenile/configuration/foo/FooConfiguration.java
++++ b/foo-interceptor/src/main/java/org/chenile/configuration/foo/FooConfiguration.java
+@@ -2,6 +2,7 @@
+ 
+ 
+ import org.chenile.foo.interceptor.FooInterceptor;
++import org.chenile.foo.interceptor.RequestSourcePolicy;
+ import org.springframework.context.annotation.Bean;
+ import org.springframework.context.annotation.Configuration;
+ import org.springframework.context.annotation.PropertySource;
+@@ -10,6 +11,11 @@
+ @PropertySource("classpath:${chenile.properties:chenile.properties}")
+ public class FooConfiguration {
+ 	
++    @Bean
++    public RequestSourcePolicy requestSourcePolicy() {
++        return new RequestSourcePolicy();
++    }
++
+ 	@Bean
+ 	public FooInterceptor fooInterceptor() {
+ 		return new FooInterceptor();
+--- a/foo-interceptor/src/test/java/org/chenile/foo/test/service/TestController.java
++++ b/foo-interceptor/src/test/java/org/chenile/foo/test/service/TestController.java
+@@ -17,7 +17,7 @@
+ @ChenileController(value = "testService", serviceName = "testService", healthCheckerName = "testHealthChecker")
+ public class TestController extends ControllerSupport{
+ 	@GetMapping("/test")
+-	@InterceptedBy("fooInterceptor")
++	@InterceptedBy({"requestSourcePolicy", "fooInterceptor"})
+ 	@Foo(message = "some_message")
+ 	ResponseEntity<GenericResponse<Map<String, Object>>> example(HttpServletRequest request){
+ 		return process("example",request);
+--- a/foo-interceptor/src/test/java/org/chenile/foo/test/TestFoo.java
++++ b/foo-interceptor/src/test/java/org/chenile/foo/test/TestFoo.java
+@@ -29,7 +29,7 @@
+ 	@Autowired private MessageSource messageSource;
+ 	@Test public void testFoo() throws Exception {
+ 		mvc.perform( MockMvcRequestBuilders
+-            .get("/test")
++            .get("/test").header("x-request-source", "tutorial")
+             .accept(MediaType.APPLICATION_JSON))
+         	.andDo(print())
+         	.andExpect(status().isOk())
+@@ -39,7 +39,7 @@
+ 	
+ 	@Test public void testFooWIthTrajectory() throws Exception {
+ 		mvc.perform( MockMvcRequestBuilders
+-            .get("/test")
++            .get("/test").header("x-request-source", "tutorial")
+             .header("x-chenile-trajectory-id", "xxx")
+             .accept(MediaType.APPLICATION_JSON))
+         	.andDo(print())
+@@ -50,7 +50,7 @@
+ 	
+ 	@Test public void testFooWIthTrajectoryYYY() throws Exception {
+ 		mvc.perform( MockMvcRequestBuilders
+-            .get("/test")
++            .get("/test").header("x-request-source", "tutorial")
+             .header("x-chenile-trajectory-id", "yyy")
+             .accept(MediaType.APPLICATION_JSON))
+         	.andDo(print())
+@@ -85,4 +85,15 @@
+ 		System.out.println("***************************Value of E501 is " + s);
+ 	}
+     
++
++    @Test public void missingSourceIsRejected() throws Exception {
++        mvc.perform(MockMvcRequestBuilders.get("/test"))
++            .andExpect(status().isBadRequest())
++            .andExpect(jsonPath("$.subErrorCode").value("SOURCE_REQUIRED"));
++    }
++
++    @Test public void blankSourceIsRejected() throws Exception {
++        mvc.perform(MockMvcRequestBuilders.get("/test").header("x-request-source", " "))
++            .andExpect(status().isBadRequest());
++    }
+ }
