@@ -93,7 +93,11 @@ Read-only mode keeps registry reads and local cache loading, but blocks both aut
 
 <div class="callout">
   <div class="t">When to turn it off</div>
-  Internal-only services, test doubles / mocks, and services you never intend to reach through a remote proxy are good candidates. Leave it on (the default) for anything other services should be able to discover and call.
+  Internal-only services, test doubles / mocks, and services you never intend to reach through a remote proxy are good candidates.
+  Ephemeral workers that consume queued work and scale down when idle are another example: a process-manager-triggered worker
+  does not need to publish itself if it has no inbound HTTP or remote-proxy consumers. It can still read the registry to find
+  services it calls. Leave publication on for anything other services must discover and invoke remotely; autoscaling alone
+  is not a reason to disable it.
 </div>
 
 ## 3 · HTTP mapping rules <span class="pill">2.1.31</span>
