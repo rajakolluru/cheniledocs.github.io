@@ -89,7 +89,8 @@ branch pushes.
 ## Prepared release: 2.1.37
 
 The December 3, 2026 preparation builds and tags all 11 framework repositories at
-2.1.37, signs their publishing artifacts locally, and deploys only the parent.
+2.1.37 and signs their publishing artifacts locally. The parent is published on
+Maven Central; its public POM, signature and checksum are verified.
 The maintainer publishes the remaining ten repositories from the pinned release
 worktrees, in dependency order. See the [release notes](/release-notes/2.1.37/) for
 migration details and publication status. Parent-only publication does not advance
