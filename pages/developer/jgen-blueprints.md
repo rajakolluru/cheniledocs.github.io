@@ -7,17 +7,17 @@ permalink: /developer/jgen-blueprints/
 
 # JGen blueprint reference
 
-JGen has its own release line. **JGen 2.5.2** builds with and generates projects for
-published **Chenile 2.1.36** by default. The framework's next development version is
-2.1.37; it is not the generator default. Blueprint changes that use the new trigger
+JGen has its own release line. **JGen 2.5.3** builds with and generates projects for
+published **Chenile 2.1.37** by default. The framework's next development version is
+2.1.38; it is not the generator default. Blueprint changes that use the new trigger
 and schedule APIs require Chenile 2.1.36 or later. See the
 [2.1.36 release notes](/release-notes/2.1.36/) and
 [JGen releases](https://jgen.chenile.org/releases/). Version labels below identify
 when a feature was introduced or its minimum runtime.
 
-The current development versions of `chenile-service`, `wfservice` and `wfcustom` require
+The released versions of `chenile-service`, `wfservice` and `wfcustom` require
 **Chenile 2.1.37** for the polymorphic contract APIs. Their `sinceVersion` gate rejects
-older targets before writing files; the released JGen 2.5.2 distribution still targets 2.1.36.
+older targets before writing files; JGen 2.5.3 targets 2.1.37 by default.
 
 [JGen](/concepts/12-jgen/) is Chenile's Java code generator (repository `rajakolluru/chenile-gen`). A **blueprint** is a template tree plus a `META-INF/blueprint.json` that declares its prompts; the engine copies the tree, renders Mustache templates, renames placeholder paths (`__service__`, `__Service__`, `__application__`, …), applies conditional folders (`%%jpa=true%%`), invokes other blueprints through aggregation markers (`{% raw %}%{{minimonolith role=server}}{% endraw %}`), and runs the blueprint's init hook. Every blueprint also accepts an optional parent POM and extra dependencies. See [engine features](#engine-features) below and [writing blueprints](/concepts/15-blueprints/).
 

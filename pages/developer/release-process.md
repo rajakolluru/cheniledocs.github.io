@@ -57,8 +57,8 @@ done
 
 - **JGen and stm-cli have independent release versions.** When they adopt a new
   published Chenile parent, bump each tool's own patch version, rebuild and verify
-  its distribution, and publish it with its own version tag. JGen 2.5.2 and stm-cli
-  1.0.1 adopt Chenile 2.1.36. JGen's generation default also stays on published
+  its distribution, and publish it with its own version tag. JGen 2.5.3 and stm-cli
+  1.0.2 adopt Chenile 2.1.37. JGen's generation default also stays on published
   Chenile, even when framework development advances. Don't give the tools Chenile
   version tags. See [JGen releases](https://jgen.chenile.org/releases/).
 - **Javadoc** — publish a released tag using `gh workflow run deploy-javadoc.yml -f version=<version>` in `chenile-javadoc`. Release-tag pushes also publish; development branch pushes do not. The working POM can follow the next version while the site continues to serve the last release.
@@ -86,16 +86,17 @@ The released API docs are published at [javadoc.chenile.org](https://javadoc.che
 The Javadoc workflow publishes release tags; it no longer publishes development
 branch pushes.
 
-## Prepared release: 2.1.37
+## Published release: 2.1.37
 
-The December 3, 2026 preparation builds and tags all 11 framework repositories at
-2.1.37 and signs their publishing artifacts locally. The parent is published on
-Maven Central; its public POM, signature and checksum are verified.
-The maintainer publishes the remaining ten repositories from the pinned release
-worktrees, in dependency order. See the [release notes](/release-notes/2.1.37/) for
-migration details and publication status. Parent-only publication does not advance
-`stable_version`; the updater requires the published root POM from every framework
-repository.
+All 11 framework repositories are published. Verification checks 73 publishing
+modules and all 518 public artifact/signature files. The release has 938 passing
+framework tests, including 17 PostgreSQL integration checks; the process dashboard
+also passes ten unit tests, four browser checks and its production build.
+
+All 22 sample roots build with 2.1.37 and their verified commit is tagged 2.1.37.
+The 119 passing sample tests exclude the separately hosted external BDD client,
+which was compiled. JGen 2.5.3, stm-cli 1.0.2 and the API reference adopt the release.
+See the [release notes](/release-notes/2.1.37/) for migration details.
 
 ## Next development cycle: 2.1.38
 
@@ -104,7 +105,6 @@ select `2.1.38`. It has no release tag or deployment. To publish 2.1.37, use the
 release worktrees under `release-2.1.37/` in the framework workspace; their source
 and parent references remain at the release tag even after main advances.
 
-JGen 2.5.2 and stm-cli 1.0.1 retain their published `2.1.36` build parents, and JGen
-keeps that generation default, until the full framework is public. Then bump their
-own patch versions, adopt 2.1.37, rebuild and release them independently. Rebuild all
-samples and tag the verified sample commit `2.1.37`, then publish release Javadocs.
+JGen 2.5.3 and stm-cli 1.0.2 build against published 2.1.37. JGen generates that
+version by default, and all existing samples target it. The 2.1.37 release Javadocs
+are published separately from the working aggregation POM, which remains at 2.1.38.
