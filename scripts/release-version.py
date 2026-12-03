@@ -8,6 +8,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 CENTRAL = "https://repo.maven.apache.org/maven2/org/chenile/chenile-parent"
+RELEASE_ROOTS = (('org.chenile', 'chenile-parent'), ('org.chenile', 'chenile-core-parent'), ('org.chenile', 'chenile-query-workflow-blueprints-parent'), ('org.chenile', 'chenile-service-registry-parent'), ('org.chenile', 'chenile-proxies-parent'), ('org.chenile', 'chenile-security-parent'), ('org.chenile', 'chenile-messaging-parent'), ('org.chenile.bdd', 'chenile-bdd-parent'), ('org.chenile', 'chenile-others-parent'), ('org.chenile.orchestrator.process', 'process-parent'), ('org.chenile.cconfig', 'cconfig-parent'))
 VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
 CONFIG = Path(__file__).resolve().parents[1] / "_config.yml"
 
@@ -43,13 +44,15 @@ def fetch_xml(url):
 
 def verify_published(version):
     validate_version(version)
-    url = f"{CENTRAL}/{version}/chenile-parent-{version}.pom"
-    pom = fetch_xml(url)
     ns = {"m": "http://maven.apache.org/POM/4.0.0"}
-    if (pom.findtext("m:groupId", namespaces=ns) != "org.chenile"
-            or pom.findtext("m:artifactId", namespaces=ns) != "chenile-parent"
-            or pom.findtext("m:version", namespaces=ns) != version):
-        raise ValueError(f"Central did not return the expected chenile-parent:{version} POM")
+    repository = "https://repo.maven.apache.org/maven2"
+    for group_id, artifact in RELEASE_ROOTS:
+        pom = fetch_xml(f"{repository}/{group_id.replace('.', '/')}/{artifact}/{version}/{artifact}-{version}.pom")
+        group = pom.findtext("m:groupId", namespaces=ns) or pom.findtext("m:parent/m:groupId", namespaces=ns)
+        published = pom.findtext("m:version", namespaces=ns) or pom.findtext("m:parent/m:version", namespaces=ns)
+        if (group != group_id or pom.findtext("m:artifactId", namespaces=ns) != artifact
+                or published != version):
+            raise ValueError(f"Central did not return the expected {artifact}:{version} POM")
 
 
 def update(config, requested=None, check=False):

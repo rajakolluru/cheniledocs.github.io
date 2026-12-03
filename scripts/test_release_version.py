@@ -52,13 +52,31 @@ class ReleaseVersionTest(unittest.TestCase):
 
     @patch.object(release, "fetch_xml")
     def test_published_pom_must_match_coordinates(self, fetch):
-        fetch.return_value = release.ET.fromstring('<project xmlns="http://maven.apache.org/POM/4.0.0">'
-                                                  '<groupId>org.chenile</groupId><artifactId>chenile-parent</artifactId>'
-                                                  '<version>2.1.36</version></project>')
+        def pom(url):
+            artifact = url.split("/")[-3]
+            group = next(group for group, name in release.RELEASE_ROOTS if name == artifact)
+            return release.ET.fromstring('<project xmlns="http://maven.apache.org/POM/4.0.0">'
+                '<groupId>' + group + '</groupId><artifactId>' + artifact + '</artifactId>'
+                '<version>2.1.36</version></project>')
+        fetch.side_effect = pom
         release.verify_published("2.1.36")
+        self.assertEqual(len(release.RELEASE_ROOTS), fetch.call_count)
+        self.assertTrue(any("/org/chenile/bdd/chenile-bdd-parent/" in call.args[0]
+                            for call in fetch.call_args_list))
+        fetch.side_effect = None
         fetch.return_value = release.ET.fromstring('<project/>')
         with self.assertRaises(ValueError):
             release.verify_published("2.1.36")
+
+    @patch.object(release, "fetch_xml")
+    def test_parent_only_publication_cannot_advance_stable(self, fetch):
+        parent = release.ET.fromstring('<project xmlns="http://maven.apache.org/POM/4.0.0">'
+            '<groupId>org.chenile</groupId><artifactId>chenile-parent</artifactId>'
+            '<version>2.1.38</version></project>')
+        fetch.side_effect = [parent, ValueError("core not published")]
+        with self.assertRaisesRegex(ValueError, "core not published"):
+            release.update(self.config, "2.1.38")
+        self.assertEqual(self.original, self.config.read_text())
 
     def test_rejects_prerelease_and_malformed_versions(self):
         for value in ["2.1.37-SNAPSHOT", "2.1.37-RC1", "2.1.36oops", "2.1.36\nextra"]:

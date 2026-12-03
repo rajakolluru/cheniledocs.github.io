@@ -76,13 +76,15 @@ it must never drive a latest-release badge.
 ```sh
 bash scripts/update-version.sh          # refresh stable from Maven Central
 bash scripts/update-version.sh 2.1.36   # select a published stable version explicitly
-bash scripts/update-version.sh --check  # verify stable's parent POM is published
+bash scripts/update-version.sh --check  # verify all framework root POMs are published
 python3 -m unittest discover -s scripts -p 'test_*.py'
 ```
 
 The updater validates the release before changing the config, can correct a
 mistakenly higher stable version downward, and preserves development_version.
-CI checks publication on pushes and pull requests. The daily updater commits only
+CI checks publication on pushes and pull requests. Publication requires the parent
+and all ten framework repository root POMs; a parent-only deployment cannot advance
+installation guidance. The daily updater commits only
 `_config.yml` and explicitly requests a classic GitHub Pages rebuild after its bot
 push. Network or metadata failures fail the job and leave the config unchanged.
 

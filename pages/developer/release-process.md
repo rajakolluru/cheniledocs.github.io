@@ -62,7 +62,7 @@ done
   Chenile, even when framework development advances. Don't give the tools Chenile
   version tags. See [JGen releases](https://jgen.chenile.org/releases/).
 - **Javadoc** — publish a released tag using `gh workflow run deploy-javadoc.yml -f version=<version>` in `chenile-javadoc`. Release-tag pushes also publish; development branch pushes do not. The working POM can follow the next version while the site continues to serve the last release.
-- **This website** — `stable_version` in `_config.yml` drives installation guidance and the latest-release badge. Run `scripts/update-version.sh` to refresh it from Maven Central, or pass a published version explicitly. The daily workflow updates only stable, including correcting an accidentally higher value. `development_version` tracks unreleased work and is advanced explicitly after a release; it does not affect stable. Run `scripts/update-version.sh --check` to verify publication. Add release notes under `pages/release-notes/`, and refresh [Chenile by the numbers](/by-the-numbers/) with `python3 scripts/codebase-stats.py ..`.
+- **This website** — `stable_version` in `_config.yml` drives installation guidance and the latest-release badge. Run `scripts/update-version.sh` to refresh it from Maven Central, or pass a published version explicitly. The daily workflow updates only stable, including correcting an accidentally higher value. `development_version` tracks unreleased work and is advanced explicitly after a release; it does not affect stable. Run `scripts/update-version.sh --check` to verify all framework root POMs are published. Add release notes under `pages/release-notes/`, and refresh [Chenile by the numbers](/by-the-numbers/) with `python3 scripts/codebase-stats.py ..`.
 
 ## Release status: 2.1.36
 
@@ -86,11 +86,24 @@ The released API docs are published at [javadoc.chenile.org](https://javadoc.che
 The Javadoc workflow publishes release tags; it no longer publishes development
 branch pushes.
 
-## Next development cycle: 2.1.37
+## Prepared release: 2.1.37
 
-The 11 framework working copies, Javadoc parent, process dashboard metadata and
-this site's `development_version` now follow `2.1.37`; `stable_version` stays on published `2.1.36`.
-There is no `2.1.37` release tag and no deployment for that development version.
-JGen 2.5.2 and stm-cli 1.0.1 build against released `2.1.36`; JGen also generates
-`2.1.36` projects by default. Tool build parents and generation defaults do not
-follow unpublished framework development versions.
+The December 3, 2026 preparation builds and tags all 11 framework repositories at
+2.1.37, signs their publishing artifacts locally, and deploys only the parent.
+The maintainer publishes the remaining ten repositories from the pinned release
+worktrees, in dependency order. See the [release notes](/release-notes/2.1.37/) for
+migration details and publication status. Parent-only publication does not advance
+`stable_version`; the updater requires the published root POM from every framework
+repository.
+
+## Next development cycle: 2.1.38
+
+The framework working branches, Javadoc parent and process dashboard metadata
+select `2.1.38`. It has no release tag or deployment. To publish 2.1.37, use the
+release worktrees under `release-2.1.37/` in the framework workspace; their source
+and parent references remain at the release tag even after main advances.
+
+JGen 2.5.2 and stm-cli 1.0.1 retain their published `2.1.36` build parents, and JGen
+keeps that generation default, until the full framework is public. Then bump their
+own patch versions, adopt 2.1.37, rebuild and release them independently. Rebuild all
+samples and tag the verified sample commit `2.1.37`, then publish release Javadocs.
