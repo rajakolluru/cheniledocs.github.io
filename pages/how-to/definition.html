@@ -48,20 +48,20 @@ summary: "How a Chenile service splits into an -api module that consumers depend
   <div class="wrap">
     <div class="split">
       <div class="panel good">
-        <h3>✅ <code>s1-api</code> — the definition</h3>
+        <h3>✅ <code>order-api</code> — the definition</h3>
         <p style="color:var(--slate)">What consumers depend on. Pure contract.</p>
         <ul>
-          <li>The service <strong>interface</strong> (<code>S1Service</code>)</li>
-          <li>The <strong>model</strong> objects</li>
+          <li>The service <strong>interface</strong> (<code>OrderService</code>)</li>
+          <li>The <strong>model</strong> objects (<code>Order</code>)</li>
           <li>No implementation, no transport, no Spring</li>
           <li>Packaged as a library — never deployed alone</li>
         </ul>
       </div>
       <div class="panel">
-        <h3>⚙️ <code>s1-service</code> — the implementation</h3>
+        <h3>⚙️ <code>order-service</code> — the implementation</h3>
         <p style="color:var(--slate)">What nobody depends on. Swappable.</p>
         <ul>
-          <li>A plain <strong>POJO</strong> implementing the interface</li>
+          <li>A plain <strong>POJO</strong> implementing the interface (<code>OrderServiceImpl</code>)</li>
           <li>A health checker for deep readiness probes</li>
           <li>Wired through a Chenile controller</li>
           <li>Horizontal concerns handled by <strong>policies</strong>, not code</li>
@@ -72,11 +72,11 @@ summary: "How a Chenile service splits into an -api module that consumers depend
 {% highlight java %}
 // The whole service. Business logic and nothing else —
 // no auth, no logging, no tenancy checks tangled in here.
-public class S1ServiceImpl implements S1Service {
+public class OrderServiceImpl implements OrderService {
     @Override
-    public S1Entity op1(S1Entity s1Entity) {
-        s1Entity.id = "S1ServiceImpl";
-        return s1Entity;               // policies run around this, not inside it
+    public Order save(Order order) {
+        order.status = "ACCEPTED";
+        return order;                  // policies run around this, not inside it
     }
 }
 {% endhighlight %}

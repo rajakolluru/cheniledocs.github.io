@@ -27,7 +27,7 @@ summary: "Chenile is an open-source Java framework that keeps services to pure b
     <div class="stats stats-home">
       {% for s in site.data.stats %}
       <div class="stat">
-        <div class="num" data-target="{{ s.value }}" data-suffix="{{ s.suffix }}">0{{ s.suffix }}</div>
+        <div class="num" data-target="{{ s.value }}" data-suffix="{{ s.suffix }}">{{ s.value }}{{ s.suffix }}</div>
         <div class="lbl">{{ s.label }}</div>
         <div class="note">{{ s.note }}</div>
       </div>

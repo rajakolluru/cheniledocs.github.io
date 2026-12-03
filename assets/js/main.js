@@ -7,8 +7,11 @@
 
 // Animated stat counters (count up when scrolled into view)
 (function () {
+  // The real figures are in the HTML, so they read correctly without JavaScript or before the strip is
+  // scrolled into view; the count-up only replays them, and is skipped for people who prefer reduced motion.
   var nums = document.querySelectorAll('.stat .num[data-target]');
   if (!nums.length || !('IntersectionObserver' in window)) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   var animate = function (el) {
     var target = parseFloat(el.getAttribute('data-target'));
     var suffix = el.getAttribute('data-suffix') || '';
