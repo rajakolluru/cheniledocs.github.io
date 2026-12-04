@@ -21,8 +21,12 @@ include, `_includes/<name>-schematic.html`, which a page embeds with `{% include
 | `persistence.py` | `persistence-schematic.html` | `ps` | `id`, `run` |
 | `jgen.py` | `jgen-schematic.html` | `jg` | `bp`, `inp` |
 | `operations.py` | `operations-schematic.html` | `op` | `show`, `health` |
+| `jextensions.py` | jgen.chenile.org `_includes/extensions-schematic.html` | `jx` | `ext`, `run` |
 
 The transports, proxies and polymorphism schematics were hand-written and have no generator.
+
+`jextensions.py` writes into the JGen site (`../jgen-welcome-page`, or `JGEN_SITE`); to preview it, copy the include
+into this repo's `_includes/` and run `preview.py extensions jx ext`.
 
 `mkpage.py` writes a starting `pages/how-to/<topic>.html` (hero, schematic, three cards, links); edit the page after.
 
