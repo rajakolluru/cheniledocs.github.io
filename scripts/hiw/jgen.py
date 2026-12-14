@@ -42,7 +42,7 @@ function setT(n){const t=T[S.bp];for(let i=0;i<7;i++)$('{P}-a'+(i+1)).textConten
 function setO(n){const o=O[S.bp];for(let i=0;i<15;i++)$('{P}-o'+i).textContent=i<n?(o[i]||''):'';}
 function labels(){
   const f=S.inp==='file';
-  $('{P}-you-s').textContent=f?'jgen -f orders.json':'interactive prompts';
+  $('{P}-you-s').textContent=f?'jgen -f orders/input-file.json':'interactive prompts';
   setT(0);setO(0);
 }
 function build(){

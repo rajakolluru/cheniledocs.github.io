@@ -19,7 +19,7 @@
       kind: "Catalog"
       blurb: "The official JGen blueprint catalog. A catalog.json mapping short names to GitHub-hosted blueprints, so anyone can generate from a blueprint by name. JGen trusts entries here without asking, so every addition is reviewed like code. A pull-request check validates the file."
       modules: ["catalog.json", "scripts/validate.py"]
-      install: "jgen --search <term>\njgen -g <name>@<version> -o input.json"
+      install: "jgen --search <term>\njgen -g <name>@<version> -o <folder>"
       site: "https://jgen.chenile.org/catalogs/"
     - name: "homebrew-jgen-tap"
       github: "ajapros/homebrew-jgen-tap"

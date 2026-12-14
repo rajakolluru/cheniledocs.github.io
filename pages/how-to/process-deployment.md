@@ -95,7 +95,7 @@ turn expands one worker module per process definition.
 
 ```sh
 cd chenile-gen/jgen
-jgen.sh -e oo -g chenile-process-management     # writes oo/input-file.json + sample spec files
+jgen.sh -g chenile-process-management -o oo     # writes oo/input-file.json + sample spec files
 cd oo && jgen.sh -f input-file.json             # generates output/p1
 ```
 

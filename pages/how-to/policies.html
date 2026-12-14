@@ -77,13 +77,17 @@ public class AuditTrailInterceptor extends BaseChenileInterceptor {
           <p>At startup, Chenile scans each controller and each operation for annotations whose type carries <code>@ChenileAnnotation</code>, and stores them in the service and operation definitions it keeps in <code>ChenileConfiguration</code>, its registry of everything the deployable serves. Each one is kept twice: as the annotation itself, and as a map of its attributes under the annotation's simple name.</p>
         </div>
         <div class="card" style="margin-top:18px">
+          <h3>Published to the service registry {% include available-since.html version="2.1.38" %}</h3>
+          <p>When a deployable publishes its services, the registry entry of each service and operation carries the same attribute maps as <code>policies</code>, keyed by the annotation's simple name: <code>{"SecurityConfig": {"authorities": ["order.approve"], …}&#125;</code>. The service still owns its policy data, in code next to the operation, but every reader of the registry can now see it: a gateway, an audit report, another team. Never put a secret in a <code>@ChenileAnnotation</code> attribute.</p>
+        </div>
+        <div class="card" style="margin-top:18px">
           <h3>How an interceptor finds it</h3>
           <p><code>exchange.getExtensionByAnnotation(AuditTrail.class)</code> (or the same helper on <code>BaseChenileInterceptor</code>) returns the operation's annotation, falling back to the one on the controller, so an operation can override a service-wide setting. No change to chenile-core, no registration code, no new model class.</p>
         </div>
         <div class="card" style="margin-top:18px">
           <h3>Then decide where it runs</h3>
           <p>Attach the interceptor to an operation with <code>@InterceptedBy</code> (or <code>interceptorComponentNames</code> on a service or operation in a JSON service definition), or to every service in the deployable with <code>chenile.pre.processors</code> / <code>chenile.post.processors</code>. Where an operation has no annotation, the interceptor returns early, as in the example.</p>
-          <p style="margin-top:10px;color:var(--muted)">Policies that must act before traffic reaches the service, such as rate limits, belong at the edge instead; publishing their data to the service registry for that is planned.</p>
+          <p style="margin-top:10px;color:var(--muted)">Policies that must act before traffic reaches the service, such as rate limits, belong at the edge instead. Their data is already in the service registry; enforcing it at the edge from there is planned.</p>
         </div>
       </div>
     </div>

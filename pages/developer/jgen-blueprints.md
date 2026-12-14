@@ -25,11 +25,11 @@ older targets before writing files; JGen 2.5.3 targets 2.1.37 by default.
 git clone https://github.com/rajakolluru/chenile-gen.git && cd chenile-gen
 make clean all && source setpath.sh
 jgen                                   # interactive: pick a config, then a blueprint
-jgen -g <blueprint> -o input.json      # write a sample input contract
-jgen -f input.json                     # generate non-interactively
+jgen -g <blueprint> -o <folder>        # write <folder>/input-file.json, a sample input contract
+jgen -f <folder>/input-file.json       # generate non-interactively
 ```
 
-Defaults such as package (`com.mycompany.myorg`), version and output folder come from the JGen config; `jgen -e` emits it to `./config` for editing.
+Defaults such as package (`com.mycompany.myorg`), version and output folder come from the JGen configuration. `jgen -e default` writes `~/.jgen/configs/default.json`, which every run without `-c` then uses; `jgen -e acme` writes a named one for `-c acme`. See [configuration](https://jgen.chenile.org/configuration/).
 
 ## Blueprint catalogue
 
@@ -48,7 +48,8 @@ Defaults such as package (`com.mycompany.myorg`), version and output folder come
 | [`batch`](#batch) | A batch process from a hierarchy JSON | — |
 | [`chenile-interceptor`](#interceptor) | A Chenile interceptor (service policy) | — |
 | [`it`](#it) | An integration-test project | — |
-| [`jgen-blueprint`](#jgen-blueprint) | A new JGen blueprint module | — |
+| [`jgen-blueprint`](#jgen-blueprint) | A new JGen blueprint | — |
+| [`jgen-extension`](#jgen-extension) | A new JGen extension jar (path tag, language pack, template engine) | — |
 
 **Version gating.** A blueprint may declare `sinceVersion`; JGen validates it against your configured `chenileVersion` through its OWIZ processor chain **before** any hook runs or file is written — so you can't generate code your runtime doesn't support.
 
@@ -155,7 +156,10 @@ Prompts: `interceptorName`, `interceptorVersion`, `destFolder`. Scaffolds a [ser
 Prompts: `app`, `appVersion`, `entity`, `destFolder`, `security`. An integration-test project using `it-cucumber-utils` from `chenile-bdd` — the same Gherkin [run over REST Assured](/concepts/06-bdd-testing/).
 
 ### <a id="jgen-blueprint"></a>`jgen-blueprint`
-Prompts: `blueprintName`, `destFolder`, `security`, `jpa`, `cloudSwitchEnabled`. Generates a new blueprint module — JGen generating JGen. See [Authoring a blueprint](#authoring-a-blueprint).
+Prompts: `blueprintName`, `destFolder`, `buildInJgen` (n), then `standaloneRepo`, `groupId` (`<com>.<company>.<org>`), `blueprintVersion` and `githubRepository` for a self-contained project, plus `security`, `jpa`, `cloudSwitchEnabled`. Generates a new blueprint — JGen generating JGen — as a self-contained project (or, with `buildInJgen`, a module of chenile-gen/jgen), with its Java package built from the configuration. See [Authoring a blueprint](#authoring-a-blueprint).
+
+### <a id="jgen-extension"></a>`jgen-extension`
+Prompts: `extensionName`, `destFolder`, the same layout questions, then `pathTag` (y), `languagePack`, `templateEngine`. Generates `jgen-ext-<name>`, a jar of [JGen extensions](https://jgen.chenile.org/extensions/) that exposes no blueprint; its tests use a sample blueprint kept in `src/test`.
 
 ## <a id="authoring-a-blueprint"></a>Authoring a blueprint
 
@@ -224,7 +228,7 @@ Three rules cover almost everything:
 
 ### Scaffold one with `jgen-blueprint`
 
-The fastest way to author one is the recursive **`jgen-blueprint`** blueprint, which scaffolds a complete `bp-*` module for you:
+The fastest way to author one is the recursive **`jgen-blueprint`** blueprint, which scaffolds a complete `bp-*` project for you:
 
 ```bash
 jgen

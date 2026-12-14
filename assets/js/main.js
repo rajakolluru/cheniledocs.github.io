@@ -260,7 +260,8 @@
       'chenile-interceptor': { d: 'A reusable policy interceptor.', mods: ['interceptor'], dep: 'chenile-core' },
       'it':              { d: 'An integration-test harness.', mods: ['it-tests'], dep: 'it-cucumber-utils' },
       'batch':           { d: 'A batch/bulk-processing job.', mods: ['batch'], dep: 'chenile-core' },
-      'jgen-blueprint':  { d: 'A blueprint that generates blueprints (meta!).', mods: ['bp-yourthing'], dep: 'jgen' }
+      'jgen-blueprint':  { d: 'A blueprint that generates blueprints (meta!).', mods: ['bp-yourthing'], dep: 'jgen-base' },
+      'jgen-extension':  { d: 'A jar of JGen extensions: path tag, language pack or template engine.', mods: ['jgen-ext-yourthing'], dep: 'jgen-base' }
     };
     var keys = Object.keys(bp);
     var sel = el('select', 'jsx-select');

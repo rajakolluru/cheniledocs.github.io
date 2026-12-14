@@ -29,6 +29,7 @@ It stores:
 - parameter metadata
 - response type metadata
 - interceptor metadata needed by remote callers
+- the policies of each service and operation: the attribute maps of their `@ChenileAnnotation` annotations {% include available-since.html version="2.1.38" %}
 
 That metadata lets another Chenile application invoke the service through a Java interface instead of hand-maintaining remote HTTP bindings.
 
@@ -152,6 +153,26 @@ The registry stores that output metadata in `ChenileRemoteOperationDefinition`, 
 - parameterized output type string when relevant
 
 That metadata is then used by the proxy layer to deserialize remote responses correctly.
+
+## Policies in the registry
+
+{% include available-since.html version="2.1.38" %}
+
+Any annotation whose type is marked `@ChenileAnnotation`, such as `@SecurityConfig`, is captured on the local service or operation definition at startup ([how policies carry their data](/how-it-works/policies/)). When a deployable publishes its services, `ChenileRemoteServiceDefinition.policies` and `ChenileRemoteOperationDefinition.policies` carry the attribute maps of those annotations, keyed by the annotation's simple name:
+
+```json
+"policies": {
+  "SecurityConfig": { "value": "PROTECTED", "authorities": ["order.approve"], "authoritiesSupplier": "" }
+}
+```
+
+- Attribute values have a fixed JSON form: strings, numbers and booleans as they are; enums by name; classes by fully qualified name; nested annotations as objects of their attributes; arrays as JSON arrays. Keys are sorted, so the same annotations always produce the same JSON.
+- `@ChenilePolymorph` is not repeated here: it is already published as the operation's `variants`.
+- `policies` is part of the registry fingerprint, so a changed policy is a changed definition and clients refresh it.
+- Consumers read the maps; annotation instances are not rebuilt in a remote JVM.
+- Everything in `policies` is visible to every registry reader. Never put a secret in a `@ChenileAnnotation` attribute.
+
+The design is recorded in ADR 0001 in the `chenile-service-registry` repository. Enforcing edge policies such as rate limits from the registry is the next step and is not implemented yet.
 
 ## Hosting the registry
 

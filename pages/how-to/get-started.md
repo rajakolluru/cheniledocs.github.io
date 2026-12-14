@@ -41,10 +41,10 @@ follows Chenile's house rules and uses JGen blueprints when it writes code:
 jgen ships sensible defaults (package `com.mycompany.myorg`, version `0.0.1-SNAPSHOT`, output `./output`). To customise them for your company:
 
 ```bash
-jgen -e                   # emits the default config into ./config
+jgen -e default           # writes ~/.jgen/configs/default.json
 ```
 
-Edit `config/config.json` — set `company`, `org` and the Chenile version. jgen offers any file in `config/` as a choice at startup, and resolves placeholders like `${defaultVersion}` from it.
+Edit `~/.jgen/configs/default.json` — set `company`, `org` and the Chenile version. Every jgen run without `-c` uses it, from any folder, and resolves placeholders like `${defaultVersion}` from it. Other named configurations (`jgen -e acme`, used with `-c acme`) live in the same folder, and interactive jgen offers them at startup.
 
 ## 3 · Generate a service
 
@@ -61,7 +61,7 @@ jgen
 
 You now have **`output/orders/`** — the service, split into `orders-api` (the definition) and `orders-service` (the implementation).
 
-> Prefer scripted/non-interactive generation? `jgen -g chenile-service -o orders.json` writes a sample input file showing exactly which fields the blueprint expects; edit it, then run `jgen -f orders.json`.
+> Prefer scripted/non-interactive generation? `jgen -g chenile-service -o orders` writes `orders/input-file.json`, a sample showing exactly which fields the blueprint expects; edit it, then run `jgen -f orders/input-file.json`.
 
 ## 4 · Generate a mini-monolith to host it
 
