@@ -23,6 +23,7 @@ titles:
   "/developer/external-api-logging/": "External API logging"
   "/developer/jpa-numeric-ids/": "Numeric JPA identifiers"
   "/developer/query-catalog/": "Chenile Query &amp; JDBC catalog"
+  "/developer/query-composer/": "Query composer"
   "/developer/stm-workflow-extension/": "Extending STM workflows"
   "/developer/multitenant-workflow-extension/": "Multi-tenant workflow sample"
   "/developer/admin-ui/": "Admin UI"

@@ -86,7 +86,7 @@
   theme: data
   how_it_works: "/how-it-works/query/"
   concepts: ["/concepts/11-chenile-query/"]
-  guides: ["/developer/query-catalog/"]
+  guides: ["/developer/query-catalog/", "/developer/query-composer/"]
 - id: process
   title: "Process management"
   theme: data

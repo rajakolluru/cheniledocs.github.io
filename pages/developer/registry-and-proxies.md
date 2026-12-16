@@ -295,7 +295,10 @@ Use `RestClient` when:
 - **Proxy modes.** `ProxyMode.LOCAL`, `REMOTE` or `COMPUTE_DYNAMICALLY` (the default). `ProxyTypeRouter` makes the
   dynamic choice: local (`LocalProxyInvoker`, in process) when the target's monolith name equals this deployable's
   `chenile.monolith.name`, otherwise remote (`RemoteProxyInvoker`, over HTTP with `HttpInvoker`, or as an event
-  through `ChenilePub`).
+  through `ChenilePub`). `LOCAL` is not only for tests: a batch deployable can package its own headless copy of a
+  service, unregistered, and call it in process while every other consumer reaches the registered deployment over
+  HTTP. The service definition is still read from the registry, so some deployment must register the service.
+  `buildProxy` also takes a `baseUrl` for remote calls; when it is null, the registry's URL is used.
 - **Client processors.** A remote call runs a client-side chain against a `RemoteChenileExchange`: an exception
   handler, then the processors named for the service and the operation
   (`ServiceSpecificClientProcessorsInterpolation`, `OperationSpecificClientProcessorsInterpolation`), then response

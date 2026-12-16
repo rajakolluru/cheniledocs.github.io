@@ -134,3 +134,5 @@ rows it returns:
 - [How it works: a named query](/how-it-works/query/), animated.
 - [The query guide](/developer/query-catalog/): definition files, the JDBC catalog, tenants and configuration.
 - [The mybatisQuery blueprint](/developer/jgen-blueprints/).
+- [The query composer](/developer/query-composer/): one request that runs several queries and other providers in
+  parallel and returns them as one nested tree.
